@@ -1,0 +1,83 @@
+"""Exercise setup and lifecycle decisions without downloading model files."""
+
+import hashlib
+import subprocess
+from contextlib import nullcontext
+from unittest.mock import Mock
+
+import pytest
+
+from researchvault import launcher
+
+
+def test_resume_download_and_reuse_verified_file(tmp_path, monkeypatch):
+    asset = tmp_path / "model.gguf"
+    part = tmp_path / "model.gguf.part"
+    part.write_bytes(b"GG")
+    digest = hashlib.sha256(b"GGUF").hexdigest()
+
+    def resume(args, *, check):
+        assert args[args.index("--continue-at") + 1] == "-"
+        assert args[args.index("--output") + 1] == str(part)
+        with part.open("ab") as f:
+            f.write(b"UF")
+        return subprocess.CompletedProcess(args, 0)
+
+    run = Mock(side_effect=resume)
+    monkeypatch.setattr(launcher.subprocess, "run", run)
+    for _ in range(2):
+        launcher.download(["https://example.invalid/model"], asset, digest)
+        assert asset.read_bytes() == b"GGUF"
+        assert not part.exists()
+    run.assert_called_once()
+
+
+def test_checksum_mismatch_keeps_existing_model(tmp_path):
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"some other file")
+    with pytest.raises(RuntimeError, match="Checksum mismatch"):
+        launcher.download([], model, "0" * 64)
+    assert model.read_bytes() == b"some other file"
+
+
+def test_bad_archive_never_published(tmp_path, monkeypatch):
+    model = tmp_path / "model.gguf"
+
+    def bad_download(*args, **kwargs):
+        (tmp_path / "model.gguf.part").write_bytes(b"not a model")
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(launcher.subprocess, "run", bad_download)
+    with pytest.raises(RuntimeError, match="Could not download"):
+        launcher.download(["https://example.invalid/model"], model, "0" * 64)
+    assert not model.exists()
+
+
+@pytest.mark.parametrize(
+    ("system", "machine", "expected"),
+    [
+        ("darwin", "arm64", "darwin-arm64"),
+        ("darwin", "x86_64", "darwin-x64"),
+        ("win32", "AMD64", "win32-x64"),
+        ("win32", "ARM64", "win32-arm64"),
+    ],
+)
+def test_platform(system, machine, expected, monkeypatch):
+    monkeypatch.setattr(launcher.sys, "platform", system)
+    monkeypatch.setattr(launcher.platform, "machine", lambda: machine)
+    assert launcher.target() == expected
+
+
+def test_existing_server_is_never_stopped(monkeypatch):
+    probe = Mock()
+    probe.connect_ex.return_value = 0
+    monkeypatch.setattr(launcher.socket, "socket", lambda: nullcontext(probe))
+    monkeypatch.setattr(launcher, "ready", lambda _: True)
+    with launcher.service(18088, ["unused"]) as proc:
+        assert proc is None
+    monkeypatch.setattr(launcher, "ready", lambda _: False)
+    with (
+        pytest.raises(RuntimeError, match="unexpected service"),
+        launcher.service(18088, ["unused"]),
+    ):
+        pytest.fail("An occupied port must not be used")

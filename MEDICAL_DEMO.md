@@ -1,6 +1,8 @@
 # Medical note masking demo
 
-**Use fictional examples only.** This is a local experiment with short plain-text excerpts. It is not a clinical system or a de-identification guarantee. No real patient records were used. The live edit sends the approved masked excerpt and fixed editing instructions to OpenAI through the signed-in Codex CLI. It uses account quota. The original and private mapping stay on this Mac. Masking can miss identifying details. Keep this workspace, the model endpoint and any MCP client isolated from real data and untrusted code.
+**Use fictional examples only.** This is a local experiment with short plain-text excerpts. It is not a clinical system or a de-identification guarantee. No real patient records were used. The live edit sends the approved masked excerpt and fixed editing instructions to OpenAI through the signed-in Codex CLI. It uses account quota. The original and private mapping stay on your computer. Masking can miss identifying details. Keep this workspace, the model endpoint and any MCP client isolated from real data and untrusted code.
+
+**New laptop?** Follow the [Mac and Windows quick start](README.md) first. The commands below the walkthrough are for starting the components manually.
 
 ## Show a live cloud edit
 
@@ -8,15 +10,15 @@ Open [ResearchVault](http://127.0.0.1:8765/) and refresh if an older tab is open
 
 1. Choose **Follow-up visit** or **中文复诊记录**. Show how the local Spark scan and the rules replace names, dates, record numbers and facilities. Inspect the full copy for errors and indirect identifiers.
 2. Tick the fictional-data checkbox and choose **Review & send to OpenAI**. The preview shows the selected model and the complete ResearchVault prompt. Point out the placeholders. **Cancel** makes no cloud call.
-3. Select **Send once to OpenAI**. The local broker reads the approved text via MCP, passes it to OpenAI via Codex and submits the proposed revision through MCP. The app displays the response time and highlights wording changes. The prompt approval expires in three minutes and cannot be reused. The live demo uses the Mac’s signed-in Codex account, network settings and model access.
+3. Select **Send once to OpenAI**. The local broker reads the approved text via MCP, passes it to OpenAI via Codex and submits the proposed revision through MCP. The app displays the response time and highlights wording changes. The prompt approval expires in three minutes and cannot be reused. The live demo uses the laptop’s signed-in Codex account, network settings and model access.
 4. Choose **Restore locally**. Check the restored name, date, clinic and meaning. For the failure case, change one placeholder in the returned text and press **Restore locally** again. Restoration should be blocked.
 5. If connectivity fails, use **Try a local edit**. This is a labeled simulation. A cloud failure never silently switches to local output or another provider. A timeout does not retract a request already sent.
 
 The browser sends the private review to the loopback service to reconstruct the preview. A one-use ticket binds the prompt, provider and model. The local broker uses the existing masked-copy and submission tools. The Codex process receives the approved ResearchVault prompt over stdin in an empty temporary directory, without the mapping or MCP grant. It runs in ephemeral, read-only mode with shell, apps, plugins, web search and hooks disabled. Codex supplies its own system context and service metadata. The preview is the application prompt, not a capture of the full network transmission. This is not a guarantee of provider retention or clinical privacy.
 
-Verified on this Mac with Codex CLI 0.177.4, ChatGPT sign-in and gpt-6.3-astra. Check `codex login status` before going on stage. No Claude account is required. The rehearsal screenshots show the [approval step](output/medical-demo/chinese-approval.png) and the [live return and local restoration](output/medical-demo/chinese-restored.png).
+Verified on this Mac with Codex CLI 0.177.4, ChatGPT sign-in and gpt-6.3-astra. Check the launcher's sign-in message before going on stage. No Claude account is required. The rehearsal screenshots show the [approval step](output/medical-demo/chinese-approval.png) and the [live return and local restoration](output/medical-demo/chinese-restored.png).
 
-## Run on the demo Mac
+## Manual startup on the demo Mac
 
 Use Python 3.12 and run `uv sync --locked` from the project root. With the model already downloaded, start the following in separate terminals. Skip a command if that component is already running and you have verified its identity.
 
