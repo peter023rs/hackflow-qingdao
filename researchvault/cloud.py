@@ -51,7 +51,22 @@ def changes(before: str, after: str) -> list[tuple[str, str]]:
 
 def _environment():
     # Keep secrets, editor configuration and MCP capabilities out of the editor's environment.
-    env = {k: os.environ[k] for k in ("HOME", "USER", "PATH", "LANG") if k in os.environ}
+    keys = ("HOME", "USER", "PATH", "LANG", "CODEX_HOME")
+    if os.name == "nt":
+        keys += (
+            "USERPROFILE",
+            "USERNAME",
+            "SYSTEMROOT",
+            "LOCALAPPDATA",
+            "APPDATA",
+            "HOMEDRIVE",
+            "HOMEPATH",
+            "PATHEXT",
+            "TEMP",
+            "TMP",
+            "COMSPEC",
+        )
+    env = {k: os.environ[k] for k in keys if k in os.environ}
     proxies = getproxies()
     for protocol in ("http", "https"):
         if protocol in proxies:
@@ -61,7 +76,8 @@ def _environment():
 
 
 async def edit_text(masked: str) -> str:
-    binary = shutil.which("codex")
+    # Use the native binary on Windows, avoiding command-shell argument expansion.
+    binary = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not binary:
         raise RuntimeError("Codex is unavailable")
     args = [
@@ -100,7 +116,7 @@ async def edit_text(masked: str) -> str:
             "-",
             cwd=work,
             env=_environment(),
-            start_new_session=True,
+            start_new_session=os.name != "nt",
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
@@ -112,7 +128,10 @@ async def edit_text(masked: str) -> str:
         finally:
             if proc.returncode is None:
                 try:
-                    os.killpg(proc.pid, signal.SIGKILL)
+                    if os.name == "nt":
+                        proc.kill()
+                    else:
+                        os.killpg(proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
                 await proc.wait()
