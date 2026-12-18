@@ -1,0 +1,12 @@
+# 本地向量库和索引数据
+rag_store/
+
+# 论文和其他 PDF 文件
+*.pdf
+
+# Python 运行缓存
+__pycache__/
+*.py[cod]
+
+# 本机虚拟环境
+.venv/
