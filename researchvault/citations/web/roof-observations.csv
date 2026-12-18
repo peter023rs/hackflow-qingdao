@@ -1,0 +1,5 @@
+building,site,peak_reduction_c,maintenance_savings_pct,runoff_reduced
+C01,Coastal,10,17,yes
+C02,Coastal,11,15,yes
+C03,Coastal,13,16,no
+C04,Coastal,14,12,yes

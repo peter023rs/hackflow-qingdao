@@ -1,6 +1,15 @@
 # ResearchVault
 
-Mask a fictional medical note with Spark X2.6-4B, review the exact text an editor would receive, and restore the approved changes locally. Use synthetic examples only. Masking can miss sensitive details.
+Two local workspaces share Spark X2.6-4B.
+
+- [Citation review](CITATION_DEMO.md) searches Chinese and English PDFs and answers questions with source quotations. Manuscript checks use English drafts and English papers.
+- [Privacy review](MEDICAL_DEMO.md) masks fictional notes for editing. Masking can miss sensitive details. Use fictional notes only.
+
+## Play Protocol Zero
+
+Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts both workspaces and opens [Vault 01](http://127.0.0.1:8767/). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
+
+Press **E** to travel to the next objective and **E** again to interact. Press **G** for narrated architecture diagrams, **B** to inspect the demo database, or **P** for presenter controls. Choose **Simulate edit locally** for a rehearsal without a cloud call. The mission uses a fictional case and two synthetic studies. No document is published.
 
 ## Start the demo
 
@@ -19,6 +28,31 @@ Clone the repository or pull the latest `main`. The first launch installs the Py
 ```
 
 Keep the terminal open. Press Ctrl+C there to stop the services the launcher started. If you already have both services running, the launcher opens the browser and exits. For an offline rehearsal, select **Try a local edit** and **Restore locally**.
+
+## Start citation review with semantic search
+
+The commands below install both optional search models, then start [Citation review](http://127.0.0.1:8766/). On later runs use just the start command. Leave the first terminal open if the two apps share a running Spark process. Restart older workspaces after upgrading.
+
+**macOS**
+
+```sh
+./setup.sh --semantic --rag
+./start.sh --citations
+```
+
+**Windows PowerShell**
+
+```powershell
+.\setup.cmd --semantic --rag
+.\start.cmd --citations
+```
+
+Choose **Try a Chinese question** in the example library. Spark should quote the fictional 68% result from page 2, section 2.2. For your own papers, choose **Select PDFs** and ask in the language of the source.
+
+- `--rag` installs Chroma, Sentence Transformers, PyMuPDF and the checksum-verified Chinese BGE model (about 96 MB plus Python packages including PyTorch). Without it, Chinese search uses TF-IDF unless the same model and runtime are already cached.
+- `--semantic` installs ONNX Runtime, sqlite-vec and a checksum-verified 83 MB MiniLM archive for English search. It needs native Python 3.12 wheels and SQLite extension loading. English search also works with keywords alone.
+
+You can omit either or both setup flags. Check the active mode beside your indexed papers. See [the citation walkthrough](CITATION_DEMO.md) for storage, MCP setup and limitations.
 
 ## Enable live OpenAI editing
 

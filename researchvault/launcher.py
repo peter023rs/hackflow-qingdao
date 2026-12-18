@@ -1,4 +1,4 @@
-"""Native setup and startup for the medical demo. Invoke through setup/start scripts."""
+"""Native setup and startup for the workspaces and Protocol Zero."""
 
 import argparse
 import base64
@@ -56,7 +56,9 @@ CODEX_INTEGRITY = {
 }
 HOST = "127.0.0.1"
 APP_PORT = 8765
-URL = f"http://{HOST}:{APP_PORT}/"
+CITATION_PORT = 8766
+GAME_PORT = 8767
+GAME = Path(__file__).resolve().parents[1] / "game"
 
 
 def target():
@@ -196,13 +198,17 @@ def cloud_setup(system, login):
     )
 
 
-def setup(system, login):
+def setup(system, login, semantic=False, rag=False):
     STORE.mkdir(parents=True, exist_ok=True)
     server = runtime(system, install=True)
     subprocess.run([str(server), "--version"], check=True)
     sources = SOURCES[::-1] if os.getenv("RV_MODEL_SOURCE") == "huggingface" else SOURCES
     download(sources, STORE / WEIGHTS, MODEL_SHA)
     print(f"Verified Spark X2.6-4B in {STORE}", flush=True)
+    if semantic:
+        subprocess.run([sys.executable, "-m", "researchvault.citations.vectors"], check=True)
+    if rag:
+        subprocess.run([sys.executable, "-m", "researchvault.citations.bge"], check=True)
     cloud_setup(system, login)
     print("Ready. Run start.cmd on Windows or start.command on Mac.")
 
@@ -219,11 +225,30 @@ def get(port, path):
         conn.close()
 
 
-def ready(port):
+def ready(port, *, game=False):
     try:
+        if port == GAME_PORT:
+            return b"ResearchVault | Protocol Zero" in get(port, "/")
+        if port == CITATION_PORT:
+            if game:
+                return (
+                    b"<title>ResearchVault" in get(port, "/")
+                    and b"row.correction" in get(port, "/review.js")
+                    and "names" in json.loads(get(port, "/example"))
+                )
+            features = json.loads(get(port, "/example"))
+            return (
+                b'id="ask"' in get(port, "/")
+                and features.get("search") is True
+                and features.get("chinese") is True
+            )
         if port == APP_PORT:
             page = get(port, "/")
-            return b"<title>ResearchVault" in page and b'id="masked"' in page
+            return (
+                b"<title>ResearchVault" in page
+                and b'id="masked"' in page
+                and (not game or b"cloud-preview" in get(port, "/app.js"))
+            )
         return json.loads(get(port, "/health"))["status"] == "ok" and any(
             row["id"] == MODEL for row in json.loads(get(port, "/v1/models"))["data"]
         )
@@ -232,14 +257,15 @@ def ready(port):
 
 
 @contextmanager
-def service(port, command):
+def service(port, command, *, game=False):
     with socket.socket() as check:
         check.settimeout(1)
         occupied = check.connect_ex((HOST, port)) == 0
     if occupied:
-        if not ready(port):
+        # The game can use PDF review on installations that predate saved-library search.
+        if not (ready(port, game=True) if game else ready(port)):
             raise RuntimeError(
-                f"Port {port} is occupied by an unexpected service. Free it and retry."
+                f"Port {port} is occupied by an unexpected service or an older version. Stop it and retry."
             )
         print(f"Reusing the running service on {port}.", flush=True)
         yield None
@@ -263,11 +289,31 @@ def service(port, command):
                 child.wait()
 
 
-def start(system, no_browser, check, cpu):
+def build_game():
+    npm = shutil.which("npm")
+    if not npm:
+        raise RuntimeError("Install Node.js 22.12+ with npm to build Protocol Zero.")
+    lock = GAME / "package-lock.json"
+    installed = GAME / "node_modules" / ".package-lock.json"
+    if not installed.exists() or lock.stat().st_mtime > installed.stat().st_mtime:
+        subprocess.run([npm, "ci"], cwd=GAME, check=True)
+    subprocess.run([npm, "run", "build"], cwd=GAME, check=True)
+
+
+def start(system, no_browser, check, cpu, citations=False, game=False):
     server = runtime(system)
     if not server.is_file() or not (STORE / WEIGHTS).is_file():
         raise RuntimeError("Missing Spark or llama-server. Run setup first.")
-    cloud_setup(system, False)
+    if not citations:
+        cloud_setup(system, False)
+    workspaces = [(APP_PORT, "researchvault.app"), (CITATION_PORT, "researchvault.citations")]
+    if game:
+        build_game()
+        workspaces.append((GAME_PORT, "researchvault.game"))
+    else:
+        workspaces = [workspaces[1 if citations else 0]]
+    port = workspaces[-1][0]
+    url = f"http://{HOST}:{port}/"
     with ExitStack() as stack:
         model = stack.enter_context(
             service(
@@ -295,8 +341,43 @@ def start(system, no_browser, check, cpu):
                 ],
             )
         )
-        web = stack.enter_context(service(APP_PORT, [sys.executable, "-m", "researchvault.app"]))
-        print("ResearchVault is ready at " + URL, flush=True)
+        processes = [model]
+        for web_port, module in workspaces:
+            processes.append(
+                stack.enter_context(service(web_port, [sys.executable, "-m", module], game=game))
+            )
+        print("ResearchVault is ready at " + url, flush=True)
+        if check and game:
+            import httpx
+
+            origin = url.rstrip("/")
+            try:
+                with httpx.Client(
+                    base_url=url,
+                    headers={"origin": origin, "x-rv": "local"},
+                    trust_env=False,
+                    timeout=185,
+                ) as client:
+                    scan_result = client.post("/mission/scan", json={}).raise_for_status().json()
+                    audit = client.post("/mission/audit", json={}).raise_for_status().json()
+            except httpx.HTTPError as exc:
+                raise RuntimeError("Game check failed. Check the workspaces and Spark.") from exc
+            if not scan_result.get("matches") or not audit["rows"][1].get("correction"):
+                raise RuntimeError("Spark did not complete the mission. Check the results in game.")
+            print(
+                f"Found {len(scan_result['matches'])} suggestions and checked {len(audit['rows'])} claims."
+            )
+            return
+        if check and citations:
+            from .citations.audit import extract_answer
+            from .citations.bridge import example_library
+
+            library = example_library()
+            question = "How much rainfall did green roofs retain during small storms?"
+            if not extract_answer(question, library.search(question)):
+                raise RuntimeError("Could not verify an excerpt in the citation example.")
+            print(f"Found an exact quotation using {library.retrieval}.")
+            return
         if check:
             from .spark import scan
 
@@ -305,8 +386,8 @@ def start(system, no_browser, check, cpu):
             )
             return
         if not no_browser:
-            webbrowser.open(URL)
-        children = [p for p in (model, web) if p is not None]
+            webbrowser.open(url)
+        children = [p for p in processes if p is not None]
         if children:
             print("Leave this window open. Press Ctrl+C to stop services started here.", flush=True)
         while children:
@@ -318,10 +399,22 @@ def start(system, no_browser, check, cpu):
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("setup").add_argument(
-        "--cloud", action="store_true", help="Install Codex if needed and sign in"
+    install = commands.add_parser("setup")
+    install.add_argument(
+        "--semantic", action="store_true", help="Install MiniLM for offline PDF search"
     )
+    install.add_argument(
+        "--rag", action="store_true", help="Install BGE and Chroma for Chinese PDF search"
+    )
+    install.add_argument("--cloud", action="store_true", help="Install Codex if needed and sign in")
     run = commands.add_parser("start")
+    workspace = run.add_mutually_exclusive_group()
+    workspace.add_argument(
+        "--game", action="store_true", help="Open Protocol Zero and run both workspaces"
+    )
+    workspace.add_argument(
+        "--citations", action="store_true", help="Open citation review instead of note masking"
+    )
     run.add_argument("--no-browser", action="store_true")
     run.add_argument(
         "--cpu", action="store_true", help="Disable GPU offloading when starting llama-server"
@@ -330,9 +423,9 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "setup":
-            setup(target(), args.cloud)
+            setup(target(), args.cloud, args.semantic, args.rag)
         else:
-            start(target(), args.no_browser, args.check, args.cpu)
+            start(target(), args.no_browser, args.check, args.cpu, args.citations, args.game)
     except KeyboardInterrupt:
         sys.exit("Stopped.")
     except (

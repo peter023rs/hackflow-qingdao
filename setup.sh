@@ -29,5 +29,11 @@ if [[ -z "$uv_path" ]]; then
     rmdir "$work/uv-$target" "$work"
   fi
 fi
-"$uv_path" sync --locked --python 3.12
+sync_args=(--locked --python 3.12 --inexact)
+for option in "$@"; do
+  case "$option" in
+    --semantic|--rag) sync_args+=(--extra "${option#--}") ;;
+  esac
+done
+"$uv_path" sync "${sync_args[@]}"
 exec .venv/bin/python -m researchvault.launcher setup "$@"

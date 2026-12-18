@@ -6,8 +6,11 @@ dependencies = [
   "citeproc-py>=0.13.2",
   "citeproc-py-styles>=0.2.0",
   "cryptography>=46,<52",
+  "defusedxml>=0.7.1",
+  "httpx>=0.28,<1",
   "langdetect>=1.0.9",
   "mcp>=1.12,<2",
+  "openpyxl>=3.1.5",
   "pybtex>=0.26.1",
   "pydantic>=2.11,<3",
   "pypdf>=7.4.1",
@@ -16,8 +19,22 @@ dependencies = [
   "starlette>=0.49,<2",
   "uvicorn>=0.35,<1",
 ]
+
+[project.optional-dependencies]
+rag = [
+    "chromadb>=1.3,<2",
+    "pymupdf>=1.25,<2",
+    "sentence-transformers>=4,<6",
+]
+semantic = [
+    "numpy>=1.26,<3",
+    "onnxruntime>=1.20,<2",
+    "sqlite-vec>=0.1.6,<0.2",
+    "tokenizers>=0.20,<1",
+]
 [dependency-groups]
 dev = [
+    "httpx2>=2,<3",
     "pytest>=8",
     "reportlab>=5.1.3",
     "ruff>=0.12",

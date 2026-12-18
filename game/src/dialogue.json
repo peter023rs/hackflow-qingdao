@@ -1,0 +1,86 @@
+{
+  "welcome": {
+    "en": "Oh, good timing. We've got a manuscript to clear. Let's start at the privacy station.",
+    "zh": "你来得正好。有一篇稿件需要审核。我们先去隐私保护站吧。"
+  },
+  "privacy": {
+    "en": "Before this goes out, check the name, record number, clinic, and date.",
+    "zh": "发送之前，别忘了核对姓名、病历号、诊所和日期。"
+  },
+  "hold": {
+    "en": "Hold on. We still need to protect a few details.",
+    "zh": "等一下，还有隐私信息需要保护。"
+  },
+  "masked": {
+    "en": "There. The editor gets the words. We keep the identity.",
+    "zh": "好了，编辑只会看到文字。身份信息留在本机。"
+  },
+  "restored": {
+    "en": "Back in place. Now, let's check those references.",
+    "zh": "信息已经在本机还原。接下来，看看参考文献吧。"
+  },
+  "archive": {
+    "en": "Two claims, two papers. Let's see what the authors actually found.",
+    "zh": "两条论断，两篇论文。我们来看看作者究竟发现了什么。"
+  },
+  "conflict": {
+    "en": "Thirty percent? That's interesting. The original study says thirteen.",
+    "zh": "百分之三十？有意思。原文写的可是百分之十三。"
+  },
+  "corrected": {
+    "en": "Much better. Your peer reviewers might actually like this one.",
+    "zh": "这就对了。审稿人应该会喜欢这篇稿子。"
+  },
+  "finale": {
+    "en": "Privacy checked. Evidence verified. You're cleared for publication.",
+    "zh": "隐私审核通过，文献证据核实完毕。可以发表了。"
+  },
+  "privacy1": {
+    "en": "The private note and the research claims take separate paths.",
+    "zh": "病例和研究论断，分开处理。"
+  },
+  "privacy2": {
+    "en": "Spark looks for names. Local rules catch dates and record numbers.",
+    "zh": "本机模型识别姓名，规则补查日期和病历号。"
+  },
+  "privacy3": {
+    "en": "Each private value gets a code. The key stays on this machine.",
+    "zh": "用代号替换敏感信息，映射表留在本机。"
+  },
+  "privacy4": {
+    "en": "You can inspect the exact prompt before you approve a single edit.",
+    "zh": "查看完整提示词，再决定是否授权一次编辑。"
+  },
+  "privacy5": {
+    "en": "Only the masked copy can go to the cloud. You can also stay offline.",
+    "zh": "只有脱敏副本可以发往云端，也可以全程离线。"
+  },
+  "privacy6": {
+    "en": "We check the codes and the clinical facts before we restore the names.",
+    "zh": "还原姓名前，先核对代号和临床信息。"
+  },
+  "citations1": {
+    "en": "Start with the original papers. Each passage keeps its page number.",
+    "zh": "从论文原文开始，每个片段都保留页码。"
+  },
+  "citations2": {
+    "en": "The index lets us search by key words and, with the local model, by meaning.",
+    "zh": "索引支持关键词检索，也可用本机模型搜索语义。"
+  },
+  "citations3": {
+    "en": "A close match tells us where to look. It can still be wrong.",
+    "zh": "高度相关的段落，也可能与论断相反。"
+  },
+  "citations4": {
+    "en": "Here is the catch. The draft says thirty percent. The paper says thirteen.",
+    "zh": "问题就在这里。初稿写了百分之三十，原文是百分之十三。"
+  },
+  "citations5": {
+    "en": "We check the quote against the actual page. See for yourself.",
+    "zh": "核对引文后，还可以打开原文亲自确认。"
+  },
+  "citations6": {
+    "en": "Spark checks the proposed correction. You decide whether to apply it.",
+    "zh": "模型复核修改建议，是否采纳由你决定。"
+  }
+}

@@ -3,6 +3,7 @@ rag_store/
 
 # 论文和其他 PDF 文件
 *.pdf
+!researchvault/citations/web/roof-study-zh.pdf
 
 # Python 运行缓存
 __pycache__/
@@ -19,3 +20,12 @@ __pycache__/
 private-review*.txt
 *.gguf
 *.gguf.part
+
+# Protocol Zero
+game/node_modules/
+game/dist/
+game/test-results/
+game/playwright-report/
+game/src/voice/*.mp3
+!game/public/papers/Lin-2025.pdf
+!game/public/papers/Reed-2024.pdf

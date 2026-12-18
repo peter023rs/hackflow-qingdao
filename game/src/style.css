@@ -1,0 +1,349 @@
+@import '@fontsource-variable/space-grotesk/index.css';
+@import '@fontsource/orbitron/900.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
+:root {
+  color-scheme: dark;
+  --aqua: #77f7fa;
+  --green: #6bffbd;
+  --paper: #f0faff;
+  --muted: #abc2d0;
+  --night: #06111b;
+  --amber: #ffb176;
+  --edge: rgb(169 218 243 / 0.23);
+  --pad: clamp(22px, 5.2vw, 100px);
+  --mono: 'IBM Plex Mono', monospace;
+  --display: Orbitron, sans-serif;
+  font-family: 'Space Grotesk Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--paper);
+  background: #04101a;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+body,
+#scene,
+#shade,
+#ui,
+#loading {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ui,
+#tools,
+#shade,
+#caption {
+  pointer-events: none;
+}
+#scene {
+  display: block;
+  touch-action: none;
+}
+#shade {
+  background: radial-gradient(ellipse at 50% 45%, transparent 50%, #010a1666 100%);
+}
+#loading {
+  background: var(--night);
+  color: var(--aqua);
+  display: grid;
+  place-items: center;
+  font: 500 14px var(--mono);
+  letter-spacing: 3px;
+}
+button,
+a,
+summary,
+label,
+input,
+select,
+.scroll {
+  pointer-events: auto;
+}
+button,
+a,
+summary,
+select {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button,
+a,
+select {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+button,
+select {
+  border: 1px solid var(--edge);
+  background: #0c2232d9;
+  padding: 12px 18px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+button:hover,
+select:hover {
+  border-color: var(--aqua);
+  background: #183b4d;
+}
+button:active {
+  transform: translateY(1px);
+}
+button:disabled {
+  opacity: 0.48;
+  pointer-events: none;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 4px;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  vertical-align: middle;
+}
+button.primary {
+  color: #04202b;
+  background: var(--aqua);
+  border: 0;
+  padding: 15px 23px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+button.primary:hover {
+  background: #d7ffff;
+}
+#tools {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  top: clamp(18px, 4.3vh, 56px);
+  right: var(--pad);
+  z-index: 3;
+}
+.icon,
+.language {
+  background: #041522a6;
+  backdrop-filter: blur(14px);
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-color: #c5ebff42;
+  border-radius: 5px;
+}
+.language {
+  width: 53px;
+  font-size: 14px;
+}
+[data-view='title'] #shade {
+  background:
+    linear-gradient(90deg, #020914f7 0%, #04101dee 14%, #04101dc9 28%, #05101b4a 51%, transparent 67%),
+    linear-gradient(0deg, #020a13e8, transparent 22%, transparent 73%, #020d19a8),
+    radial-gradient(ellipse at 63% 44%, transparent 36%, #01071680);
+}
+.brand {
+  position: absolute;
+  left: var(--pad);
+  top: clamp(18px, 4.3vh, 56px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+  height: 42px;
+}
+.brand img {
+  width: 36px;
+  height: 36px;
+}
+.intro {
+  position: absolute;
+  left: var(--pad);
+  top: 51%;
+  transform: translateY(-50%);
+}
+.eyebrow,
+footer,
+.micro {
+  font: 500 12px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  color: var(--aqua);
+  gap: 14px;
+}
+.eyebrow i {
+  width: 32px;
+  height: 2px;
+  background: currentColor;
+}
+h1 {
+  font: 900 min(6.55vw, 11.7vh)/1.02 var(--display);
+  letter-spacing: -0.046em;
+  margin: clamp(18px, 3.3vh, 42px) 0 0 -4px;
+}
+h1 span {
+  color: var(--aqua);
+  font-size: 1.24em;
+  letter-spacing: 0.003em;
+}
+.intro p {
+  margin: clamp(16px, 2.8vh, 35px) 0 clamp(29px, 6vh, 76px);
+  color: #d4e4ed;
+  font-size: clamp(18px, 1.55vw, 27px);
+  letter-spacing: -0.025em;
+}
+button.launch {
+  min-width: clamp(220px, 18vw, 300px);
+  padding: 19px 23px;
+  font-size: 17px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+  border-radius: 2px;
+}
+.launch svg:first-child {
+  width: 16px;
+}
+.launch svg:last-child {
+  margin-left: auto;
+}
+.guide {
+  background: none;
+  border: 0;
+  margin-left: 10px;
+  color: #dae9f4;
+}
+.guide:hover {
+  background: #052133b0;
+  color: var(--aqua);
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  bottom: 5vh;
+  left: var(--pad);
+  right: var(--pad);
+  color: #aac4d1;
+  font-size: 11px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.status i {
+  display: inline-block;
+  background: var(--aqua);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--aqua);
+}
+@media (max-width: 680px), (max-aspect-ratio: 1/1) {
+  .brand {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .brand img {
+    width: 27px;
+  }
+  #tools {
+    gap: 5px;
+  }
+  .icon,
+  .language {
+    width: 36px;
+    height: 36px;
+  }
+  .language {
+    font-size: 12px;
+  }
+  .icon svg {
+    width: 18px;
+  }
+  [data-view='title'] #shade {
+    background: linear-gradient(0deg, #020c19 2%, #020c19e3 23%, transparent 62%, #020c19c9);
+  }
+  h1 {
+    font-size: min(11.25vw, 7.4vh);
+    margin: 14px 0 0;
+  }
+  .intro {
+    top: auto;
+    bottom: 12vh;
+    transform: none;
+  }
+  .intro p {
+    font-size: 17px;
+    margin: 14px 0 25px;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+  footer {
+    font-size: 9px;
+    letter-spacing: 0.03em;
+  }
+  button.launch {
+    min-width: 176px;
+    padding: 15px 16px;
+    font-size: 15px;
+  }
+  .guide {
+    padding: 12px;
+    margin-left: 2px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .intro {
+    top: 52%;
+    transform: translateY(-50%);
+    bottom: auto;
+  }
+  h1 {
+    font-size: 9vh;
+    margin: 12px 0 0;
+  }
+  .intro p {
+    margin: 10px 0 16px;
+    font-size: 15px;
+  }
+  button.launch {
+    padding: 11px 16px;
+    min-width: 170px;
+    font-size: 14px;
+  }
+  .eyebrow {
+    display: none;
+  }
+  footer {
+    bottom: 3vh;
+    font-size: 9px;
+  }
+}

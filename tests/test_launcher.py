@@ -81,3 +81,16 @@ def test_existing_server_is_never_stopped(monkeypatch):
         launcher.service(18088, ["unused"]),
     ):
         pytest.fail("An occupied port must not be used")
+
+
+def test_citation_workspace_rejects_old_backends(monkeypatch):
+    pages = {
+        "/": b'<title>ResearchVault</title><button id="ask">',
+        "/example": b'{"styles":[]}',
+    }
+    monkeypatch.setattr(launcher, "get", lambda port, path: pages[path])
+    assert not launcher.ready(launcher.CITATION_PORT)
+    pages["/example"] = b'{"search":true}'
+    assert not launcher.ready(launcher.CITATION_PORT)
+    pages["/example"] = b'{"search":true,"chinese":true}'
+    assert launcher.ready(launcher.CITATION_PORT)
