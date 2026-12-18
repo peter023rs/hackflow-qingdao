@@ -200,7 +200,8 @@ def setup(system, login):
     STORE.mkdir(parents=True, exist_ok=True)
     server = runtime(system, install=True)
     subprocess.run([str(server), "--version"], check=True)
-    download(SOURCES, STORE / WEIGHTS, MODEL_SHA)
+    sources = SOURCES[::-1] if os.getenv("RV_MODEL_SOURCE") == "huggingface" else SOURCES
+    download(sources, STORE / WEIGHTS, MODEL_SHA)
     print(f"Verified Spark X2.6-4B in {STORE}", flush=True)
     cloud_setup(system, login)
     print("Ready. Run start.cmd on Windows or start.command on Mac.")
@@ -262,7 +263,7 @@ def service(port, command):
                 child.wait()
 
 
-def start(system, no_browser, check):
+def start(system, no_browser, check, cpu):
     server = runtime(system)
     if not server.is_file() or not (STORE / WEIGHTS).is_file():
         raise RuntimeError("Missing Spark or llama-server. Run setup first.")
@@ -290,6 +291,7 @@ def start(system, no_browser, check):
                     "--parallel",
                     "1",
                     "--no-webui",
+                    *(["--device", "none"] if cpu else []),
                 ],
             )
         )
@@ -321,13 +323,16 @@ def main():
     )
     run = commands.add_parser("start")
     run.add_argument("--no-browser", action="store_true")
+    run.add_argument(
+        "--cpu", action="store_true", help="Disable GPU offloading when starting llama-server"
+    )
     run.add_argument("--check", action="store_true", help="Test an inference and exit")
     args = parser.parse_args()
     try:
         if args.command == "setup":
             setup(target(), args.cloud)
         else:
-            start(target(), args.no_browser, args.check)
+            start(target(), args.no_browser, args.check, args.cpu)
     except KeyboardInterrupt:
         sys.exit("Stopped.")
     except (

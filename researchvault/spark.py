@@ -30,7 +30,7 @@ class Assertion(BaseModel):
 
 def ask(system, text, schema):
     # Avoid environmental proxies and never follow redirects.
-    client = http.client.HTTPConnection("127.0.0.1", PORT, timeout=45)
+    client = http.client.HTTPConnection("127.0.0.1", PORT, timeout=180)
     body = {
         "model": MODEL,
         "temperature": 0,

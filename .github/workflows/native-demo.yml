@@ -9,9 +9,9 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install and check Windows
@@ -26,6 +26,7 @@ jobs:
       - name: Install and check macOS
         if: runner.os == 'macOS'
         run: |
-          ./setup.command
-          ./start.command --check
+          RV_MODEL_SOURCE=huggingface ./setup.command
+          # Hosted Mac GPUs may lack the Metal features available on a physical Mac.
+          ./start.command --cpu --check
           .venv/bin/python -m pytest -q tests/test_medical.py tests/test_medical_cloud.py tests/test_launcher.py
