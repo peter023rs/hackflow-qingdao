@@ -10,3 +10,10 @@ __pycache__/
 
 # 本机虚拟环境
 .venv/
+
+# Demo workspace and private reviews
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+*.rvault
+private-review*.txt

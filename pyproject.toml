@@ -1,0 +1,26 @@
+[project]
+name = "researchvault"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "citeproc-py>=0.13.2",
+  "citeproc-py-styles>=0.2.0",
+  "cryptography>=46,<52",
+  "langdetect>=1.0.9",
+  "mcp>=1.12,<2",
+  "pybtex>=0.26.1",
+  "pydantic>=2.11,<3",
+  "pypdf>=7.4.1",
+  "python-docx>=1.2.0",
+  "python-multipart>=0.0.36",
+  "starlette>=0.49,<2",
+  "uvicorn>=0.35,<1",
+]
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "reportlab>=5.1.3",
+    "ruff>=0.12",
+]
+[tool.ruff]
+line-length = 100
