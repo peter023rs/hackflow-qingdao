@@ -10,6 +10,23 @@ import pytest
 from researchvault import launcher
 
 
+def test_scientific_check_shares_spark(tmp_path, monkeypatch):
+    from rv_visual import server
+
+    weights = tmp_path / launcher.WEIGHTS
+    weights.touch()
+    monkeypatch.setattr(launcher, "STORE", tmp_path)
+    monkeypatch.setattr(launcher, "runtime", lambda system: weights)
+    service = Mock(return_value=nullcontext(None))
+    monkeypatch.setattr(launcher, "service", service)
+    workspace = Mock()
+    monkeypatch.setattr(server, "main", workspace)
+    launcher.start("Windows", True, True, False, scientific=True)
+    service.assert_called_once()
+    assert service.call_args.args[0] == launcher.PORT
+    workspace.assert_called_once_with(["--backend", "18088", "--check", "--port", "0", "--no-browser"])
+
+
 def test_resume_download_and_reuse_verified_file(tmp_path, monkeypatch):
     asset = tmp_path / "model.gguf"
     part = tmp_path / "model.gguf.part"

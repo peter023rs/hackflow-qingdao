@@ -1,13 +1,14 @@
 # ResearchVault
 
-Two local workspaces share Spark X2.6-4B.
+Three local workspaces share Spark X2.6-4B.
 
 - [Citation review](CITATION_DEMO.md) searches Chinese and English PDFs and answers questions with source quotations. Manuscript checks use English drafts and English papers.
 - [Privacy review](MEDICAL_DEMO.md) masks fictional notes for editing. Masking can miss sensitive details. Use fictional notes only.
+- [Scientific analysis](SCIENTIFIC_DEMO.md) checks reported errors against CSV or XLSX measurements and plots local results. Run `.\start.cmd --scientific` on Windows or `./start.sh --scientific` on macOS.
 
 ## Play Protocol Zero
 
-Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts both workspaces and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
+Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts privacy and citation review and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
 
 Choose **Play intro**, finish the LocalMind conversation or select **Skip to demo**. The camera moves into the laptop and opens the live privacy station, followed by citation review. See the [rehearsal guide](game/README.md#meet-localmind) or open the [standalone game](http://127.0.0.1:8767/) directly.
 
