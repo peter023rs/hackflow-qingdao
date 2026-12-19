@@ -524,6 +524,314 @@ def retrieve(
     return results
 
 
+def consensus_radar(claim: str, threshold: float = 0.60) -> dict:
+    """逐篇论文检索 claim，并返回证据立场与汇总统计。
+
+    返回值包含 papers（索引内文件名）、results（逐篇证据）和 summary（立场计数）。
+    每篇论文只保留最相关的一个 chunk。没有命中阈值时标记“未提及”。
+    可通过 RV_STANCE_MODEL 指向本地 Transformers 因果语言模型目录，
+    用本地模型判断立场。模型未配置或不能加载时使用保守关键词规则。
+    """
+    if not isinstance(claim, str) or not claim.strip():
+        raise ValueError("claim 不能为空，请输入一个结论")
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not -1 <= threshold <= 1
+    ):
+        raise ValueError("threshold 必须是 -1 到 1 之间的数字")
+
+    mode_file = STORE_DIR / "mode.txt"
+    mode = mode_file.read_text(encoding="utf-8").strip() if mode_file.exists() else "embedding"
+    if mode == "tfidf":
+        backup_path = STORE_DIR / "chunks.json"
+        if not backup_path.is_file():
+            return _empty_consensus_result([])
+        import json
+
+        chunks = json.loads(backup_path.read_text(encoding="utf-8"))
+        grouped = {}
+        for item in chunks:
+            file_name = item.get("source_file") or Path(item.get("source", "未知来源")).name
+            grouped.setdefault(file_name, []).append(item)
+        paper_items = []
+        for file_name, paper_chunks in sorted(grouped.items(), key=lambda pair: pair[0].lower()):
+            hit = _Tfidf(paper_chunks).search(claim, 1)
+            paper_items.append((file_name, hit[0] if hit else None))
+    else:
+        import chromadb
+
+        client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+        try:
+            collection = client.get_collection(name="papers")
+        except Exception:
+            return _empty_consensus_result([])
+        indexed = collection.get(include=["metadatas"])
+        by_file = {}
+        for metadata in indexed["metadatas"]:
+            metadata = metadata or {}
+            file_name = metadata.get("source_file") or Path(metadata.get("source", "未知来源")).name
+            by_file.setdefault(file_name, metadata)
+        file_names = sorted(by_file, key=str.lower)
+        if not file_names:
+            return _empty_consensus_result([])
+
+        # 问题只编码一次，之后每个 collection.query 都限制在单篇论文内。
+        embedding_fn = load_embedding_function()
+        query_embedding = embedding_fn([claim])[0].tolist()
+        paper_items = []
+        for file_name in file_names:
+            matches = collection.query(
+                query_embeddings=[query_embedding],
+                n_results=1,
+                where={"source_file": file_name},
+                include=["documents", "metadatas", "distances"],
+            )
+            docs = matches.get("documents") or [[]]
+            if not docs or not docs[0]:
+                # 旧索引可能没有 source_file 元数据。按文件原路径再筛一次。
+                metadata = by_file[file_name]
+                source = metadata.get("source")
+                if source:
+                    matches = collection.query(
+                        query_embeddings=[query_embedding],
+                        n_results=1,
+                        where={"source": source},
+                        include=["documents", "metadatas", "distances"],
+                    )
+                    docs = matches.get("documents") or [[]]
+            if not docs or not docs[0]:
+                paper_items.append((file_name, None))
+                continue
+            metadata = (matches.get("metadatas") or [[{}]])[0][0] or {}
+            distance = (matches.get("distances") or [[1.0]])[0][0]
+            similarity = 1.0 - float(distance)
+            paper_items.append(
+                (
+                    file_name,
+                    {
+                        "text": docs[0][0],
+                        "page_number": metadata.get("page_number"),
+                        "similarity": similarity,
+                    },
+                )
+            )
+
+    papers = [file_name for file_name, _ in paper_items]
+    results = []
+    counts = {"支持": 0, "反对": 0, "未提及": 0, "不确定": 0}
+    for file_name, hit in paper_items:
+        if hit is None or float(hit.get("similarity", 0.0)) < threshold:
+            stance = "未提及"
+            evidence = ""
+            page = None
+            similarity = float(hit.get("similarity", 0.0)) if hit else 0.0
+        else:
+            evidence = hit.get("text", "")
+            similarity = float(hit.get("similarity", 0.0))
+            page = hit.get("page_number")
+            stance = _judge_claim_stance(claim, evidence)
+        counts[stance] += 1
+        results.append(
+            {
+                "paper": file_name,
+                "stance": stance,
+                "evidence": evidence,
+                "page": page,
+                "similarity": similarity,
+            }
+        )
+    return {"papers": papers, "results": results, "summary": counts}
+
+
+def _empty_consensus_result(papers: list[str]) -> dict:
+    counts = {"支持": 0, "反对": 0, "未提及": 0, "不确定": 0}
+    return {"papers": papers, "results": [], "summary": counts}
+
+
+_STANCE_MODEL_CACHE = {}
+
+
+def _judge_claim_stance(claim: str, evidence: str) -> str:
+    """尝试调用明确配置的本地小模型，失败时用不确定优先的规则判断。"""
+    model_path = os.environ.get("RV_STANCE_MODEL", "").strip()
+    if model_path:
+        path = Path(model_path).expanduser()
+        if path.is_dir():
+            try:
+                key = str(path.resolve())
+                if key not in _STANCE_MODEL_CACHE:
+                    import torch
+                    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+                    tokenizer = AutoTokenizer.from_pretrained(key, local_files_only=True)
+                    model = AutoModelForCausalLM.from_pretrained(
+                        key,
+                        local_files_only=True,
+                        torch_dtype="auto",
+                        device_map="cpu",
+                    )
+                    _STANCE_MODEL_CACHE[key] = (tokenizer, model)
+                tokenizer, model = _STANCE_MODEL_CACHE[key]
+                prompt = (
+                    "请比较结论与论文证据的立场，只能回答“支持”“反对”或“不确定”。\n"
+                    f"结论：{claim[:500]}\n证据：{evidence[:1200]}\n立场："
+                )
+                inputs = tokenizer(prompt, return_tensors="pt")
+                with torch.inference_mode():
+                    generated = model.generate(
+                        **inputs,
+                        max_new_tokens=8,
+                        do_sample=False,
+                        pad_token_id=tokenizer.eos_token_id,
+                    )
+                answer = tokenizer.decode(
+                    generated[0][inputs["input_ids"].shape[1] :],
+                    skip_special_tokens=True,
+                ).strip()
+                for stance in ("支持", "反对", "不确定"):
+                    if answer.startswith(stance):
+                        return stance
+            except Exception:
+                # 本地小模型不存在或不能推理时，不影响检索，退回规则模式。
+                pass
+    return _rule_based_stance(claim, evidence)
+
+
+def _rule_based_stance(claim: str, evidence: str) -> str:
+    """基于显式方向词判断结论，方向不清楚时不猜。"""
+    claim_text = re.sub(r"\s+", "", claim).lower()
+    evidence_text = re.sub(r"\s+", "", evidence).lower()
+    no_effect = (
+        "无显著差异", "无显著性差异", "未提高", "未增加", "未改善", "未降低",
+        "没有提高", "没有增加", "没有改善", "未见显著", "差异无统计学意义",
+        "无效", "不支持", "not significant", "no significant difference", "ineffective",
+    )
+    claim_relation = _group_comparison_relation(claim_text)
+    if any(name in claim_text for name in ("观察组", "对照组", "实验组", "控制组", "treatmentgroup", "controlgroup")):
+        evidence_relation = _group_comparison_relation(evidence_text)
+        # 两组高低关系无法从证据中可靠辨认时，避免用泛化的“提高/降低”关键词猜立场。
+        if claim_relation is None:
+            return "不确定"
+        if evidence_relation is None:
+            if any(term in evidence_text for term in no_effect) and _claim_topic_overlaps(claim_text, evidence_text):
+                return "反对"
+            return "不确定"
+        return "支持" if claim_relation == evidence_relation else "反对"
+    # 只分析与结论主题词重合最多的证据句，避免把同段中无关指标的方向当成本结论立场。
+    stop_phrases = set(no_effect) | {
+        "观察组", "对照组", "实验组", "控制组", "试验组", "研究组", "能够", "可以", "是否",
+        "论文", "研究", "结果", "结论", "数据", "显著", "统计学", "差异", "影响", "作用",
+        "效果", "方法", "分析", "表明", "显示", "说明", "认为", "发现", "关于", "对于",
+        "以及", "并且", "因此", "由于", "这个", "这种", "如何", "什么", "有无", "可否",
+        "的", "了", "和", "与", "在", "是", "能", "会", "对", "其", "并",
+        "高于", "低于", "优于", "好于", "更高", "更低", "上升", "下降", "提高", "降低",
+        "增加", "减少", "改善", "促进", "提升", "缩短", "减轻", "抑制", "加快", "延长",
+    }
+    topic_text = claim_text
+    for phrase in sorted(stop_phrases, key=len, reverse=True):
+        topic_text = topic_text.replace(phrase, " ")
+    claim_cjk = re.findall(r"[\u4e00-\u9fff]+", topic_text)
+    topic_terms = set()
+    # 有些结论是连续的中文主题词，优先整词匹配，避免比较组名/方向词带来噪声。
+    topic_terms.update(run for run in claim_cjk if len(run) >= 2)
+    for run in claim_cjk:
+        for width in range(2, min(7, len(run) + 1)):
+            topic_terms.update(run[start : start + width] for start in range(len(run) - width + 1))
+    topic_terms = {term for term in topic_terms if term not in stop_phrases}
+    claim_english = {
+        word for word in re.findall(r"[a-z0-9]+", claim_text)
+        if len(word) > 2 and word not in {"the", "and", "for", "with", "from", "that", "this", "can", "could"}
+    }
+    topic_terms.update(claim_english)
+
+    clauses = [part for part in re.split(r"(?<=[。！？.!?；;])\s*|\n+", evidence_text) if part]
+    if not clauses:
+        clauses = [evidence_text]
+    def topic_score(clause):
+        matched = [term for term in topic_terms if term in clause]
+        # 较长词组包含其内部短 n-gram，只计最长匹配项，减少重复计数。
+        maximal = [term for term in matched if not any(term != other and term in other for other in matched)]
+        return len(maximal)
+
+    scored = [(topic_score(clause), clause) for clause in clauses]
+    best_score = max((score for score, _ in scored), default=0)
+    focus = " ".join(clause for score, clause in scored if score == best_score) if best_score else evidence_text
+
+    # PDF 提取常在百分数中插入空格或换行。若主题词跨了这种版式断点，
+    # 使用主题词在原文附近的一小段上下文来保留方向词和对应数字。
+    anchors = [term for term in topic_terms if len(term) >= 4 and term in evidence_text]
+    if anchors:
+        longest = max(map(len, anchors))
+        anchors = [term for term in anchors if len(term) == longest]
+        windows = []
+        for anchor in anchors:
+            start = 0
+            while (position := evidence_text.find(anchor, start)) != -1:
+                windows.append(evidence_text[max(0, position - 130) : position + len(anchor) + 220])
+                start = position + len(anchor)
+        if windows:
+            focus = " ".join(windows)
+    evidence_no_effect = any(term in focus for term in no_effect)
+    claim_no_effect = any(term in claim_text for term in no_effect)
+
+    upward = ("提高", "增加", "上升", "改善", "促进", "优于", "高于", "更高", "提升", "improv", "increase", "higher", "superior")
+    downward = ("降低", "减少", "下降", "缩短", "低于", "更低", "减轻", "抑制", "reduc", "decreas", "lower", "shorter")
+    claim_up = any(term in claim_text for term in upward)
+    claim_down = any(term in claim_text for term in downward)
+    evidence_up = any(term in focus for term in upward)
+    evidence_down = any(term in focus for term in downward)
+
+    if best_score == 0 and topic_terms:
+        return "不确定"
+
+    if evidence_no_effect:
+        return "支持" if claim_no_effect else "反对" if claim_up or claim_down else "不确定"
+    if claim_no_effect:
+        return "反对" if evidence_up or evidence_down else "不确定"
+    if claim_up and evidence_down:
+        return "反对"
+    if claim_down and evidence_up:
+        return "反对"
+    if claim_up and evidence_up:
+        return "支持"
+    if claim_down and evidence_down:
+        return "支持"
+    return "不确定"
+
+
+def _claim_topic_overlaps(claim_text: str, evidence_text: str) -> bool:
+    """检查比较结论与无差异证据是否涉及同一中文主题。"""
+    core = claim_text
+    for phrase in (
+        "观察组", "对照组", "实验组", "控制组", "试验组", "研究组",
+        "显著高于", "显著低于", "高于", "低于", "优于", "劣于", "大于", "小于", "更高", "更低",
+    ):
+        core = core.replace(phrase, " ")
+    runs = re.findall(r"[\u4e00-\u9fff]+", core)
+    terms = {run[start : start + width] for run in runs for width in range(3, min(7, len(run) + 1)) for start in range(len(run) - width + 1)}
+    return any(term in evidence_text for term in terms)
+
+
+def _group_comparison_relation(text: str) -> int | None:
+    """识别观察/实验组相对对照/控制组的方向，1 表示前者更高，-1 表示更低。"""
+    compact = re.sub(r"\s+", "", text).lower()
+    first_group = r"(?:观察组(?:患者)?|实验组|治疗组|干预组|treatmentgroup|interventiongroup)"
+    second_group = r"(?:对照组(?:患者)?|控制组|常规组|controlgroup)"
+    higher = r"(?:显著)?(?:高于|优于|大于|多于|更高|higherthan|greaterthan|outperform(?:s|ed)?)"
+    lower = r"(?:显著)?(?:低于|劣于|小于|少于|更低|lowerthan|lessthan|underperform(?:s|ed)?)"
+    for left, right, first_is_observation in (
+        (first_group, second_group, True),
+        (second_group, first_group, False),
+    ):
+        for comparator, says_higher in ((higher, True), (lower, False)):
+            match = re.search(rf"({left}).{{0,70}}?{comparator}.{{0,50}}?({right})", compact)
+            if match:
+                observation_higher = says_higher if first_is_observation else not says_higher
+                return 1 if observation_higher else -1
+    return None
+
+
 def _retrieve_chroma(query: str, top_k: int) -> list[dict]:
     """从已有 Chroma 索引取回段落，并计算余弦相似度。"""
 
