@@ -4,6 +4,7 @@
 
 import hashlib
 import itertools
+import logging
 import math
 import os
 import re
@@ -560,11 +561,12 @@ def consensus_radar(claim: str, threshold: float = 0.60) -> dict:
             paper_items.append((file_name, hit[0] if hit else None))
     else:
         import chromadb
+        from chromadb.errors import NotFoundError
 
         client = chromadb.PersistentClient(path=str(CHROMA_DIR))
         try:
             collection = client.get_collection(name="papers")
-        except Exception:
+        except NotFoundError:
             return _empty_consensus_result([])
         indexed = collection.get(include=["metadatas"])
         by_file = {}
@@ -612,7 +614,7 @@ def consensus_radar(claim: str, threshold: float = 0.60) -> dict:
                     {
                         "text": docs[0][0],
                         "page_number": metadata.get("page_number"),
-                        "similarity": similarity,
+                        "score": similarity,
                     },
                 )
             )
@@ -621,14 +623,13 @@ def consensus_radar(claim: str, threshold: float = 0.60) -> dict:
     results = []
     counts = {"支持": 0, "反对": 0, "未提及": 0, "不确定": 0}
     for file_name, hit in paper_items:
-        if hit is None or float(hit.get("similarity", 0.0)) < threshold:
+        similarity = float(hit["score"]) if hit is not None else 0.0
+        if hit is None or similarity < threshold:
             stance = "未提及"
             evidence = ""
             page = None
-            similarity = float(hit.get("similarity", 0.0)) if hit else 0.0
         else:
             evidence = hit.get("text", "")
-            similarity = float(hit.get("similarity", 0.0))
             page = hit.get("page_number")
             stance = _judge_claim_stance(claim, evidence)
         counts[stance] += 1
@@ -692,9 +693,8 @@ def _judge_claim_stance(claim: str, evidence: str) -> str:
                 for stance in ("支持", "反对", "不确定"):
                     if answer.startswith(stance):
                         return stance
-            except Exception:
-                # 本地小模型不存在或不能推理时，不影响检索，退回规则模式。
-                pass
+            except (ImportError, OSError, RuntimeError, TypeError, ValueError, KeyError, IndexError):
+                logging.getLogger(__name__).warning("Local stance model unavailable, using rules")
     return _rule_based_stance(claim, evidence)
 
 

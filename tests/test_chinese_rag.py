@@ -211,3 +211,20 @@ def test_reindex_keeps_existing_library_if_backup_fails(offline, tmp_path, monke
 
     client.delete_collection.assert_called_once()
     assert client.delete_collection.call_args.kwargs["name"].startswith("papers_stage_")
+
+
+def test_consensus_radar_keeps_tfidf_scores_and_page_numbers(offline, monkeypatch):
+    monkeypatch.delenv("RV_STANCE_MODEL", raising=False)
+    rag.STORE_DIR.mkdir()
+    (rag.STORE_DIR / "mode.txt").write_text("tfidf")
+    chunks = [
+        {"source_file": FILE, "text": QUOTE, "page_number": 2},
+        {"source_file": "other.pdf", "text": "完全无关", "page_number": 1},
+    ]
+    (rag.STORE_DIR / "chunks.json").write_text(json.dumps(chunks))
+    radar = rag.consensus_radar(QUOTE)
+    results = {row["paper"]: row for row in radar["results"]}
+    assert results[FILE]["similarity"] == pytest.approx(1.0)
+    assert results[FILE]["evidence"] == QUOTE
+    assert results[FILE]["page"] == 2
+    assert results["other.pdf"]["stance"] == "未提及"
