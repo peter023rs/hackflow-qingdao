@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { approach, bay, vehicles } from '../src/venue/forecourt'
 import { blocked, hall, lobby, seat, turnZ } from '../src/venue/layout'
 
 test('street, check-in and the stage are connected, with room to pass the team', () => {
@@ -11,7 +12,15 @@ test('street, check-in and the stage are connected, with room to pass the team',
     }
   }
   const reception = (lobby.near + lobby.far) / 2
-  walk(lobby.tunnel, lobby.street + 6.88, 0, reception - lobby.street - 6.88)
+  const entry = approach.z + approach.start
+  walk(approach.x, entry, lobby.tunnel - approach.x, lobby.street - entry)
+  walk(lobby.tunnel, lobby.street, 0, reception - lobby.street)
+  for (const n of [0, 1]) {
+    const x = approach.x + bay.first + n * bay.width
+    walk(x, entry, 0, 4.2 - approach.start)
+  }
+  walk(approach.x - 16, approach.z + 4.15, 42, 0)
+  for (const { x, z } of vehicles) expect(blocked(approach.x + x, approach.z + z)).toBe(true)
   walk(lobby.tunnel, reception, -lobby.tunnel, 0)
   walk(0, reception, 0, -12 - reception)
   walk(0, turnZ, seat.x, 0)
@@ -24,7 +33,7 @@ test('the outdoor start and three render settings work without a page reload', a
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/venue.html')
-  await expect(page.locator('#loading')).toHaveCount(0)
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
   await page.getByRole('button', { name: 'Walk in' }).click()
   await page.getByRole('button', { name: 'Start outside' }).click()
   const location = page.getByRole('button', { name: 'Hall entrance' })
@@ -42,32 +51,100 @@ test('the outdoor start and three render settings work without a page reload', a
   expect(errors).toEqual([])
 })
 
-test('golden hour and the original closed wall can be compared on a paused shot', async ({ page }) => {
+test('Afterlight, golden hour and the closed wall persist and relight a paused shot', async ({
+  page,
+}) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (entry) => {
     if (entry.type() === 'error') errors.push(entry.text())
   })
   await page.goto('/venue.html')
-  await expect(page.locator('#loading')).toHaveCount(0)
-  const daylight = page.getByRole('button', { name: /Golden hour/ })
-  await expect(daylight).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
+  const daylight = page.locator('#daylight')
+  await expect(daylight).toHaveAccessibleName(/Afterlight/)
   await page.locator('#play').click()
   await page.keyboard.press('Space')
   await page.locator('#timeline').fill('6.35')
   const shot = () => page.screenshot({ clip: { x: 735, y: 230, width: 505, height: 315 } })
-  const sun = await shot()
+  const dusk = await shot()
   await page.keyboard.press('l')
-  await expect(daylight).toHaveAttribute('aria-pressed', 'false')
-  expect(sun.equals(await shot())).toBe(false)
+  await expect(daylight).toHaveAccessibleName(/Golden hour/)
+  const sun = await shot()
+  expect(sun.equals(dusk)).toBe(false)
   await daylight.click()
-  await expect(daylight).toHaveAttribute('aria-pressed', 'true')
-  expect(sun.equals(await shot())).toBe(true)
+  await expect(daylight).toHaveAccessibleName(/Conference/)
+  const closed = await shot()
+  expect(closed.equals(sun)).toBe(false)
+  expect(closed.equals(dusk)).toBe(false)
+  await daylight.click()
+  await expect(daylight).toHaveAccessibleName(/Afterlight/)
+  expect(dusk.equals(await shot())).toBe(true)
   await page.keyboard.press('l')
   await page.reload()
-  await expect(page.locator('#loading')).toHaveCount(0)
-  await expect(daylight).toHaveAttribute('aria-pressed', 'false')
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
+  await expect(daylight).toHaveAccessibleName(/Golden hour/)
   await daylight.click()
-  await expect(daylight).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
+  await expect(daylight).toHaveAccessibleName(/Conference/)
+  await daylight.click()
+  await expect(daylight).toHaveAccessibleName(/Afterlight/)
+  expect(errors).toEqual([])
+})
+
+test('the program projects the supplied slide, searches both 111 entries and preserves the shot', async ({
+  page,
+}) => {
+  await page.goto('/venue.html')
+  await page.locator('#play').click()
+  await page.keyboard.press('Space')
+  const timeline = page.locator('#timeline')
+  await timeline.fill('5.16')
+  const stage = () => page.screenshot({ clip: { x: 374, y: 255, width: 492, height: 175 } })
+  const opening = await stage()
+  await page.keyboard.press('b')
+  const book = page.getByRole('dialog')
+  const query = book.getByRole('searchbox')
+  await expect(book.locator('img')).toHaveAttribute('src', /opening/)
+  await query.fill('111')
+  await expect(book.getByRole('button', { name: '111' })).toHaveCount(2)
+  await query.fill('localmind')
+  await book.getByRole('button', { name: 'LocalMind' }).click()
+  await expect(book.locator('img')).toHaveAttribute('src', /teams48/)
+  await expect(book.locator('li')).toHaveCount(27)
+  await expect(book.locator('li.found')).toHaveText('LocalMind')
+  await page.keyboard.press('Escape')
+  await expect(book).toBeHidden()
+  await expect(timeline).toHaveValue('5.16')
+  expect(opening.equals(await stage())).toBe(false)
+  await page.locator('#book').click()
+  await page.locator('#next').click()
+  await expect(book.locator('li')).toHaveCount(25)
+  await page.keyboard.press('ArrowRight')
+  await expect(book.locator('img')).toHaveAttribute('src', /opening/)
+  await page.locator('#close-program').click()
+  expect(opening.equals(await stage())).toBe(true)
+})
+
+test('the exterior link starts in the empty forecourt and keeps a route back to the menu', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (e) => {
+    if (e.type() === 'error') errors.push(e.text())
+  })
+  await page.goto('/venue.html?start=outside')
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 20000 })
+  await expect(page.locator('#location')).toHaveText('Hall entrance')
+  await expect(page.locator('#talk')).toBeHidden()
+  await page.keyboard.press('h')
+  await expect(page.locator('#location')).toBeHidden()
+  await page.keyboard.press('h')
+  await page.locator('#location').click()
+  await expect(page.locator('#location')).toHaveText('Start outside')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#title')).toBeVisible()
   expect(errors).toEqual([])
 })

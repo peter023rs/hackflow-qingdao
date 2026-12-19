@@ -23,17 +23,20 @@ class Findings(BaseModel):
     items: list[Match] = Field(max_length=64)
 
 
+Status = Literal["present", "absent", "family", "uncertain", "resolved", "unmentioned"]
+
+
 class Assertion(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    status: Literal["present", "absent", "family", "uncertain", "resolved", "unmentioned"]
+    status: Status
 
 
-def ask(system, text, schema, *, max_tokens=1024, timeout=180):
+def ask(system, text, schema, *, max_tokens=1024, timeout=180, temperature=0):
     # Avoid environmental proxies and never follow redirects.
     client = http.client.HTTPConnection("127.0.0.1", PORT, timeout=timeout)
     body = {
         "model": MODEL,
-        "temperature": 0,
+        "temperature": temperature,
         "max_tokens": max_tokens,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
         "chat_template_kwargs": {"enable_thinking": False},

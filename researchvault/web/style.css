@@ -79,3 +79,6 @@ footer{margin:28px 0;color:var(--muted);font-size:11px}
 #cloudStatus{scroll-margin-top:18px}
 #restored{min-height:0}
 @media(max-width:850px){#comparison:has(#diff:not([hidden])){grid-template-columns:1fr;gap:12px}}
+
+.workspace{color:#bcefe1;font-size:14px;font-weight:600;text-underline-offset:4px}
+.workspace:hover{color:white}

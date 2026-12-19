@@ -191,3 +191,23 @@ def test_real_rag_and_spark(tmp_path, monkeypatch):
     assert hits == first.search(QUESTION)
     assert "68%" in hits[0]["text"] and all("37%" not in hit["text"] for hit in hits)
     assert audit.extract_answer(QUESTION, hits) == {"quote": QUOTE, "sources": [SOURCE]}
+
+
+def test_reindex_keeps_existing_library_if_backup_fails(offline, tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    chromadb = pytest.importorskip("chromadb")
+    papers = tmp_path / "papers"
+    papers.mkdir()
+    (papers / FILE).write_bytes(chinese_pdf())
+    pytest.importorskip("pymupdf")
+    monkeypatch.setattr(rag, "load_embedding_function", lambda: None)
+    client = Mock()
+    client.get_collection.return_value.get.side_effect = OSError("unreadable index")
+    monkeypatch.setattr(chromadb, "PersistentClient", lambda **kwargs: client)
+
+    with pytest.raises(OSError, match="unreadable index"):
+        rag.reindex_papers(papers)
+
+    client.delete_collection.assert_called_once()
+    assert client.delete_collection.call_args.kwargs["name"].startswith("papers_stage_")

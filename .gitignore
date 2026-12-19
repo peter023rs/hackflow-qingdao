@@ -30,9 +30,14 @@ game/playwright-report/
 game/src/voice/*.mp3
 game/src/venue/voices/
 game/recordings/
+game/models/kokoro/
+game/models/elevenlabs.json
 !game/public/papers/Lin-2025.pdf
 !game/public/papers/Reed-2024.pdf
 /output/protocol-zero/*.mp4
+
+# AStudio import config contains machine-specific paths
+output/astudio/researchvault-mcp.json
 
 # Local scientific workspace data and run reports
 .rv-scientific/

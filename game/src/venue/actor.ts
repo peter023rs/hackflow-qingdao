@@ -19,6 +19,7 @@ export type Pose = {
   nod?: number
   look?: number
   talking?: boolean
+  mouth?: number
   reach?: { point: T.Vector3; weight: number }
 }
 
@@ -80,7 +81,7 @@ const straps = [-1, 1].map((s) => {
   strap.computeVertexNormals()
   return strap
 })
-const badgeFor = (name: string) =>
+export const badgeFor = (name: string) =>
   new T.MeshStandardMaterial({
     map: texture(192, 256, (c) => {
       const sky = c.createLinearGradient(0, 0, 0, 256)
@@ -118,7 +119,7 @@ function oval(
   return item
 }
 
-function makeHead(parent: Parent, member: Member, guest: boolean, variation: number) {
+export function makeHead(parent: Parent, member: Member, guest: boolean, variation: number) {
   const { cut, hair, skin, glasses } = team[member]
   const head = group(parent, 0, 0.647, -0.071)
   const hairCut = member === 'far' || (guest && variation % 4 === 2 && cut === 'crop') ? 'part' : cut
@@ -372,7 +373,7 @@ export function actor(
     if (face.morphTargetInfluences) {
       const blink = (time + phase + 0.3) % (3.1 + 0.24 * phase)
       face.morphTargetInfluences[0] = talking
-        ? Math.abs(Math.sin(time * 13.1 + phase)) * (0.68 + 0.27 * Math.cos(time * 5.4))
+        ? (opts.mouth ?? Math.abs(Math.sin(time * 13.1 + phase)) * (0.68 + 0.27 * Math.cos(time * 5.4)))
         : 0
       face.morphTargetInfluences[2] = Math.min(
         1,

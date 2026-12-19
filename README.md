@@ -3,7 +3,7 @@
 Three local workspaces share Spark X2.6-4B.
 
 - [Citation review](CITATION_DEMO.md) searches Chinese and English PDFs and answers questions with source quotations. Manuscript checks use English drafts and English papers.
-- [Privacy review](MEDICAL_DEMO.md) masks fictional notes for editing. Masking can miss sensitive details. Use fictional notes only.
+- [Privacy review](MEDICAL_DEMO.md) masks fictional notes for editing. Its cohort study compares keyword counts with reviewed symptom labels. Masking can miss sensitive details. Use fictional notes only.
 - [Scientific analysis](SCIENTIFIC_DEMO.md) checks reported errors against CSV or XLSX measurements and plots local results. Run `.\start.cmd --scientific` on Windows or `./start.sh --scientific` on macOS.
 
 ## Open the LocalMind demo
@@ -32,6 +32,8 @@ Clone the repository or pull the latest `main`. The first launch installs the Py
 
 Keep the terminal open. Press Ctrl+C there to stop the services the launcher started. If you already have both services running, the launcher opens the browser and exits. For an offline rehearsal, select **Try a local edit** and **Restore locally**.
 
+Choose **Cohort study** in the note workspace to try the eight-note study. Only the optional interpretation uses a cloud service. The preview contains fixed instructions and aggregate counts.
+
 ## Start citation review with semantic search
 
 The commands below install both optional search models, then start [Citation review](http://127.0.0.1:8766/). On later runs use just the start command. Leave the first terminal open if the two apps share a running Spark process. Restart older workspaces after upgrading.
@@ -57,7 +59,35 @@ Choose **Try a Chinese question** in the example library. Spark should quote the
 
 You can omit either or both setup flags. Check the active mode beside your indexed papers. See [the citation walkthrough](CITATION_DEMO.md) for storage, MCP setup and limitations.
 
-## Enable live OpenAI editing
+## Use ResearchVault in AStudio
+
+The [AStudio plugin center](https://agent.xfyun.cn/studio-guide/features#插件中心) supports local stdio MCP servers and Skill ZIPs. On the configured Mac, restart AStudio after configuration changes and sign in. In a new task type `@` and select a ResearchVault Skill. Only connect data appropriate for the client and its cloud model.
+
+- **Citation review** uses `researchvault-citations`. Start Spark and try “用 ResearchVault 查询示例文献，屋顶花园在小雨中保留了多少雨水？请给出英文原句、文件名和页码。” The example answer is 62% from Vega-2024.pdf, page 2. The example papers are fictional. See [library selection](CITATION_DEMO.md#connect-a-local-mcp-client) to switch to an approved saved library.
+- **Masked editing** uses `researchvault-privacy`. First [approve one fictional excerpt locally](MEDICAL_DEMO.md#edit-with-astudio). In AStudio ask “请润色刚刚授权的虚构脱敏病历，保留所有占位符并提交修改。” Return to the browser to check the reply and restore the text locally.
+
+For another computer, install the local model and Python dependencies first. Under **插件 → 添加插件 → 上传技能**, import the [citation ZIP](output/astudio/researchvault-citations.zip) and [privacy ZIP](output/astudio/researchvault-privacy.zip) separately. Under **配置 MCP 服务器**, use the JSON below with this computer’s absolute Python and checkout paths. On Windows use `.venv/Scripts/python.exe` and forward slashes in the paths. Keep the checkout in a trusted directory. Never put a grant, an original note or login credentials in the config.
+
+```json
+{
+  "mcpServers": {
+    "researchvault-citations": {
+      "command": "/path/to/hackflow-qingdao/.venv/bin/python",
+      "args": ["-P", "-m", "researchvault.citations.bridge"],
+      "env": {"PYTHONPATH": "/path/to/hackflow-qingdao"}
+    },
+    "researchvault-privacy": {
+      "command": "/path/to/hackflow-qingdao/.venv/bin/python",
+      "args": ["-P", "-m", "researchvault.bridge"],
+      "env": {"PYTHONPATH": "/path/to/hackflow-qingdao", "RV_ASTUDIO": "1"}
+    }
+  }
+}
+```
+
+The skills are in [skills](skills/). To refresh a ZIP after editing its Skill, archive that folder’s `SKILL.md` at the root of the ZIP. To disconnect, remove the two ResearchVault entries in AStudio and revoke any outstanding approval in the browser.
+
+## Enable optional OpenAI editing and cohort interpretation
 
 This is optional. Run setup with `--cloud` to install the native Codex CLI if needed and sign in with **your own account**. Restart the app afterwards. A sign-in only proves authentication. Your account must also have access to the configured model.
 

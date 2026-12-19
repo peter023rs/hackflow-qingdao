@@ -13,11 +13,15 @@
       <header>
         <a href="/?from=venue" id="home"><img src="/vault.svg" alt="" />ResearchVault</a>
         <nav>
+          <button id="book" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" /></svg>
+            <span></span>
+          </button>
           <button id="language">中文</button>
           <button id="daylight">
             <svg viewBox="0 0 24 24">
-              <path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M2.5 9l2.4 2M21.5 9l-2.4 2" />
-            </svg>
+              <path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M2.5 9l2.4 2M21.5 9l-2.4 2" /></svg
+            ><span></span>
           </button>
           <button id="light" aria-pressed="true">
             <svg viewBox="0 0 24 24">
@@ -62,7 +66,7 @@
         <div id="speaker-pin" hidden><i></i><i></i><i></i></div>
         <div id="conversation">
           <div id="dialogue" role="status">
-            <strong></strong><span></span>
+            <strong></strong><small></small><span></span>
             <a
               id="lin-source"
               href="/papers/Lin-2025.pdf#page=1"
@@ -70,6 +74,7 @@
               rel="noopener"
               hidden
             ></a>
+            <button type="button" id="continue-team" hidden></button>
           </div>
           <form id="ask-team">
             <select id="recipient"></select>
@@ -90,7 +95,30 @@
       <button id="demo" class="main"></button>
       <output id="notice"></output>
     </main>
-    <div id="loading" role="status">LocalMind</div>
+    <dialog id="program" aria-labelledby="program-title">
+      <div class="program-bar">
+        <div>
+          <small></small>
+          <h2 id="program-title"></h2>
+        </div>
+        <input type="search" maxlength="48" autocomplete="off" />
+        <button id="close-program" autofocus>
+          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5" /></svg>
+        </button>
+      </div>
+      <img alt="" width="2560" height="720" />
+      <ol hidden></ol>
+      <div class="page-controls">
+        <button id="previous">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <output aria-live="polite"></output>
+        <button id="next">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+    </dialog>
+    <div id="loading" role="status"><span>LocalMind</span></div>
     <script type="module" src="/src/venue/main.ts"></script>
   </body>
 </html>

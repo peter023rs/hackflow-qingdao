@@ -8,14 +8,19 @@ Use the [project setup](../README.md) and install Node.js with npm (22.12+ or a 
 
 The launcher builds the TypeScript app, reuses compatible running services and starts any missing ones. The launcher opens [the venue](http://127.0.0.1:8767/venue.html). The [Protocol Zero title screen](http://127.0.0.1:8767/) remains available directly. The [privacy workspace](http://127.0.0.1:8765/) and [citation workspace](http://127.0.0.1:8766/) remain available. Spark runs on loopback port 18088. Use `--game --check` to build and exercise the two local model operations without calling a cloud editor.
 
+## Native Unreal venue
+
+On this Apple silicon Mac, double-click `unreal/Play.command` or run `./start.sh --unreal` at the repository root. The native app opens on the empty LocalMind hall. Press **V** for Living venue, then **T** to talk to someone nearby. See the [Unreal controls, requirements and asset credits](../unreal/README.md). The browser walkthrough remains available with `--game`.
+
 ## Meet LocalMind
 
 Open [the HackFlows entrance](http://127.0.0.1:8767/venue.html) or select **Meet LocalMind** on the Protocol Zero title screen. Explore the Qingdao Industrial Internet Convention and Exhibition Center. The opening follows the filmed route from the street, through registration and into the auditorium. The people are anonymous 3D stand-ins. The camera moves into the laptop and opens the [research workspace](http://127.0.0.1:8767/?from=venue) in the same tab. **Skip to demo** takes the shorter laptop transition. The opening works without Spark or a network connection once built.
 
 - **On stage** choose the language, press **F** for full screen, choose **Play intro** and press **H** to hide the controls. Captions remain visible. The 20.5-second sequence opens the research workspace. Pause and scrub to the final frame to hold it during rehearsal.
-- **For a live walk** choose **Walk in**. You start at the hall entrance. Walk with WASD or the arrow keys, drag to look, or double-click for mouse look. Touchscreens have a thumbstick. Find the navy LocalMind sign on the right side of the center aisle. Press **E** or tap **Sit down**. **Play route** restarts the guided sequence.
+- **For an empty hall** choose **Walk in**. You start at the hall entrance. Walk with WASD or the arrow keys, drag to look, or double-click for mouse look. Touchscreens have a thumbstick. Find the navy LocalMind sign on the right side of the center aisle. Press **E** or tap **Sit down**. **Play route** restarts the guided sequence.
 - **For the full approach** choose **Walk in** and then **Start outside**. Enter through the right doors, follow the white light strips and turn right at the sunset banner. Turn left at the end of the signature wall. **Hall entrance** takes you back to the auditorium doorway.
-- **For lighting** press **L** or choose the sunset icon. Golden hour adds high west windows and low-angle sunlight for the cinematic. Conference lighting restores the enclosed, LED-lit hall from the footage. The choice persists on this device.
+- **For lighting** use **L** to cycle through Afterlight, Golden hour and Conference. The first two add a fictional west window wall. Conference shows the enclosed hall from the supplied footage. The choice persists on this device.
+- **For team names** press **B** or choose **Teams** to search the 79 entries on the three event slides. Select a match to project its slide onto the stage. The two 111 entries are intentional. See the [art credits](src/venue/art/README.md).
 - **For graphics** press **Q** or select the sliders icon to cycle between High, Native and Low. The message shows the render dimensions. High caps the render at 2.55 million pixels. Native uses the device resolution. Low caps the render at one million pixels and skips the mirror and post-processing passes.
 - **To rehearse** press **Space** to pause and drag the timeline to a shot. Press **G** to compare bounced light at the same camera angle. **M** mutes audio, **R** plays from the beginning and **Esc** returns to the entrance.
 
@@ -23,15 +28,17 @@ For a lightweight local preview, run `npm ci` once in `game/`, then `npm run bui
 
 ### Laptop workspace
 
-The interface adapts [MIya131’s research platform](https://github.com/peter023rs/hackflow-qingdao/tree/d19910f909298c3bd017ec5ec3057c60683796da/ai-research-platform) to the local ResearchVault services. Search the two PDFs by English phrase, author or number, or select **Paper processing** or **Citation analysis**. Both services use the same fictional case. Switching tools preserves progress and cancels any unused cloud approval. **Return to venue** clears the review and opens the browser aisle.
+The browser and Unreal venues share the same laptop URL. The interface adapts [MIya131’s research platform](https://github.com/peter023rs/hackflow-qingdao/tree/d19910f909298c3bd017ec5ec3057c60683796da/ai-research-platform) to the local ResearchVault services. Search the two PDFs by English phrase, author or number, or select **Paper processing** or **Citation analysis**. Both services use the same fictional case. Switching tools preserves progress and cancels any unused cloud approval. **Return to venue** clears the review and opens the browser aisle.
 
 ### Living venue
 
-Choose **Living venue** to start in the aisle beside LocalMind. Twelve individual visitors walk through the hall, with starting positions and walking speeds randomized for each visit. Approach a passerby and click their name, tap them or press **T**. They stop and turn toward you. Type a message in English or Chinese and press Enter. Choose **End chat & start demo** to enter the laptop, or **Keep walking** or **Esc** to continue exploring. You can also meet visitors in **Walk in**.
+[Enter Living venue](http://127.0.0.1:8767/venue.html?from=game) or choose **Living venue** at the entrance. Twelve visitors walk the aisles. Click a name, tap a visitor or press **T** to start talking. Type in English or Chinese and press Enter. Try asking “What are you building?”, “What was the hardest part?” and then a question on a different subject. **Keep walking** or **Esc** lets the visitor move on. Meet them again during the same visit to continue the conversation.
 
-**LocalMind is the only interactive team.** In Living venue, press **E** or choose **Join LocalMind** to sit down. Click one of the four teammates or select a role to ask a question. When the seven-turn discussion ends, the laptop opens the research workspace. A pending reply or unsent question keeps the conversation open. Use the source link to check the fictional Lin paper. Choose **Walk around** to get back up.
+At the LocalMind table, press **E** or choose **Join LocalMind**. Select one of the four teammates or click their character, then ask a question. Personal questions pause the seven-turn discussion. Choose **Resume discussion** to continue it, or **Walk around** to get up. **End chat & start demo** opens the research workspace. The source link opens the fictional paper.
 
-Start with `./start.sh --game` to run one shared Spark X2.6-4B model. Walking uses the venue simulation. Spark generates captioned replies and gestures for the current conversation only. Each visitor and the LocalMind table have separate eight-message histories that clear on exit. Only LocalMind gets the fictional paper excerpt. **Scripted fallback** means Spark was slow or unavailable for that turn. Edit [visitors.json](src/venue/visitors.json) for individual interests, names, colors and offline greetings.
+One local Spark X2.6-4B process serves all 16 speakers. Each visitor and teammate has a distinct profile. The player can ask about any subject. Project questions draw on the speaker’s own background. The visitors’ projects are fictional extensions of their interests, separate from the team names in the event program. Only LocalMind receives the manuscript excerpt. Each speaker keeps up to eight recent messages during a visit. The team shares its scripted lines, and private follow-ups stay with the person you asked. Returning to the main menu clears chat history.
+
+Edit [visitors.json](src/venue/visitors.json) and [teams.json](src/venue/teams.json) for project details, style, occasional expressions and local voice profiles. [venue.py](../researchvault/venue.py) builds the prompts and checks simple arithmetic. **Scripted fallback** means a model answer was unavailable. As with other language models, answers can contain errors.
 
 In Protocol Zero, choose **Quit** in the toolbar or **Quit game** in Settings or Presenter controls. **Return to venue** clears this mission and puts you back in the aisle beside LocalMind. **Keep playing** or **Esc** cancels the exit.
 
@@ -39,23 +46,41 @@ In Protocol Zero, choose **Quit** in the toolbar or **Quit game** in Settings or
 
 [Navcat](https://github.com/isaac-mason/navcat) builds the hall's navigation mesh from the floor and obstacle rectangles in [layout.ts](src/venue/layout.ts). It handles route planning and local avoidance. [visitors.ts](src/venue/visitors.ts) chooses destinations and manages stops for conversations. The player participates in avoidance while walking through the hall.
 
-[stride.ts](src/venue/stride.ts) uses the [vendored Three Procedural Locomotion modules](src/vendor/three-procedural-locomotion/README.md) to time steps and swing the feet. The actor converts world-space ankle targets to local joint positions. Keep the guided intro independent so scrubbing the timeline stays deterministic. Run `npm test -- movement.spec.ts living.spec.ts` from `game/` after changing the layout, rig or movement.
+The [Blender source](art/HackFlows.blend) has a 43-bone armature, a weighted character, packed textures and 17 actions. The [export notes](src/venue/people/README.md) describe how to change them. [attendee.ts](src/venue/attendee.ts) shares the exported geometry and clips across the cast. [performance.ts](src/venue/performance.ts) blends walking, turns, gestures, listening and seated performances. [stride.ts](src/venue/stride.ts) uses the [vendored gait controller](src/vendor/three-procedural-locomotion/README.md) for ground contacts. [footPlant.ts](src/venue/footPlant.ts) fits the leg bones to those targets during stops and pivots. Scrubbing the guided intro uses absolute times.
+
+Run `npm test -- animation.spec.ts movement.spec.ts living.spec.ts npc-speech.spec.ts` in `game/` after changing the layout, rig or speech code.
 
 ### Reference material and rendering
 
-The three walkthroughs and seven reference thumbnails show an enclosed auditorium lit by continuous LED strips. The shell, sloping wall lights, columns, folding desks, front armchairs and stage were modeled from those views. The default golden-hour treatment adds fictional glazing and a skyline for directional light. The team confirmed the side of the aisle. Room dimensions, row spacing, the exact seat and the street beyond the entrance are estimates. The stage reproduces the opening slide seen in the thumbnails. Desk screens, signatures and noticeboard contents are illustrative.
+The three walkthroughs and seven reference thumbnails show an enclosed auditorium lit by continuous LED strips. The shell, sloping wall lights, columns, folding desks, front armchairs and stage were modeled from those views. The default Afterlight treatment adds fictional glazing and a skyline for directional light. The team confirmed the side of the aisle. Room dimensions, row spacing, the exact seat and the street beyond the entrance are estimates. The stage uses the supplied opening deck. Desk screens, signatures and noticeboard contents are illustrative.
 
 [layout.ts](src/venue/layout.ts) contains the floor plan and collision boundaries. [entrance.ts](src/venue/entrance.ts) and [architecture.ts](src/venue/architecture.ts) build the two ends of the route. After a layout change, check the shots in [scene.ts](src/venue/scene.ts) and run `npm test -- route.spec.ts venue.spec.ts` in `game/`.
 
 [irradiance.ts](src/venue/irradiance.ts) estimates two diffuse bounces between simplified surface patches at startup. For golden hour, [sunlight.ts](src/venue/sunlight.ts) also renders the geometry from the sun, then gathers the light reflected by those surfaces into a grid of probes. [light.ts](src/venue/light.ts) combines those estimates with live shadows and a mirrored camera for the polished floor. [contact.ts](src/venue/contact.ts) captures the height of the laptop, moving hands and nearby objects to shade small gaps. [camera.ts](src/venue/camera.ts) samples the sun shadow map along each sightline for light shafts, then applies depth-based occlusion, selective focus and highlight diffusion. High and Native render in linear HDR before mapping to the display. **G** toggles bounced light at fixed exposure.
 
-The people use six fictional portraits fitted to animated 3D faces. [Asset notes](src/venue/people/README.md) describe their creation and the Apache-licensed MediaPipe geometry. The crowd reuses these faces. Lip movements approximate speaking.
+The people use six fictional portraits fitted to animated 3D faces. [Asset notes](src/venue/people/README.md) describe their creation and the Apache-licensed MediaPipe geometry. The crowd reuses these faces. Jaw movement follows speech amplitude and falls back to animation when audio is unavailable.
 
 The raw videos stay outside the web build. Only two small façade plaque crops and a background sound resynthesized from randomized frequency samples were derived from the footage. [soundscape.ts](src/venue/soundscape.ts) adds spatial keyboard sounds, footfalls, chair and lid cues. Keep raw references in the ignored `game/recordings/` folder if working from a local copy. To replace the drawn artwork, put approved JPGs in `game/src/venue/art/`. Match names and proportions in [graphics.ts](src/venue/graphics.ts).
 
 The bundled [Poly Haven assets](https://polyhaven.com/license) are CC0. The paving is [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) by Charlotte Baglioni. The floors use [Granite Tile 04](https://polyhaven.com/a/granite_tile_04) and [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) by Amal Kumar. [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [White Plaster 02](https://polyhaven.com/a/white_plaster_02) are by Rob Tuytel. [Canary Wharf](https://polyhaven.com/a/canary_wharf) by Andreas Mischok supplies an urban reflection environment for exterior glass and metal.
 
 Additional [Poly Haven](https://polyhaven.com/license) maps include [Plywood](https://polyhaven.com/a/plywood) and [Leather White](https://polyhaven.com/a/leather_white) by Rob Tuytel, [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) by Greg Zaal and Rico Cilliers, and [Wood Floor](https://polyhaven.com/a/wood_floor) and [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) by Dimitrios Savva. Dimitrios Savva and Rico Cilliers created [Wood Table 001](https://polyhaven.com/a/wood_table_001) and [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001). The sunset panorama is [Sunset JHB Central](https://polyhaven.com/a/sunset_jhbcentral) by Dimitrios Savva and Greg Zaal.
+
+### Venue voices
+
+The venue includes 48 locally playable ElevenLabs recordings under [cast](src/venue/cast). Each language has five intro lines, seven scripted team turns, and one greeting for each of the twelve visitors. Choose English or 中文 at the entrance. Press **M** to mute speech and room sound together. Each talker’s jaw uses the audio level during playback. Captions stay visible if playback fails.
+
+The five ElevenLabs v4 stock voices are Jarnathan (player, Yue, Lin), Yating Lin (host, Kai, Chen), Grace (writer, Mei, Jin, Ning), Jack John (reviewer, Bo, Mo, Tao) and Mark (researcher, An, Rui). The recordings use 44.1 kHz mono MP3, 128 kbps, approximately -18 LUFS. Keep each language's recordings aligned with [lines.json](src/venue/lines.json), [teams.json](src/venue/teams.json), and [visitors.json](src/venue/visitors.json). Team takes are named by zero-based turn number, for example `zh-team-2.mp3`. Visitor takes use the visitor ID, for example `en-hello-mei.mp3`.
+
+**Generated replies** use the [ElevenLabs streaming endpoint](https://elevenlabs.io/docs/api-reference/text-to-speech/stream) when configured. Each speaker can have a different voice. Recorded greetings and scripted dialogue are available offline. Live voices may sound different from the recordings. Sending a new question or leaving stops the previous take. Mute prevents new audio requests. Both clients drive visible speech from audio intensity.
+
+With live speech enabled, ElevenLabs receives the generated line, the selected voice and the language. A reply can repeat part of your question. Text generation stays on the local Spark server. The server never sends a chat transcript as audio input. Speech consumes ElevenLabs credits. For local-only rehearsal, set `RV_VENUE_LIVE_SPEECH=0` on the game server before starting it. Restart the game service after changing its environment.
+
+- **This Mac.** The local voice map in `game/models/elevenlabs.json` opts into the macOS Keychain entry named `HackFlows Qingdao` with account `ElevenLabs NPC speech`. Only stock voice IDs are in the map. The secret stays in Keychain. The map is ignored by Git.
+- **Other installations.** Set `RV_VENUE_LIVE_SPEECH=1`, `ELEVENLABS_API_KEY` and `RV_VENUE_VOICES` in the server environment. Supply a JSON object mapping speaker IDs to authorized voice IDs, for example `{"aisle":"VOICE_ID","mei":{"en":"EN_ID","zh":"ZH_ID"}}`. Keep secrets out of the client, version control and logs.
+- **On-device voices.** From the repository root, run `uv sync --extra speech --locked --inexact` and `.venv/bin/python -m researchvault.venue_tts` on Mac. On Windows use `.venv\Scripts\python.exe`. This installs and verifies the [Kokoro bilingual model files](https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_1/tree/main). The [speaker list](https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html) gives the IDs used by the local voice profiles.
+
+The game server issues short-lived, single-line audio tokens. It retains up to 32 clips in memory for 90 seconds. A failed or interrupted paid request is never retried for the same token. If the provider cannot start a take, the installed on-device voice pack can take over. The browser also supports an installed system voice. Captions remain available without audio.
 
 ### Team dialogue
 
@@ -67,7 +92,7 @@ Use [team.json](src/venue/team.json) for coat, hair, skin, haircut and glasses. 
 - **window**, ochre hoodie, replies “I thought the paper said thirteen.”
 - **far**, cream hoodie, says “Let’s check it in ResearchVault.”
 
-One direct phone recording per speaker is enough. Save only approved final takes in `game/src/venue/voices/`, for example `zh-player.m4a` or `en-aisle.mp3`. Use lowercase `en` or `zh`, the role above and one of `.mp3`, `.m4a` or `.wav`. Missing files fall back to captions. Git ignores this folder. Rebuild on the presentation computer with the final clips in place. The build includes them, so check permission before sharing it.
+One direct phone recording per speaker is enough. Save only approved final takes in `game/src/venue/voices/`, for example `zh-player.m4a` or `en-aisle.mp3`. Use lowercase `en` or `zh`, the role above and one of `.mp3`, `.m4a` or `.wav`. These takes override the bundled intro recordings. Git ignores this folder. Rebuild on the presentation computer with the final clips in place. The build includes them, so check permission before sharing it.
 
 For optional [ElevenLabs Instant Voice Cloning](https://elevenlabs.io/docs/eleven-creative/voices/voice-cloning/instant-voice-cloning), use 1-2 minutes of quiet, single-speaker audio per person. Get explicit permission for cloning, uploading and demo playback. Each teammate can create their own voice and export just their line. If an approved voice is available in the account used for generation, set `ELEVENLABS_API_KEY` in the environment and run the following from the repository root, substituting that person's voice ID.
 
@@ -75,7 +100,7 @@ For optional [ElevenLabs Instant Voice Cloning](https://elevenlabs.io/docs/eleve
 .venv/bin/python game/voices.py zh VOICE_ID --member aisle
 ```
 
-The command sends only the selected script line to [ElevenLabs speech generation](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) using that voice ID. It consumes credits, never uploads raw recordings, and skips an existing MP3 unless `--replace` is passed. Listen to each export before rehearsal. Keep the already tested caption-only version available.
+The command sends only the selected script line to [ElevenLabs speech generation](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) using that voice ID. It consumes credits, never uploads raw recordings, and skips an existing MP3 unless `--replace` is passed. Listen to each export before rehearsal. Keep the bundled recordings available for rehearsal.
 
 ### Submission rehearsal
 

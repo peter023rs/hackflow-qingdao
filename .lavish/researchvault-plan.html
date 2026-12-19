@@ -1,40 +1,167 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ResearchVault | AI benchmark plan</title>
-<style>
-*{box-sizing:border-box;min-width:0}body{--ink:#112e41;--teal:#006d62;--line:#c6d8dc;--paper:#fff;--tint:#eff7f5;--muted:#446175;--alert:#993d22;margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
-main,header>div{width:min(100% - 44px,1030px);margin:auto}header{background:#102d40;color:white;padding:24px 0 35px}header b{font-size:18px;letter-spacing:.01em}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:1px solid #496272;padding-bottom:15px;gap:10px}
-small,output,.eyebrow{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--teal)}
-header small{color:#86dcc7}h1,h2,blockquote{font-family:Georgia,serif;font-weight:400;line-height:1.15}
-h1{font-size:clamp(34px,4.4vw,57px);letter-spacing:-.03em;margin:32px 0 14px}
-header p{font-size:18px;max-width:780px;line-height:1.55;color:#ebf4f9;margin:0}
-section{padding:36px 0;border-bottom:1px solid var(--line)}
-h2{font-size:clamp(28px,3vw,36px);margin:0 0 22px;letter-spacing:-.025em}
-h3{font-size:19px;line-height:1.3;margin:0 0 10px}
-p{margin:0 0 12px}p:last-child{margin:0}section>p,li{max-width:88ch}
-.goal{padding:18px 22px;background:var(--tint);margin:26px 0 0;border-left:3px solid var(--teal)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
-article{border-top:2px solid var(--teal);padding-top:13px}article p{font-size:15px}
-article small{display:block;margin-bottom:9px}
-li{margin:0 0 12px;padding-left:6px}li::marker{color:var(--teal)}ul{padding-left:19px;margin:18px 0}
-blockquote{font-size:clamp(21px,2.6vw,29px);line-height:1.32;margin:20px 0}
-blockquote:last-child{border-left:3px solid var(--teal);padding:3px 20px;font-size:22px}
-.role{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:20px;border-top:1px solid var(--line);padding:18px 0}
-.role h3{font-size:17px;color:var(--teal)}.role:first-of-type{margin-top:24px}
-footer{padding:22px 0 42px;color:var(--muted);font-size:14px}
-@media(max-width:800px){.cards,.role{grid-template-columns:1fr;gap:12px}.cards{gap:24px}article p{font-size:16px}.role h3{margin:0}section{padding:27px 0}header p{font-size:16px}}
-@media(prefers-color-scheme:dark){body{--ink:#e0eff8;--teal:#7ce0c4;--paper:#0f222e;--line:#38535b;--tint:#152f39;--muted:#b7cad6;--alert:#ffab88}}
-@media print{body{font-size:11pt}header{background:white;color:#112e41}header p,header small{color:inherit}article,.role,li{break-inside:avoid}h2,h3{break-after:avoid}}
-</style><header><div><div class="top"><b>ResearchVault</b><small>HackFlows Qingdao &nbsp; / &nbsp; 5 people</small></div><h1>Do timeouts change which model wins?</h1><p>ResearchVault helps AI researchers turn local benchmark results into a short paper. A researcher can select a claim, inspect the prompts behind it and see whether the conclusion changes when timed-out requests count as failures.</p></div></header><main><div class="goal"><p><strong>The hackathon pitch</strong> is to use ResearchVault to evaluate the model that helps write the paper. Aim to run Spark X2.6-4B alongside Llama 3.1 8B. Researchers can change the scoring rule and see which claims need revision.</p></div><section><h2>Three features to ship</h2><div class="cards"><article><small>01 / Write</small><h3>Draft a short paper from local evidence</h3><p>Import one benchmark CSV, a research question, experiment notes and up to five searchable reference PDFs. The author confirms the prompt ID, model, task category, outcome and scoring rule. An existing manuscript is optional.</p>
-<p>Produce one editable Markdown draft with a working title, a cited background paragraph, a methods summary from the notes and a calculated Results paragraph. Link literature statements to quoted pages and numbers to a saved calculation. Leave a visible gap wherever evidence is missing. The author reviews every proposed sentence.</p></article><article><small>02 / Verify</small><h3>Verify a claim against the original records</h3><p>Select a generated comparison or a sentence from one existing manuscript PDF. Show the exact source passage, applicable methods or notes, confirmed columns and filters, and correct/total counts by model and task. Let the author inspect individual prompts, responses, timeouts and excluded IDs locally.</p>
-<p>Show <strong>Supported</strong>, <strong>Contradicted</strong> or <strong>Insufficient evidence</strong> for the selected comparison and sample. If a reported number disagrees with the calculation, display both. Changing a source file or mapping marks the check stale until rerun.</p></article><article><small>03 / Review</small><h3>Test exclusions and revise the sentence</h3><p>Keep the reported sample visible while the author switches to all records. Show how the rates and the percentage-point gap change, highlight the affected phrase and offer a replacement for approval. Preserve the original PDF and keep the baseline calculation unchanged.</p>
-<p>Offer a count slider only when every excluded record has the same model, task category and known score under the alternative rule. Otherwise show the two complete samples. A tie no longer supports “higher” but is distinct from a reversal. The researcher decides which scoring rule the study requires.</p></article></div></section><section><h2>Technology and team ownership</h2><p><strong>One local application.</strong> AStudio provides the workspace. A Python process reads the project files and serves a self-contained interactive report. No hosted backend, account system or model training is required for the MVP.</p><div class="role"><h3>1. Local AI and integration</h3><p>Use an AStudio Skill to call fixed Python tools over local MCP (Model Context Protocol) via STDIO. Try Spark X2.6-4B first, with Llama 3.1 8B via Ollama as the fallback. Test each candidate on column mapping, a missing flag and unsupported claims. Keep the model choice provisional until it passes on the target laptop.</p></div><div class="role"><h3>2. Document search and RAG</h3><p>Extract text by page with PyMuPDF. Use local BGE-small-en-v1.5 embeddings and Chroma for retrieval-augmented generation (RAG) across the reference papers. Combine semantic retrieval with exact matching for quotes and numbers. Return file, page and verbatim passage for each citation. If indexing fails, fall back to keyword search and author-selected passages.</p></div><div class="role"><h3>3. Data analysis and verification</h3><p>Use DuckDB and Python for fixed queries, unique prompt-model pair and field checks, filters, counts and rate differences. Compare exact fractions before rounding. Save file hashes, confirmed mappings, filters and counts under a run ID. Block the affected calculation on duplicate pairs, missing attempts, unknown outcomes, empty comparison groups or a missing inclusion flag. Never guess a field or let the model execute generated SQL.</p></div><div class="role"><h3>4. UI and full-stack development</h3><p>Build one HTML/CSS/JavaScript report with a draft pane, an evidence pane and a scenario control. The Python backend supplies the baseline and valid scenarios as structured data. Update the local preview immediately as the slider moves. Show the old and proposed wording together and write an approved change only to a new Markdown version.</p></div><div class="role"><h3>5. Drafting and evaluation</h3><p>Use a fixed paper template. Let the local model suggest field mappings and draft prose from retrieved passages and notes. Render all numerical sentences from verified results. Require author confirmation of citation relevance. Omit causal, significance and novelty claims. Check synthetic cases against a separate answer key.</p></div></section><section><h2>The benchmark paper</h2><p><strong>Working title</strong> · How timeouts change the reported accuracy of local language models</p>
-<p><strong>Why AI research first?</strong> The team can produce its own experiment on a laptop, check each answer against a key and test whether the scoring rule changes the conclusion. The same workflow could later check manufacturing defect rates, educational pass rates or clinical recovery rates. Experimental physics would need additional support for continuous measurements and uncertainty.</p>
-<p><strong>Run a real comparison.</strong> Prepare 30 field-extraction prompts and 20 short reasoning questions with unambiguous answers. Freeze the answer key, prompt format, deadline and decoding settings before the run. Give both models the same prompts on the same laptop, one attempt per prompt. Record model version, quantization, runtime and hardware. Use a deterministic scorer and inspect mismatches manually.</p>
-<p><strong>Keep one row per attempt.</strong> Save prompt ID, model, task, expected answer, response, latency, status, correctness and inclusion flag. Distinguish recorded timeouts from missing logs. A missing row or unscorable response blocks the affected result. Keep the evidence local and record any manual correction.</p>
-<p><strong>Report both denominators.</strong> Show correct answers divided by completed responses and correct answers divided by all scheduled attempts, with documented timeouts scored as failures in the second metric. Show completion counts alongside accuracy. Intermediate slider positions illustrate sensitivity only. For the real experiment, show the observed result even if the ranking stays the same.</p></section><section><h2>Outside the MVP</h2><ul>
-<li><strong>Full paper automation.</strong> Defer long literature reviews, Discussion and Conclusion generation, reviewer letters, journal formatting and Word or LaTeX export.</li>
-<li><strong>General statistics.</strong> Limit this release to one binary score, two models and one task-category field. Defer multi-model rankings and automated benchmark orchestration, regression, significance tests, causal inference, imputation and predictive ML.</li>
-<li><strong>Broader ingestion.</strong> Defer scanned PDFs, OCR, web literature search, spreadsheet joins, multilingual drafting and manuscript-wide claim detection.</li>
-<li><strong>Collaboration and deployment.</strong> Defer cloud sync, shared accounts, automatic submission, anonymization and use with real sensitive data. Use team-authored, nonsensitive prompts and public references. Keep synthetic fixtures separate from measured runs.</li>
-</ul></section><footer>ResearchVault &nbsp; / &nbsp; HackFlows Qingdao &nbsp; / &nbsp; AI research and model evaluation</footer></main></html>
+<!doctype html><meta charset="utf-8"><title>ResearchVault | Product plan · 产品计划</title><style>
+@page {size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#102e41;--teal:#006b60;--grey:#405e70;--rule:#bfd2d6;--mint:#e8f5f0;--amber:#a24321}
+body{margin:0;font:16.3px/1.47 'Arial','PingFang SC',sans-serif;color:var(--ink);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.page{position:relative;width:210mm;height:296.8mm;padding:45px 55px 40px;break-after:page;background:white}
+.page:last-child{break-after:auto}
+header,footer,.between{display:flex;justify-content:space-between;align-items:center;gap:14px}
+header{border-bottom:1.5px solid var(--ink);padding-bottom:14px;margin-bottom:31px}
+.logo{font:700 19px 'Avenir Next','Arial',sans-serif;display:flex;align-items:center;gap:9px}
+.logo i{display:inline-block;width:18px;height:18px;background:var(--teal);border:4px solid var(--teal);box-shadow:inset 0 0 0 2px white}
+.meta,footer,.cap,.num,.minor{font:600 12px/1.45 'Menlo','PingFang SC',sans-serif;letter-spacing:.55px;text-transform:uppercase}
+.meta,footer{color:var(--grey)}
+footer{position:absolute;bottom:35px;left:55px;right:55px;border-top:1px solid var(--rule);padding-top:13px}
+h1,h2,h3,p{margin:0}
+h1{font:normal 40px/1.12 Georgia,serif;letter-spacing:-1px;margin:10px 0 15px}
+h2{font:normal 26px/1.2 Georgia,serif;letter-spacing:-.3px;margin:26px 0 12px}
+h3{font-size:17.5px;line-height:1.32;margin:0 0 5px}
+.lead{font-size:18.4px;line-height:1.45;color:var(--grey);margin:0 0 22px}
+.cap,.num{color:var(--teal)}
+.num{font-size:14px;letter-spacing:0}
+.minor{font-size:11px;color:var(--grey)}
+.row{display:grid;grid-template-columns:172px minmax(0,1fr);gap:20px;border-top:1px solid var(--rule);padding:13px 0}
+.row h3{font-size:16.5px;color:var(--teal);margin:1px 0}
+.row p,.entry p{color:#233f50}
+.entry{padding:14px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:36px 1fr;gap:12px}
+.entry .num{padding-top:2px}
+.panel,.dark{padding:18px 21px;margin:18px 0 0;background:var(--mint);border-left:3px solid var(--teal)}
+.dark{background:var(--ink);color:white;border:0;padding:21px 23px}
+.dark .cap{color:#91e2c9}
+.panel p,.dark p{margin-top:6px}
+.panel strong,.teal{color:var(--teal)}
+.quote{font:normal 23px/1.36 Georgia,serif;letter-spacing:-.2px}
+.small{font-size:14px;line-height:1.48;color:var(--grey);margin-top:11px}
+code{font:14.3px Menlo,monospace;color:var(--teal)}
+.chart{border-top:1px solid var(--rule);margin-top:24px;padding-top:18px}
+.chart svg{display:block;width:100%;margin:6px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:18px 0 0}
+.cols>div{border-top:2px solid var(--teal);padding:12px 0 0}
+.cols p{font-size:15.7px}
+.compact .row{padding:10px 0;grid-template-columns:162px 1fr}
+.compact .row p{font-size:15.6px}
+.compact h2{margin-top:21px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:15px 0 17px;border-block:1px solid var(--rule);margin:20px 0 22px}
+.stats div{padding:0 18px;border-left:1px solid var(--rule);font-size:14px;color:var(--grey)}
+.stats div:first-child{padding-left:0;border:0}
+.stats b{display:block;font:600 33px/1.2 'Avenir Next',Arial;color:var(--teal)}
+a{color:inherit;text-underline-offset:3px}
+pre{white-space:pre-wrap;font:14.2px/1.6 Menlo;letter-spacing:-.2px;margin:11px 0 0}
+.zh{font:16.5px/1.65 'PingFang SC','Arial',sans-serif;text-align:justify}
+.zh h1,.zh h2,.zh .quote{font-family:'Songti SC',serif;font-weight:700;letter-spacing:0;text-align:left}
+.zh h1{font-size:39px;line-height:1.25}
+.zh h2{font-size:25px}
+.zh .lead{line-height:1.65}
+.zh h3,.zh .cap,.zh .meta,.zh footer,.zh .minor,.zh pre,.zh .stats{text-align:left}
+.zh .entry{padding:18px 0}.zh .row{padding:15px 0}.zh.compact .row{padding:12px 0}
+.zh .small{font-size:14.2px;line-height:1.56}
+.zh .panel,.zh .dark{padding:20px 22px}
+.zh .quote{line-height:1.55;font-size:22px}
+
+header{margin-bottom:25px}
+h1{margin:8px 0 13px}
+.lead{margin-bottom:18px;font-size:18px}
+.panel,.dark,.zh .panel,.zh .dark{padding:16px 20px;margin-top:15px}
+.entry{padding:12px 0}.zh .entry{padding:16px 0}
+.chart{padding-top:14px;margin-top:19px}
+.chart svg{width:97%;margin:6px auto}
+.compact .row{padding:9px 0}
+.page:nth-of-type(6n+3) .row{padding:10px 0;grid-template-columns:148px 1fr;gap:14px}
+.page:nth-of-type(6n+3) .row p{font-size:15.5px}
+.page:nth-of-type(6n+3) .panel p{font-size:15.5px}
+.page:nth-of-type(6n+3) h2{margin:19px 0 10px}
+.page:nth-of-type(6n+3) pre{line-height:1.37}
+.stats{margin:14px 0 6px;padding:12px 0;border-bottom:0}
+.page:nth-of-type(6n+4) .entry{padding:11px 0}
+.page:nth-of-type(6n+4) h2{margin-top:18px}
+.page:nth-of-type(6n+4) .cols{margin-top:13px}
+.zh .stats div{font-size:14.5px}
+
+.passage{padding:14px 17px;margin:10px 0;background:#f0f6f5;border-left:3px solid var(--teal)}
+.passage p{font-size:18px;line-height:1.46;margin-top:6px}
+.passage.cloud{background:#112f42;color:white;border-color:#112f42}
+.passage.cloud .cap{color:#9de2cf}
+.passage.cloud code{color:#ffdfa4;font-size:16.5px;font-weight:600}
+mark{background:#d0ede3;color:#005a50;padding:0 2px;font-weight:600}
+.ledger{padding:18px 20px;background:#eff6f6}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:15px;text-align:left}
+th,td{padding:9px 4px;border-bottom:1px solid #c2d4d7}
+tr:last-child td{border:0}
+.page:nth-of-type(6n+4) .row{grid-template-columns:142px 1fr}
+.zh .row{padding:12px 0}
+.zh .entry{padding:13px 0}
+.page:nth-of-type(6n+6) .row{padding:22px 0}
+.page:nth-of-type(6n+6) .row p{font-size:17px}.page:nth-of-type(6n+6) .small{background:var(--mint);padding:18px 20px;line-height:1.55;font-size:15.5px;border-left:3px solid var(--teal)}
+.zh .passage p{text-align:left;line-height:1.6}
+.passage{padding:18px 19px;margin:13px 0}
+.zh .passage{padding:20px 19px}
+.zh .row{padding:14px 0}
+.zh .entry{padding:16px 0}
+.zh.page:nth-of-type(6n+6) .row{padding:25px 0}
+.zh.page:nth-of-type(6n+3) .row{padding:15px 0}
+.page:nth-of-type(6n+3) .ledger{padding:14px 18px}
+.page:nth-of-type(6n+3) td{padding:8px 4px}
+
+
+@media screen{
+body{background:#e9f0f1}
+nav{position:sticky;top:0;background:#102e41;color:white;display:flex;justify-content:center;gap:26px;align-items:center;padding:14px;z-index:2}
+nav a{color:#a2eed8}nav a[aria-current=true]{color:white;font-weight:700;text-decoration:none}
+.page{max-width:calc(100% - 32px);width:850px;height:auto;margin:24px auto;padding:34px 48px}
+footer{position:static;margin-top:28px}
+body:has(#zh:target) .en,body:not(:has(#zh:target)) .zh{display:none}
+main{max-width:100%}
+*{overflow-wrap:anywhere;min-width:0}
+code{white-space:normal}
+@media(max-width:690px){
+.page{padding:22px 18px;max-width:100%;margin:14px auto}
+h1,.zh h1{font-size:32px}h2,.zh h2{font-size:24px}
+h1 br{display:none}h1 br:after{content:' '}
+header,footer{align-items:start;flex-wrap:wrap;gap:6px}
+.meta,footer,.cap{font-size:11px}
+.cols,.page .row,.page.compact .row,.page:nth-of-type(6n+3) .row,.page:nth-of-type(6n+4) .row{grid-template-columns:1fr;gap:7px}
+.ledger,.page:nth-of-type(6n+3) .ledger{padding:13px 8px}
+td,th,td code{font-size:13px}
+.passage p,.zh .passage p{font-size:16px}
+.ledger td:first-child{min-width:82px}
+nav{font-size:14px;gap:15px}
+}
+}
+@media print{nav{display:none}}
+</style><body><div id="en"></div><div id="zh"></div><nav><b>ResearchVault</b><a href="#en">English</a><a href="#zh">简体中文</a></nav><section lang="en" class="page en ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows Qingdao &nbsp; / &nbsp; English &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">01 &nbsp; / &nbsp; Product plan · 24-hour prototype</div><h1>Edit a paper in the cloud. <br>Restore private details locally.</h1><p class="lead">ResearchVault is a local MCP tool for researchers handling sensitive data. It prepares a masked copy for ChatGPT or Claude Code, remembers every substitution and restores the details in a new draft on the author’s laptop.</p><div class="cap">One P&ID manuscript · Fictional example</div><div class="passage "><div class="cap">01   Original draft · Local only</div><p>At <mark>Cedar Works</mark>, our analysis showed that the tool missed <mark>17.4%</mark> of the connections to pump <mark>P-204</mark>.</p></div><div class="passage cloud"><div class="cap">02   Approved copy · Sent to the cloud</div><p>At <code>[SITE_7]</code>, our analysis showed that the tool missed <code>[RATE_2]</code> of the connections to pump <code>[TAG_4]</code>.</p></div><div class="passage cloud"><div class="cap">03   Cloud edit · Placeholders intact</div><p>At <code>[SITE_7]</code>, the tool missed <code>[RATE_2]</code> of the connections to pump <code>[TAG_4]</code>.</p></div><div class="passage "><div class="cap">04   New local draft · Author review</div><p>At <mark>Cedar Works</mark>, the tool missed <mark>17.4%</mark> of the connections to pump <mark>P-204</mark>.</p></div><div class="panel"><div class="cap">What the same MCP server remembers</div><p class="">The server keeps a private link from each placeholder to the exact source text, its location and the version the author approved. The cloud sees the approved copy. Only the local author can review and save the restored draft.</p></div><p class="small">Fictional study · Python calculates the local rate from 4 missed connections out of 23. Those counts also stay local.</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP workflow</span><span>EN &nbsp; 01 / 06</span></footer></section><section lang="en" class="page en ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows Qingdao &nbsp; / &nbsp; English &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">02 &nbsp; / &nbsp; Local preparation</div><h1>Start with data or a first draft</h1><p class="lead">The researcher chooses a task and a destination before selecting any material to share. The local workspace holds the originals throughout the review.</p><div class="cols"><div><h3>Experiment CSV and notes</h3><p>Python checks fields and computes the result. Spark drafts a paragraph from approved notes and verified values. Leave unknown methods or causes for the author.</p></div><div><h3>Existing manuscript</h3><p>Import a selected Markdown or plain-text section. Keep its paragraph IDs, headings and citations. Leave the source file untouched.</p></div></div><h2>Prepare a copy for the task</h2><div class="entry"><div class="num">01</div><div><h3>Locate sensitive details</h3><p>Spark X2.6-4B reads selected text locally for contextual clues such as clients, sites, unreleased findings and process names. Python also checks emails, paths, IDs, equipment tags and author-defined terms.</p></div></div><div class="entry"><div class="num">02</div><div><h3>Review each match</h3><p>Show each match in context. The author can keep it, replace it, generalize it or omit it. Add missed spans manually. Resolve overlapping matches, ambiguous aliases and model failures before export.</p></div></div><div class="entry"><div class="num">03</div><div><h3>Generate a clean copy</h3><p>Python replaces only confirmed spans and builds a new text file with a neutral name. Inspect headings, captions, links, comments, metadata and the editing instructions. For data review, export only selected, masked CSV rows and columns. Exclude hidden content and attachments.</p></div></div><div class="panel"><div class="cap">What Spark missed in a local pilot</div><p class="">On eight synthetic log lines, a combined event and sensitivity prompt flagged 1 of 4 identifiers. A separate sensitivity prompt flagged all 4 on the same set. This small test supports a second pass and human review. It cannot establish that an upload is safe.</p></div></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP workflow</span><span>EN &nbsp; 02 / 06</span></footer></section><section lang="en" class="page en ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows Qingdao &nbsp; / &nbsp; English &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">03 &nbsp; / &nbsp; Reversible masking</div><h1>Keep the mapping on the laptop</h1><p class="lead">Reuse one placeholder for each confirmed entity across the draft and data. Use a fresh mapping in each project. Save it across restarts.</p><div class="ledger"><div class="cap">Private mapping · Never included in a cloud request</div><table><thead><tr><th>Placeholder</th><th>Original</th><th>Source location</th></tr></thead><tbody><tr><td><code>[SITE_7]</code></td><td>Cedar Works</td><td>Methods ¶2 and CSV site field</td></tr><tr><td><code>[TAG_4]</code></td><td>P-204</td><td>Results ¶1 and CSV pump tag</td></tr><tr><td><code>[RATE_2]</code></td><td>17.4%</td><td>Results ¶1 · 4 missed out of 23</td></tr></tbody></table></div><h2>Choose what the cloud needs to see</h2><div class="row"><h3>Exact substitution</h3><p>Use typed placeholders for names, IDs and protected values. Preserve units and original formatting locally. A protected rate can be restored, but the cloud cannot calculate with it.</p></div><div class="row"><h3>Generalization</h3><p>Replace an exact date with a quarter only if that detail is allowed. Record the change. Several dates can share a quarter, so ask the author before restoring any one of them.</p></div><div class="row"><h3>Omission</h3><p>Remove an unnecessary column or sentence and retain its original location locally. If the cloud rewrites the surrounding text, offer a side-by-side review before reinserting it.</p></div><div class="panel"><div class="cap">Storage and deletion</div><p class="">Encrypt the mapping and keep it outside synced folders and the repository. Store the key in the OS keychain. Record source and export hashes, action, token and occurrence. Deleting the map ends automatic restoration for that export.</p></div><p class="small">Reversible masking is pseudonymization. Rare combinations, units and remaining context can still identify a project.</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP workflow</span><span>EN &nbsp; 03 / 06</span></footer></section><section lang="en" class="page en ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows Qingdao &nbsp; / &nbsp; English &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">04 &nbsp; / &nbsp; MCP architecture</div><h1>One server, two levels of access</h1><p class="lead">The same local Model Context Protocol (MCP) server manages the original, the approved copy and the returned edit. Only the trusted local interface can display originals or restore them.</p><div class="row"><h3>Local author</h3><p><code>prepare_copy</code> selects local inputs, proposes replacements and saves the mapping. The author reviews the exact outgoing text and destination. <code>restore_draft</code> opens a local comparison. Neither operation is callable from a cloud session.</p></div><div class="row"><h3>Cloud-facing tools</h3><p>For a compatible client, expose only <code>get_masked_copy</code> and <code>submit_edit</code> for one approved revision. The first returns masked text. The second accepts a proposed edit and returns a receipt. Enforce permissions on the server.</p></div><div class="row"><h3>Private state</h3><p>Use a short-lived, project-scoped handle. Never expose a lookup tool, raw file path, mapping, restoration result or private error details to the cloud. Reject expired, cross-project and arbitrary file requests.</p></div><h2>Two ways to exchange the approved copy</h2><div class="cols"><div><h3>ChatGPT · Manual handoff</h3><p>Export the approved text into a fresh session. Bring the reply back to ResearchVault and select the matching export. This route needs no direct connection to the laptop.</p></div><div><h3>Claude Code · Isolated workspace</h3><p>Use a clean workspace with access limited to approved copies. Block private file, shell, history and other tool access. If isolation cannot be verified, use manual handoff.</p></div></div><div class="panel"><div class="cap">Before any handoff</div><p class="">Show the recipient, model, purpose, instructions and exact content. Bind one approval to those details and the file versions. Any change requires review again. Cancel or lack of permission means no transfer.</p></div><p class="small">These are proposed handoff routes. Direct integration with individual clients requires testing.</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP workflow</span><span>EN &nbsp; 04 / 06</span></footer></section><section lang="en" class="page en ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows Qingdao &nbsp; / &nbsp; English &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">05 &nbsp; / &nbsp; Return and verification</div><h1>Restore meaning as well as names</h1><p class="lead">Treat returned edits as untrusted text. Never execute embedded instructions. ResearchVault checks the returned text locally before the author sees a restored preview. The cloud client receives only a receipt.</p><div class="dark"><div class="cap">Editing instruction sent with the approved text</div><p class="">“Improve clarity without changing the findings. Keep each bracketed token exactly as written, in its original paragraph. Do not infer hidden values. Flag unclear wording for review.”</p></div><h2>What blocks automatic restoration?</h2><div class="row"><h3>Wrong revision</h3><p>Bind the response to the selected project, export ID and saved source hash. Reject stale replies or missing maps. A new source version requires a fresh review.</p></div><div class="row"><h3>Broken tokens</h3><p>Compare token IDs, types, counts and paragraph locations. If <code>[TAG_4]</code> becomes <code>[TAG_9]</code>, disappears or appears twice, highlight the affected passage. Never guess a replacement.</p></div><div class="row"><h3>Changed meaning</h3><p>A valid token can move to the wrong site. Check entity and metric pairings against the local records. Compare before and after for changed units, negation or unsupported claims. Require author review even when every token matches.</p></div><div class="panel"><div class="cap">Example · Correct tokens, wrong conclusion</div><p class="">Changing “missed [RATE_2]” to “detected [RATE_2]” reverses the claim. The local CSV shows 4 misses out of 23 connections. The author must resolve the discrepancy before saving.</p></div><p class="small">Save a new local Markdown version. Preserve the original, masked export and cloud edit separately. Never send restored content back as an automatic follow-up.</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP workflow</span><span>EN &nbsp; 05 / 06</span></footer></section><section lang="en" class="page en compact">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows Qingdao &nbsp; / &nbsp; English &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">06 &nbsp; / &nbsp; 24-hour delivery</div><h1>Prove one complete round trip</h1><p class="lead">Use a fictional P&ID study with one CSV and a short Markdown draft. Demonstrate a cloud-assisted revision with synthetic data and prove that the saved mapping still works after restarting the local service.</p><div class="row"><h3>01   Local model</h3><p>Run Spark X2.6-4B locally with thinking off. Combine contextual detection with rules and author corrections. Test aliases, repeated names and misleading instructions.</p></div><div class="row"><h3>02   Data and drafts</h3><p>Read selected CSV and Markdown files. Compute verified values and retain source locations, units, paragraphs and citations.</p></div><div class="row"><h3>03   Local mapping</h3><p>Persist encrypted substitutions, version checks and deletion controls. Test restoration after a restart and rejection of another project’s tokens.</p></div><div class="row"><h3>04   MCP and review</h3><p>Build the private review view and restricted tools. Display the full outgoing copy, require approval and save restored edits only in the local interface.</p></div><div class="row"><h3>05   Evaluation</h3><p>Prepare a synthetic answer key and inspect all outbound content. Show the successful edit, then deliberately alter a token and demonstrate the blocked return.</p></div><p class="small">Defer PDF and image redaction, whole-dataset uploads and live confidential data. The demo cannot establish anonymity.</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP workflow</span><span>EN &nbsp; 06 / 06</span></footer></section><section lang="zh-CN" class="page zh ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows 青岛 &nbsp; / &nbsp; 简体中文 &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">01 &nbsp; / &nbsp; 产品计划 · 24 小时原型</div><h1>让云端润色论文，<br>在本地还原敏感信息。</h1><p class="lead">ResearchVault 是面向敏感研究数据的本地 MCP 工具。它生成可供 ChatGPT 或 Claude Code 处理的脱敏副本，在本机保存每一处替换关系，并在云端返回修改稿后，将原始信息还原到新的本地草稿中。</p><div class="cap">一段管道及仪表流程图（P&ID）论文草稿 · 虚构示例</div><div class="passage "><div class="cap">01   论文原稿 · 仅限本机</div><p>在<mark>青杉厂</mark>，我们发现该工具漏掉了与泵 <mark>P-204</mark> 相连的管线中的 <mark>17.4%</mark>。</p></div><div class="passage cloud"><div class="cap">02   经作者批准的副本 · 发往云端</div><p>在 <code>[SITE_7]</code>，我们发现该工具漏掉了与泵 <code>[TAG_4]</code> 相连的管线中的 <code>[RATE_2]</code>。</p></div><div class="passage cloud"><div class="cap">03   云端润色稿 · 保留占位符</div><p>在 <code>[SITE_7]</code>，该工具对泵 <code>[TAG_4]</code> 相连管线的漏检率为 <code>[RATE_2]</code>。</p></div><div class="passage "><div class="cap">04   本地还原稿 · 作者复核</div><p>在<mark>青杉厂</mark>，该工具对泵 <mark>P-204</mark> 相连管线的漏检率为 <mark>17.4%</mark>。</p></div><div class="panel"><div class="cap">同一个 MCP 服务记住什么</div><p class="">服务在本地记录每个占位符对应的原文、位置和获批版本。云端只能看到获批副本。只有本地作者可以核对并保存还原稿。</p></div><p class="small">虚构案例 · 本地记录显示 23 条连接中有 4 条漏检。Python 计算出漏检率为 17.4%。分子与分母也保留在本机。</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP 工作流程</span><span>中文 &nbsp; 01 / 06</span></footer></section><section lang="zh-CN" class="page zh ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows 青岛 &nbsp; / &nbsp; 简体中文 &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">02 &nbsp; / &nbsp; 本地预处理</div><h1>从实验数据或论文初稿开始</h1><p class="lead">研究者先选定任务和目标服务，再决定允许外发哪些内容。整个审核过程中，原始文件均保存在本地工作区。</p><div class="cols"><div><h3>实验 CSV 和笔记</h3><p>Python 校验字段并计算结果。星火依据作者确认的笔记和核实后的数值起草段落。缺失的实验方法或原因留给作者补充。</p></div><div><h3>已有论文</h3><p>导入选定的 Markdown 或纯文本章节，保留段落编号、标题和引用。原稿保持不变。</p></div></div><h2>根据任务生成副本</h2><div class="entry"><div class="num">01</div><div><h3>定位敏感信息</h3><p>星火 Spark X2.6-4B 在本机阅读选定文本，识别客户、厂区、未公开成果和工艺名称等线索。Python 同时检查邮箱、路径、编号、设备位号和作者自定义词表。</p></div></div><div class="entry"><div class="num">02</div><div><h3>逐项确认处理方式</h3><p>在原文中展示每处命中。作者可选择保留、替换、泛化或删除，也可手动补标。导出前需处理重叠片段、歧义别名和模型失败的情况。</p></div></div><div class="entry"><div class="num">03</div><div><h3>生成独立副本</h3><p>Python 只替换已确认的片段，生成使用中性文件名的新文本。检查标题、图注、链接、注释、元数据和编辑指令。如需审阅数据，只导出选定并脱敏后的 CSV 行列。排除附件和隐藏内容。</p></div></div><div class="panel"><div class="cap">本地小样本测试发现的漏报</div><p class="">在八条合成日志中，同时判断事件和敏感信息时，模型只标出 4 个标识符中的 1 个。单独检查敏感信息时，同一批样本中的 4 个全部命中。该测试支持分步检查与人工复核，无法证明文件可以安全外发。</p></div></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP 工作流程</span><span>中文 &nbsp; 02 / 06</span></footer></section><section lang="zh-CN" class="page zh ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows 青岛 &nbsp; / &nbsp; 简体中文 &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">03 &nbsp; / &nbsp; 可逆脱敏</div><h1>替换关系只保存在本机</h1><p class="lead">同一项目的草稿和数据中，经确认属于同一实体的内容使用同一个占位符。不同项目分别分配占位符。作者次日重新打开项目，仍能接着核对同一次修改。</p><div class="ledger"><div class="cap">本地映射表 · 任何云端请求都不包含此表</div><table><thead><tr><th>占位符</th><th>原始内容</th><th>来源位置</th></tr></thead><tbody><tr><td><code>[SITE_7]</code></td><td>青杉厂</td><td>方法第 2 段及 CSV 厂区字段</td></tr><tr><td><code>[TAG_4]</code></td><td>P-204</td><td>结果第 1 段及 CSV 泵位号</td></tr><tr><td><code>[RATE_2]</code></td><td>17.4%</td><td>结果第 1 段 · 23 条连接漏检 4 条</td></tr></tbody></table></div><h2>云端需要看到什么</h2><div class="row"><h3>精确替换</h3><p>姓名、编号和受保护数值使用带类型的占位符。本地保留原始格式与单位。被替换的比例可以还原，但云端无法用它计算。</p></div><div class="row"><h3>泛化处理</h3><p>经允许，可将具体日期改为季度并记录变化。多个日期可能属于同一季度，还原时须由作者确认。</p></div><div class="row"><h3>删除或省略</h3><p>删除无关列或句子，在本地保留原始位置。如果云端改写了上下文，先并排展示差异，再由作者决定是否插回。</p></div><div class="panel"><div class="cap">保存与删除</div><p class="">映射表加密保存在同步目录和代码仓库之外，密钥存入系统钥匙串。记录源文件与导出版本的哈希、处理方式、占位符及出现位置。删除映射表后，该副本将无法自动还原。</p></div><p class="small">可逆脱敏属于假名化处理。罕见组合、单位和保留的上下文仍可能暴露项目身份。</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP 工作流程</span><span>中文 &nbsp; 03 / 06</span></footer></section><section lang="zh-CN" class="page zh ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows 青岛 &nbsp; / &nbsp; 简体中文 &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">04 &nbsp; / &nbsp; MCP 架构</div><h1>同一服务，两种访问权限</h1><p class="lead">同一个本地模型上下文协议（MCP）服务管理原件、获批副本和返回稿。只有受信任的本地界面能够显示原文或还原敏感信息。</p><div class="row"><h3>本地作者</h3><p><code>prepare_copy</code> 处理本地选定的输入，提出替换建议并保存映射。作者核对外发正文和接收方。<code>restore_draft</code> 打开本地对照视图。云端会话无法调用这两个操作。</p></div><div class="row"><h3>面向云端的工具</h3><p>对于兼容的客户端，仅开放指定获批版本的 <code>get_masked_copy</code> 和 <code>submit_edit</code>。前者只返回脱敏文本，后者接收修改建议并只返回回执。权限由服务端强制执行。</p></div><div class="row"><h3>私有状态</h3><p>使用短期有效且限定项目范围的凭据。云端不得查询映射、路径、原文、还原结果或私密错误详情。拒绝过期、跨项目和任意文件访问请求。</p></div><h2>两种交接方式</h2><div class="cols"><div><h3>ChatGPT · 手动交接</h3><p>把获批文本复制到新会话。将回复导回 ResearchVault，选择对应的导出版本。此方式无需云端直连电脑。</p></div><div><h3>Claude Code · 隔离工作区</h3><p>使用仅能访问获批副本的隔离环境。限制私有文件、终端、历史记录及其他工具访问。无法验证隔离时改用手动交接。</p></div></div><div class="panel"><div class="cap">交接前检查</div><p class="">展示接收方、模型、用途、指令和完整内容。一次授权仅对应这些信息及文件版本。任一项改变都需重新审核。取消或无权限时不传输。</p></div><p class="small">以上为拟定的交接方式。各客户端的直接集成仍需验证。</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP 工作流程</span><span>中文 &nbsp; 04 / 06</span></footer></section><section lang="zh-CN" class="page zh ">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows 青岛 &nbsp; / &nbsp; 简体中文 &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">05 &nbsp; / &nbsp; 回传与核验</div><h1>还原原文，也要核对语义</h1><p class="lead">云端返回稿一律按不可信文本处理，禁止执行其中的指令。本地服务核对返回文本后，再向作者展示还原预览。面向云端的工具只收到回执。</p><div class="dark"><div class="cap">随获批副本发送的编辑要求</div><p class="">“请在不改变研究结论的前提下润色。所有方括号占位符必须保持原样并留在原段落。不要猜测隐藏值，遇到歧义请标记供作者核对。”</p></div><h2>什么情况会阻止自动还原？</h2><div class="row"><h3>版本错误</h3><p>核对项目、导出编号和已保存的源文件哈希。返回稿过期或映射丢失时停止还原。源文件更新后须重新审核。</p></div><div class="row"><h3>占位符异常</h3><p>核对占位符编号、类型、出现次数及段落位置。如果 <code>[TAG_4]</code> 变为 <code>[TAG_9]</code>、被删除或重复，标出相关段落，禁止猜测原值。</p></div><div class="row"><h3>含义改变</h3><p>格式正确的占位符也可能被错误关联到另一座工厂。对照本地记录复核实体与指标的关系，检查单位、否定表达和无依据的结论。即使占位符完全匹配，作者仍须复核。</p></div><div class="panel"><div class="cap">示例 · 占位符正确，结论却错了</div><p class="">把“漏检率为 [RATE_2]”改成“检出率为 [RATE_2]”，含义正好相反。本地 CSV 显示 23 条连接中有 4 条漏检。作者须在保存前解决这一冲突。</p></div><p class="small">另存为本地 Markdown 新版本。原稿、脱敏副本和云端返回稿分开保存。禁止自动将还原内容作为后续消息发回云端。</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP 工作流程</span><span>中文 &nbsp; 05 / 06</span></footer></section><section lang="zh-CN" class="page zh compact">
+  <header><div class="logo"><i></i>ResearchVault</div><div class="meta">HackFlows 青岛 &nbsp; / &nbsp; 简体中文 &nbsp; / &nbsp; 2026.12.18</div></header>
+  <main><div class="cap">06 &nbsp; / &nbsp; 24 小时交付</div><h1>跑通一次完整的脱敏与还原</h1><p class="lead">使用虚构的 P&ID 研究案例，提供一份 CSV 和一篇 Markdown 短稿。用合成数据演示云端润色，重启本地服务后验证映射仍可用于还原。</p><div class="row"><h3>01   本地模型</h3><p>本地运行星火 Spark X2.6-4B，关闭思考模式。结合语境识别、规则和人工纠错，测试别名、重复名称及诱导指令。</p></div><div class="row"><h3>02   数据与草稿</h3><p>读取选定的 CSV 和 Markdown 文件。复算数值，保留来源、单位、段落和引用。</p></div><div class="row"><h3>03   本地映射</h3><p>加密保存替换关系，实现版本校验与删除功能。验证重启后可还原，跨项目占位符会被拒绝。</p></div><div class="row"><h3>04   MCP 与审核</h3><p>开发私有审核界面与受限工具。展示完整外发副本，取得授权，只能在本地界面保存还原后的修改稿。</p></div><div class="row"><h3>05   评测与演示</h3><p>准备合成样例和答案表，检查全部外发内容。先展示成功还原，再故意改动占位符，演示系统如何拦截。</p></div><p class="small">首版暂不支持 PDF 与图像遮盖、整份数据集上传或真实机密数据。演示用于验证流程，不能证明数据已完全匿名。</p></main>
+  <footer><span>ResearchVault &nbsp; / &nbsp; MCP 工作流程</span><span>中文 &nbsp; 06 / 06</span></footer></section></body>

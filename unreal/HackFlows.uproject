@@ -1,0 +1,18 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Description": "HackFlows S1, Qingdao | LocalMind",
+  "Modules": [
+    { "Name": "HackFlows", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "Plugins": [
+    { "Name": "AndroidFileServer", "Enabled": false },
+    { "Name": "GeometryScripting", "Enabled": true, "TargetAllowList": ["Editor"] },
+    { "Name": "ModelContextProtocol", "Enabled": true, "TargetAllowList": ["Editor"] },
+    { "Name": "EditorToolset", "Enabled": true, "TargetAllowList": ["Editor"] },
+    { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
+    { "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": ["Editor"] },
+    { "Name": "SceneCaptureToolset", "Enabled": true, "TargetAllowList": ["Editor"] }
+  ]
+}

@@ -6,6 +6,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import uvicorn
 from starlette.applications import Starlette
@@ -16,8 +17,8 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
-from . import cloud, spark
-from .masking import Review, seal, unseal
+from . import astudio, cloud, cohort, spark
+from .masking import TOKEN, Review, seal, unseal
 
 HERE = Path(__file__).parent
 ORIGIN = "http://127.0.0.1:8765"
@@ -30,6 +31,7 @@ class Grant:
     expires: float
     read: bool = False
     edit: str | None = None
+    for_astudio: bool = False
 
 
 grants: dict[str, Grant] = {}
@@ -39,45 +41,59 @@ cloud_busy = False
 
 async def cloud_request(action, data):
     global cloud_busy
-    if action == "cloud-preview":
+    if action == "cloud-cancel":
+        previews.pop(field(data, "ticket", 100))
+        return {"cancelled": True}
+    analysis = action.startswith("cohort-")
+    if analysis:
+        prompt = cohort.prompt(data["rows"])
+    elif action == "cloud-preview":
         review = Review.model_validate(data["review"])
         masked, _ = review.prepare()
-        if masked != data["masked"] or len(previews) >= 50:
+        if masked != data["masked"]:
             raise ValueError()
         if spark.rules(masked):
             return JSONResponse(
                 {"error": "Mask the remaining contact, date, age or ID before sending."}, 400
             )
+        prompt = cloud.prompt(masked)
+    else:
+        masked = field(data, "masked", 8000)
+        prompt = cloud.prompt(masked)
+
+    digest = cloud.prompt_digest(prompt)
+    if action.endswith("-preview"):
+        if len(previews) >= 50:
+            raise ValueError()
         ticket = secrets.token_urlsafe(32)
-        previews[ticket] = (cloud.fingerprint(masked), time.monotonic() + 180)
+        previews[ticket] = (digest, time.monotonic() + 180)
         asyncio.get_running_loop().call_later(180, previews.pop, ticket, None)
         return {
             "ticket": ticket,
             "provider": cloud.PROVIDER,
             "model": cloud.MODEL,
-            "prompt": cloud.prompt(masked),
+            "prompt": prompt,
         }
 
     expected, expiry = previews.pop(field(data, "ticket", 100))
-    if action == "cloud-cancel":
-        return {"cancelled": True}
-    masked = field(data, "masked", 8000)
-    if (
-        data.get("approved") is not True
-        or time.monotonic() >= expiry
-        or cloud.fingerprint(masked) != expected
-    ):
+    if data.get("approved") is not True or time.monotonic() >= expiry or digest != expected:
         raise ValueError()
     if cloud_busy:
         return JSONResponse(
-            {"error": "A cloud edit is in progress. Review again when it finishes."}, 409
+            {"error": "A cloud request is in progress. Review again when it finishes."}, 409
         )
-    key = secrets.token_urlsafe(32)
-    g = Grant(masked, secrets.token_urlsafe(32), time.monotonic() + 90)
-    grants[key] = g
+    key = None
     cloud_busy = True
     started = time.monotonic()
     try:
+        if analysis:
+            result = await asyncio.wait_for(cloud.run_prompt(prompt), timeout=80)
+            if not result.strip():
+                raise ValueError()
+            return {"analysis": result, "model": cloud.MODEL}
+        key = secrets.token_urlsafe(32)
+        g = Grant(masked, secrets.token_urlsafe(32), time.monotonic() + 90)
+        grants[key] = g
         await asyncio.wait_for(cloud.handoff(key, expected), timeout=80)
         if not g.edit:
             raise ValueError()
@@ -92,19 +108,26 @@ async def cloud_request(action, data):
         # CLI and MCP errors can include excerpts. Never pass their raw output to the browser.
         return JSONResponse(
             {
-                "error": "No usable cloud reply. Check the network and Codex sign-in. No automatic resend. You can still try a local edit."
+                "error": "No usable cloud reply. Check the network and Codex sign-in. No automatic resend."
             },
             502,
         )
     finally:
-        grants.pop(key, None)
+        if key is not None:
+            grants.pop(key, None)
         cloud_busy = False
+
+
+def discard(key):
+    grant = grants.pop(key, None)
+    if grant and grant.for_astudio:
+        astudio.clear(key)
 
 
 def expire():
     for key, g in list(grants.items()):
         if g.expires <= time.monotonic():
-            del grants[key]
+            discard(key)
 
 
 def exchange(key, action, data):
@@ -115,7 +138,12 @@ def exchange(key, action, data):
         g.read = True
         return {"masked": g.masked}
     if action == "submit" and g.read and g.edit is None and set(data) == {"edit"}:
-        g.edit = field(data, "edit", 8000)
+        edit = field(data, "edit", 8000)
+        if g.for_astudio:
+            if TOKEN.findall(edit) != TOKEN.findall(g.masked):
+                raise ValueError()
+            astudio.clear(key)
+        g.edit = edit
         return {"receipt": "Received for local review"}
     raise ValueError()
 
@@ -138,11 +166,15 @@ def proposals(note):
 
 
 async def local(action, data):
-    if action in {"cloud-preview", "cloud-cancel", "cloud-send"}:
+    if action in {"cloud-preview", "cloud-cancel", "cloud-send", "cohort-preview", "cohort-send"}:
         return await cloud_request(action, data)
-    if action == "scan":
+    if action == "cohort-summary":
+        return cohort.summarize(data["rows"])
+    if action in ("scan", "cohort-classify"):
         note = field(data, "note")
         try:
+            if action == "cohort-classify":
+                return await run_in_threadpool(cohort.classify, note)
             matches = await run_in_threadpool(proposals, note)
         except (OSError, ValueError, KeyError, IndexError, TypeError, http.client.HTTPException):
             return JSONResponse(
@@ -160,7 +192,7 @@ async def local(action, data):
             unseal, field(data, "blob", 400000), field(data, "password", 256)
         )
         return review.model_dump()
-    if action in ("approve", "restore", "save"):
+    if action in ("approve", "approve-astudio", "restore", "save"):
         review = Review.model_validate(data["review"])
         masked = review.prepare()[0]
         if masked != data["masked"]:
@@ -173,8 +205,29 @@ async def local(action, data):
             raise ValueError()
         key = secrets.token_urlsafe(32)
         owner = secrets.token_urlsafe(32)
-        grants[key] = Grant(masked, owner, time.monotonic() + 600)
-        asyncio.get_running_loop().call_later(600, grants.pop, key, None)
+        for_astudio = action == "approve-astudio"
+        if for_astudio:
+            if spark.rules(masked):
+                return JSONResponse(
+                    {"error": "Mask remaining contact details, dates, ages and IDs first."}, 400
+                )
+            if any(g.for_astudio and g.edit is None for g in grants.values()):
+                return JSONResponse(
+                    {"error": "Collect or revoke the previous AStudio handoff first."}, 409
+                )
+            try:
+                astudio.publish(key, urlsplit(ORIGIN).port)
+            except (OSError, ValueError, KeyError, TypeError):
+                return JSONResponse(
+                    {
+                        "error": "Cannot approve this handoff. Check for a pending AStudio exchange in another workspace."
+                    },
+                    409,
+                )
+        grants[key] = Grant(
+            masked, owner, time.monotonic() + astudio.LIFETIME, for_astudio=for_astudio
+        )
+        asyncio.get_running_loop().call_later(astudio.LIFETIME, discard, key)
         return {"grant": key, "owner": owner}
     if action in ("collect", "revoke"):
         key = field(data, "grant", 100)
@@ -182,7 +235,7 @@ async def local(action, data):
         if g is None or not secrets.compare_digest(g.owner, field(data, "owner", 100)):
             raise ValueError()
         if action == "revoke" or g.edit is not None:
-            del grants[key]
+            discard(key)
         return {"edit": g.edit if action == "collect" else None}
     raise ValueError()
 
@@ -214,7 +267,15 @@ async def api(request: Request):
 
 async def asset(request):
     name = request.path_params.get("name", "index.html")
-    if name not in ("index.html", "style.css", "app.js", "icon.svg"):
+    if name not in (
+        "index.html",
+        "style.css",
+        "app.js",
+        "icon.svg",
+        "cohort.html",
+        "cohort.js",
+        "cohort.css",
+    ):
         return JSONResponse({}, 404)
     return FileResponse(HERE / "web" / name)
 

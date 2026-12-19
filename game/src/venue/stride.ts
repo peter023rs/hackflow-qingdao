@@ -16,15 +16,27 @@ const ankle = 0.09
 
 // Navcat owns translation. Keep the support foot in world space while the
 // other foot aims for the middle of its next stance, including during turns.
-export function createStride() {
+export function createStride(cadence = 1) {
   const gait = new GaitController({
     ...gaitDefaults,
     stepLength: 0.63,
-    stepFrequency: 2.15,
-    minStepFrequency: 1.95,
+    stepFrequency: 2.08,
+    minStepFrequency: 1.84,
   })
+  gait.frequencyScale = cadence
   const feet = { left: createFootTarget('left'), right: createFootTarget('right') }
-  const pose = { feet, heading: 0, look: 0, swing: 0, sway: 0, height: 0.91, lean: 0 }
+  const pose = {
+    feet,
+    heading: 0,
+    look: 0,
+    phase: 0,
+    movement: 0,
+    turn: 0,
+    swing: 0,
+    sway: 0,
+    height: 0.91,
+    lean: 0,
+  }
   const position = new Vector3(),
     velocity = new Vector3()
   const orientation = new Quaternion(),
@@ -42,9 +54,20 @@ export function createStride() {
   }
   function reset(at: Vector3, heading: number) {
     gait.reset()
+    if (cadence < 1) gait.phase += 0.5
     position.copy(at)
     velocity.set(0, 0, 0)
-    Object.assign(pose, { heading, look: 0, swing: 0, sway: 0, height: 0.91, lean: 0 })
+    Object.assign(pose, {
+      heading,
+      look: 0,
+      phase: gait.phase,
+      movement: 0,
+      turn: 0,
+      swing: 0,
+      sway: 0,
+      height: 0.91,
+      lean: 0,
+    })
     for (const side of sides) {
       const f = feet[side]
       f.phase = 'PLANTED'
@@ -85,7 +108,21 @@ export function createStride() {
     })
     if (moving || unsettled) gait.mode = 'walk'
     else if (gait.doubleSupport()) gait.mode = 'idle'
-    for (const event of gait.update(dt, speed, rate)) {
+    // After a pivot the agent can accelerate faster than the last footfall
+    // anticipated. Release that trailing foot early, without dragging the sole.
+    let catchUp = 0
+    for (const side of sides) {
+      const phase = gait.footPhase(side)
+      if (phase >= gait.duty[side]) continue
+      const delta = offset.subVectors(home(side, pose.heading), feet[side].planted)
+      const behind = delta.dot(velocity) / Math.max(0.1, speed)
+      const expected = (phase - 0.24) * 2 * gait.config.stepLength
+      catchUp = Math.max(
+        catchUp,
+        smootherstep(behind - expected, 0.035, 0.34) * smootherstep(behind, 0.09, 0.29),
+      )
+    }
+    for (const event of gait.update(dt * (1 + 0.65 * catchUp), speed, rate)) {
       const f = feet[event.side],
         swing = f.swing
       if (event.type === 'liftoff') {
@@ -99,6 +136,9 @@ export function createStride() {
         f.plantedRotation.copy(swing.landingRotation)
       }
     }
+    pose.phase = gait.phase
+    pose.movement = damp(pose.movement, smootherstep(speed, 0.035, 0.94), 10, dt)
+    pose.turn = damp(pose.turn, clamp(rate / 2.2, -1, 1), 10, dt)
     const weight = gait.supportWeight('right') - 0.5
     pose.sway = damp(pose.sway, weight * 0.066, 10, dt)
     let hips = 0.912
@@ -117,11 +157,15 @@ export function createStride() {
         swing.landing.lerp(target, follow)
         swing.landingRotation.slerp(orientation, follow)
         swing.heelStrike = 0.16 * Math.min(speed, 1)
-        swing.end.copy(swing.landing)
-        swing.end.y += 0.079 * Math.sin(swing.heelStrike) + ankle * (Math.cos(swing.heelStrike) - 1)
         swing.endRotation
           .copy(swing.landingRotation)
           .multiply(pitch.setFromAxisAngle(across, swing.heelStrike))
+        // Match the heel pivot at touchdown in all three axes.
+        pivot.set(0, -ankle, 0.079)
+        swing.end
+          .copy(swing.landing)
+          .add(offset.copy(pivot).applyQuaternion(swing.landingRotation))
+          .sub(offset.copy(pivot).applyQuaternion(swing.endRotation))
         evaluateSwing(swing, t, swing.height, f.position, f.rotation)
       } else if (f.phase === 'LIFT') {
         roll(side, -0.46 * Math.min(speed, 1) * t * t)

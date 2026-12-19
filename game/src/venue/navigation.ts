@@ -92,25 +92,32 @@ export function navigation() {
       DEFAULT_QUERY_FILTER,
     )
   }
-  // The player is externally controlled, but participates in local avoidance.
-  let playerId: string | undefined
-  function update(dt: number, x: number, z: number) {
-    const point = nearest(x, z)
-    if (point.success) {
-      playerId ??= crowd.addAgent(simulation, mesh, point.position, {
-        ...params,
-        radius: 0.46,
-        updateFlags: 0,
-      })
-      const player = simulation.agents[playerId]
-      pathCorridor.reset(player.corridor, point.nodeRef, point.position)
-      player.position = point.position
-      player.velocity.fill(0)
-      crowd.requestMoveVelocity(simulation, playerId, [0, 0, 0])
-    } else if (playerId) {
-      crowd.removeAgent(simulation, playerId)
-      playerId = undefined
+  // Reserve the space between the player and a speaker. Passersby route
+  // around both people instead of crossing the camera during a conversation.
+  function fixedAgent(radius: number) {
+    let id: string | undefined
+    return (x?: number, z?: number) => {
+      const point = x === undefined || z === undefined ? undefined : nearest(x, z)
+      if (point?.success) {
+        id ??= crowd.addAgent(simulation, mesh, point.position, { ...params, radius, updateFlags: 0 })
+        const agent = simulation.agents[id]
+        pathCorridor.reset(agent.corridor, point.nodeRef, point.position)
+        agent.position = point.position
+        agent.velocity.fill(0)
+        crowd.requestMoveVelocity(simulation, id, [0, 0, 0])
+      } else if (id !== undefined) {
+        crowd.removeAgent(simulation, id)
+        id = undefined
+      }
     }
+  }
+  const player = fixedAgent(0.46)
+  const between = fixedAgent(0.41)
+  function update(dt: number, x: number, z: number, speaker?: { x: number; z: number }) {
+    player(x, z)
+    if (speaker && Math.hypot(speaker.x - x, speaker.z - z) > 1.55)
+      between((x + speaker.x) / 2, (z + speaker.z) / 2)
+    else between()
     crowd.update(simulation, mesh, dt)
   }
   function add(start: Vec3, speed: number) {

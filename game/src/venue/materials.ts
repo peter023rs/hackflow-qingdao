@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import reflectionUrl from './maps/canary_wharf_1k.hdr?url'
 import { mesh, plane, steel, texture, type Parent } from '../geometry'
 
-const files = import.meta.glob<string>('./maps/*.jpg', {
+const files = import.meta.glob<string>(['./maps/*.jpg', './art/*.jpg'], {
   query: '?url&no-inline',
   import: 'default',
   eager: true,
@@ -11,10 +11,10 @@ const files = import.meta.glob<string>('./maps/*.jpg', {
 const pending: Promise<void>[] = []
 const images = new Map<string, Promise<T.Texture>>()
 const loader = new T.TextureLoader()
+const reflectionMap = new HDRLoader().loadAsync(reflectionUrl)
 export function outdoorReflections(...materials: T.MeshStandardMaterial[]) {
   pending.push(
-    new HDRLoader()
-      .loadAsync(reflectionUrl)
+    reflectionMap
       .then((sky) => {
         sky.mapping = T.EquirectangularReflectionMapping
         for (const m of materials) {
@@ -28,8 +28,8 @@ export function outdoorReflections(...materials: T.MeshStandardMaterial[]) {
       }),
   )
 }
-export function scan(name: string, repeatX = 1, repeatY = 1, normal = false) {
-  const url = files['./maps/' + name + '.jpg']
+export function scan(name: string, repeatX = 1, repeatY = 1, normal = false, folder = 'maps') {
+  const url = files['./' + folder + '/' + name + '.jpg']
   const tex = new T.Texture()
   const imageRequest = images.get(url) ?? loader.loadAsync(url)
   images.set(url, imageRequest)

@@ -170,8 +170,8 @@ def test_venue_local_context_and_turn_limits(client, monkeypatch):
     def reply(system, text, schema, **options):
         assert "13%" in system and "30%" in system
         assert all(value not in system for value in PRIVATE)
-        assert json.loads(text) == turn
-        assert options == {"max_tokens": 96, "timeout": 5}
+        assert text.endswith(turn["history"][-1]["line"])
+        assert options == {"max_tokens": 160, "timeout": 10, "temperature": 0.55}
         return schema(gesture="point", line="原文写的是 13%。", next_speaker="near")
 
     monkeypatch.setattr(venue.spark, "ask", reply)
@@ -238,3 +238,69 @@ def test_passersby_have_individual_prompts_and_no_access_to_the_team_case(client
         {"speaker": "aisle", "table": "TideWalk"},
     ]:
         assert client.post("/mission/venue", json={**turn, **change}).status_code == 400
+
+
+@pytest.mark.parametrize("who", [{"visitor": "an"}, {"speaker": "window"}])
+def test_npc_follows_topic_changes_and_keeps_its_project_background(client, monkeypatch, who):
+    from researchvault import venue
+
+    prompts = []
+    answers = iter(["My project.", "21", "The capital is Paris.", "A new idea."])
+
+    def ask(system, text, schema, **kwargs):
+        prompts.append((system, text))
+        answer = {"line": next(answers), "gesture": "talk"}
+        if schema is venue.Decision:
+            answer["next_speaker"] = "near"
+        return schema(**answer)
+
+    monkeypatch.setattr(venue.spark, "ask", ask)
+    history = []
+    for question, answer in [
+        ("Tell me about your project.", "My project."),
+        ("1+1", "2"),
+        ("What is the capital of France?", "The capital is Paris."),
+        ("What would you improve in your project?", "A new idea."),
+    ]:
+        history.append({"speaker": "player", "line": question})
+        response = client.post(
+            "/mission/venue",
+            json={
+                **who,
+                "language": "en",
+                "event": "question",
+                "history": history,
+                "spoken": False,
+            },
+        ).json()
+        assert response["line"] == answer
+        assert "speech" not in response
+        assert prompts[-1][1].endswith(question)
+        history.append({"speaker": who.get("speaker", "visitor"), "line": response["line"]})
+    project = "Spare Key" if "visitor" in who else "ResearchVault"
+    assert project in prompts[0][0] and project in prompts[3][0]
+    assert project not in prompts[1][0] and project not in prompts[2][0]
+    assert "capital of France" in prompts[3][1]
+
+
+def test_repeat_encounter_uses_history_instead_of_replaying_the_greeting(client, monkeypatch):
+    from researchvault import venue
+
+    def pick_up(system, text, schema, **kwargs):
+        assert venue.VISITORS["mei"]["project"]["en"] in system
+        assert "ferry" in text and "spoken" not in text
+        return schema(gesture="talk", line="Remember the ferry?")
+
+    monkeypatch.setattr(venue.spark, "ask", pick_up)
+    response = client.post(
+        "/mission/venue",
+        json={
+            "visitor": "mei",
+            "event": "arrival",
+            "recorded": True,
+            "spoken": False,
+            "language": "en",
+            "history": [{"speaker": "player", "line": "I heard a ferry."}],
+        },
+    ).json()
+    assert response == {"local": True, "gesture": "talk", "line": "Remember the ferry?"}

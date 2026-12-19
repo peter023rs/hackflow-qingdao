@@ -57,56 +57,6 @@ function wordmark(c: CanvasRenderingContext2D, x: number, y: number, scale: numb
   c.restore()
 }
 
-export const stagePrint = print('stage', 3072, 820, (c) => {
-  // The curved, blue rim of the planet on the opening slide.
-  const g = c.createLinearGradient(0, 0, 3000, 180)
-  g.addColorStop(0, '#0e192f')
-  g.addColorStop(0.6, '#101c35')
-  g.addColorStop(1, '#03081a')
-  c.fillStyle = g
-  c.fillRect(0, 0, 3072, 820)
-  const rand = random(52)
-  for (let i = 0; i < 1400; i++) {
-    c.fillStyle = 'rgba(211,230,255,' + rand() * 0.7 + ')'
-    c.fillRect(rand() * 3072, rand() * 820, rand() * 3, rand() * 3)
-  }
-  const rim = c.createRadialGradient(1450, 1530, 0, 1450, 1530, 1520)
-  for (const [r, col] of [
-    [0, '#071126'],
-    [0.75, '#111e37'],
-    [0.85, '#17365c'],
-    [0.87, '#658cc6'],
-    [0.873, '#d2f5ff'],
-    [0.875, '#5cafff'],
-    [0.88, '#2057ba'],
-    [0.9, '#1c498099'],
-    [1, '#00163200'],
-  ] as const)
-    rim.addColorStop(r, col)
-  c.save()
-  c.beginPath()
-  c.rect(1450, 0, 1622, 820)
-  c.clip()
-  c.fillStyle = rim
-  c.fillRect(1450, 0, 1622, 820)
-  c.restore()
-  const wash = c.createLinearGradient(1220, 0, 2300, 0)
-  wash.addColorStop(0, '#0f1b33')
-  wash.addColorStop(1, '#101e3400')
-  c.fillStyle = wash
-  c.fillRect(1350, 0, 950, 820)
-  const flare = c.createRadialGradient(2540, 802, 3, 2540, 802, 390)
-  flare.addColorStop(0, '#fff')
-  flare.addColorStop(0.13, '#ffddbf')
-  flare.addColorStop(0.35, '#ff957862')
-  flare.addColorStop(1, '#e44e1900')
-  c.fillStyle = flare
-  c.fillRect(2100, 0, 970, 820)
-  wordmark(c, 155, 98, 0.84)
-  text(c, '千帆竞发  |  致敬敢于向前的勇气', 158, 325, 81, 650)
-  text(c, 'HackFlows S1   ·   与创造者同行', 162, 416, 36, 500, '#cfdcf4')
-  text(c, '2026.12.18 - 20     /     中国 · 青岛', 164, 738, 27, 500, '#93a8cd')
-})
 function seascape(c: CanvasRenderingContext2D, horizon: number) {
   const { width: w, height: h } = c.canvas
   const sky = c.createLinearGradient(0, 0, 0, horizon)
@@ -201,13 +151,13 @@ export const signature = print('entrance', 2560, 1024, (c) => {
   c.fill()
   text(
     c,
-    'HackFlows        CloudBase        AStudio        小智码        青岛城市学院',
+    'HackFlows        CloudTori        AStudio        木雷坞        青岛城市学院',
     1280,
     861,
     35,
     600,
   )
-  text(c, 'ASUS       OpenBuild        知乎科技       腾讯云开发者先锋       AI 大学堂', 1280, 934, 29)
+  text(c, 'ASUS       OpenBMB        知乎科技       腾讯云开发者先锋       AI 大学堂', 1280, 934, 29)
 })
 export const messageWall = print('partners', 2048, 960, (c) => {
   seascape(c, 711)

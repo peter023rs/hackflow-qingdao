@@ -95,6 +95,7 @@ def reindex_papers(papers_dir: str | Path | None = None) -> int:
     每段会保存论文编号、来源文件名、绝对路径、页码和章节标题。
     """
     import chromadb
+    from chromadb.errors import NotFoundError
 
     directory = Path(papers_dir or Path(__file__).resolve().parent / "papers").expanduser().resolve()
     if not directory.is_dir():
@@ -143,21 +144,20 @@ def reindex_papers(papers_dir: str | Path | None = None) -> int:
         previous = None
         try:
             old_collection = client.get_collection(name="papers")
-            if old_collection.count():
-                previous = old_collection.get(include=["documents", "metadatas", "embeddings"])
-        except Exception:
+        except NotFoundError:
             old_collection = None
+        if old_collection is not None:
+            previous = old_collection.get(include=["documents", "metadatas", "embeddings"])
 
         new_data = staging.get(include=["documents", "metadatas", "embeddings"])
         new_ids = new_data["ids"]
         new_documents = new_data["documents"]
         new_metadatas = new_data["metadatas"]
         new_embeddings = new_data["embeddings"]
+        if old_collection is not None:
+            client.delete_collection(name="papers")
+        target = None
         try:
-            try:
-                client.delete_collection(name="papers")
-            except Exception:
-                pass
             target = client.create_collection(
                 name="papers",
                 embedding_function=embedding_fn,
@@ -174,11 +174,9 @@ def reindex_papers(papers_dir: str | Path | None = None) -> int:
                 )
         except Exception:
             # 若新集合写入失败，恢复进入函数前的旧集合。
-            try:
+            if target is not None:
                 client.delete_collection(name="papers")
-            except Exception:
-                pass
-            if previous and previous["ids"]:
+            if previous is not None:
                 restored = client.create_collection(
                     name="papers",
                     embedding_function=embedding_fn,
@@ -519,8 +517,10 @@ def retrieve(
             results = _retrieve_chroma(query, top_k)
 
     # 结果已按相似度降序排列，用第一条的原始分数决定是否返回结果
-    if not results or results[0]["similarity"] < threshold:
+    if not results or results[0]["score"] < threshold:
         return []
+    for result in results:
+        result["score"] = round(result["score"], 4)
     return results
 
 
@@ -875,10 +875,8 @@ def _query_chroma(collection, embedding_fn, query, top_k):
                 "text": text,
                 "page_number": metadata.get("page_number"),
                 "section_title": metadata.get("section_title", "正文"),
-                "score": round(similarity, 4),
-                "similarity": similarity,
+                "score": similarity,
                 **({"paper": metadata["paper"]} if "paper" in metadata else {}),
-                **({"source": metadata["source"]} if "source" in metadata else {}),
                 **({"source_file": metadata["source_file"]} if "source_file" in metadata else {}),
             }
         )
@@ -942,10 +940,8 @@ class _Tfidf:
                 "text": item["text"],
                 "page_number": item.get("page_number"),
                 "section_title": item.get("section_title", "正文"),
-                "score": round(score, 4),
-                "similarity": score,
+                "score": score,
                 **({"paper": item["paper"]} if "paper" in item else {}),
-                **({"source": item["source"]} if "source" in item else {}),
                 **({"source_file": item["source_file"]} if "source_file" in item else {}),
             }
             for score, item in ranked[:top_k]
@@ -971,7 +967,7 @@ if __name__ == "__main__":
             for rank, chunk in enumerate(found_chunks, start=1):
                 print(
                     f"\n结果 {rank} | 第 {chunk['page_number']} 页 | "
-                    f"章节：{chunk['section_title']} | 相似度：{chunk['similarity']:.4f}"
+                    f"章节：{chunk['section_title']} | 相似度：{chunk['score']:.4f}"
                 )
                 print(chunk["text"])
     elif len(sys.argv) == 2:

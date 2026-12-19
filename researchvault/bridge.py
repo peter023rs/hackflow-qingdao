@@ -6,11 +6,17 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from . import astudio
+
 mcp = FastMCP("ResearchVault review", log_level="ERROR")
 
 
 def exchange(action, body):
-    conn = http.client.HTTPConnection("127.0.0.1", 8765, timeout=8)
+    if os.environ.get("RV_ASTUDIO") == "1":
+        key, port = astudio.read()
+    else:
+        key, port = os.environ["RV_GRANT"], 8765
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=8)
     try:
         conn.request(
             "POST",
@@ -18,7 +24,7 @@ def exchange(action, body):
             json.dumps(body),
             {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + os.environ["RV_GRANT"],
+                "Authorization": "Bearer " + key,
             },
         )
         result = conn.getresponse()

@@ -36,11 +36,12 @@ export function visitorsInHall(random = Math.random) {
     const at = new Vector3(x, 0, z)
     const speed = 1.02 + random() * 0.36
     const walker = nav.add([x, 0, z], speed)
-    const stride = createStride()
+    const stride = createStride(0.97 + (slot % 7) * 0.01)
     stride.reset(at, Math.atan2(x - tx, z - tz))
     let goal = [tx, tz],
       waiting = 0,
       stopped = false,
+      goodbye = 0,
       stalled = 0
     let departing = true
     walker.go(tx, tz)
@@ -55,9 +56,13 @@ export function visitorsInHall(random = Math.random) {
       if (talking) {
         if (!stopped) walker.stop()
         stopped = true
+        goodbye = 0.55
         return
       }
       if (stopped) {
+        // Give the last gesture time to resolve before turning to leave.
+        goodbye -= dt
+        if (goodbye > 0) return
         stopped = false
         departing = true
         waiting = 0
@@ -110,7 +115,7 @@ export function visitorsInHall(random = Math.random) {
     for (let i = 0; i < n; i++) {
       const step = dt / n
       for (const person of people.values()) person.prepare(step, person.id === chatting)
-      nav.update(step, player.x, player.z)
+      nav.update(step, player.x, player.z, chatting ? people.get(chatting)?.at : undefined)
       for (const person of people.values()) person.advance(step, player)
     }
   }

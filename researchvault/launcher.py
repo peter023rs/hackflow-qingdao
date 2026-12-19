@@ -244,10 +244,16 @@ def ready(port, *, game=False):
             )
         if port == APP_PORT:
             page = get(port, "/")
+            if game:
+                return (
+                    b"<title>ResearchVault" in page
+                    and b'id="masked"' in page
+                    and b"cloud-preview" in get(port, "/app.js")
+                )
             return (
                 b"<title>ResearchVault" in page
                 and b'id="masked"' in page
-                and (not game or b"cloud-preview" in get(port, "/app.js"))
+                and b'id="notes"' in get(port, "/cohort.html")
             )
         return json.loads(get(port, "/health"))["status"] == "ok" and any(
             row["id"] == MODEL for row in json.loads(get(port, "/v1/models"))["data"]
@@ -262,7 +268,8 @@ def service(port, command, *, game=False):
         check.settimeout(1)
         occupied = check.connect_ex((HOST, port)) == 0
     if occupied:
-        # The game can use PDF review on installations that predate saved-library search.
+        # The game uses note masking and PDF review, including on installations
+        # that predate cohort analysis and saved-library search.
         if not (ready(port, game=True) if game else ready(port)):
             raise RuntimeError(
                 f"Port {port} is occupied by an unexpected service or an older version. Stop it and retry."
@@ -300,7 +307,35 @@ def build_game():
     subprocess.run([npm, "run", "build"], cwd=GAME, check=True)
 
 
-def start(system, no_browser, check, cpu, citations=False, game=False, scientific=False):
+def unreal_editor(system):
+    """Use the same editor target from Finder, Terminal and the level editor."""
+    if system != "darwin-arm64":
+        raise RuntimeError("The native venue launcher needs an Apple silicon Mac. Use --game here.")
+    root = Path(os.environ.get("UE_ROOT", "/Users/Shared/Epic Games/UE_5.9")).expanduser()
+    build = root / "Engine/Build/BatchFiles/Mac/Build.sh"
+    editor = root / "Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+    project = GAME.parent / "unreal/HackFlows.uproject"
+    if not (build.is_file() and editor.is_file() and project.is_file()):
+        raise RuntimeError("Install Unreal 5.9 or set UE_ROOT to its installation directory.")
+    subprocess.run(
+        [
+            str(build),
+            "HackFlowsEditor",
+            "Mac",
+            "Development",
+            f"-Project={project}",
+            "-NoHotReloadFromIDE",
+            "-WaitMutex",
+        ],
+        check=True,
+    )
+    return [str(editor), str(project), "-game", "-windowed", "-ResX=1440", "-ResY=900", "-NoSplash"]
+
+
+def start(system, no_browser, check, cpu, citations=False, game=False, unreal=False, scientific=False):
+    if unreal:
+        game = True
+        native = unreal_editor(system)
     server = runtime(system)
     if not server.is_file() or not (STORE / WEIGHTS).is_file():
         raise RuntimeError("Missing Spark or llama-server. Run setup first.")
@@ -395,6 +430,10 @@ def start(system, no_browser, check, cpu, citations=False, game=False, scientifi
                 f"Spark returned a valid response ({len(scan('Maya Chen (record DEMO-481) visited Cedar Clinic on 8 March 2026.'))} suggestions)."
             )
             return
+        if unreal:
+            print("Opening the native Qingdao venue.", flush=True)
+            subprocess.run(native, check=True)
+            return
         if not no_browser:
             webbrowser.open(entry)
         children = [p for p in processes if p is not None]
@@ -420,7 +459,12 @@ def main():
     run = commands.add_parser("start")
     workspace = run.add_mutually_exclusive_group()
     workspace.add_argument(
-        "--game", action="store_true", help="Open the LocalMind venue, Protocol Zero and both workspaces"
+        "--game",
+        action="store_true",
+        help="Open the LocalMind venue, Protocol Zero and both workspaces",
+    )
+    workspace.add_argument(
+        "--unreal", action="store_true", help="Run the native HackFlows venue on Apple silicon"
     )
     workspace.add_argument(
         "--citations", action="store_true", help="Open citation review instead of note masking"
@@ -438,7 +482,16 @@ def main():
         if args.command == "setup":
             setup(target(), args.cloud, args.semantic, args.rag)
         else:
-            start(target(), args.no_browser, args.check, args.cpu, args.citations, args.game, args.scientific)
+            start(
+                target(),
+                args.no_browser,
+                args.check,
+                args.cpu,
+                args.citations,
+                args.game,
+                unreal=args.unreal,
+                scientific=args.scientific,
+            )
     except KeyboardInterrupt:
         sys.exit("Stopped.")
     except (

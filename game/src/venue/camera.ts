@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { sunDirection, goldenHour } from './daylight'
+import { sunDirection, windowsOpen, afterlight } from './daylight'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 const vertexShader = `
@@ -87,6 +87,7 @@ const develop =
   projection +
   `
   uniform sampler2D occlusion, diffusion, distantGlow, shafts;
+  uniform float afterlight;
   uniform float amount;
   vec3 compress(vec3 c){
     // Smooth shoulder on bright fabric and LEDs, preserve shadow chroma.
@@ -114,14 +115,24 @@ const develop =
       }
     }
     fog/=max(.001,coverage);
-    float blur=focus>0.?smoothstep(.1,1.,abs(1.+focus/p.z)):0.;
+    // Linear defocus in inverse depth. Keep high-contrast background
+    // samples from leaking into the sharp silhouette of a nearer object.
+    float blur=focus>0.?clamp((abs(1.+focus/p.z)-.09)*1.22,0.,1.):0.;
     if(blur>.02){
       vec2 dir=vec2(1.,0.);
-      for(int j=0;j<20;j++){
-        rgb+=texture2D(image,vUv+dir*pixel*blur*sqrt(float(j)+.5)*.00123/pixel.y).rgb;
+      float weight=1.;
+      for(int j=0;j<24;j++){
+        vec2 st=vUv+dir*pixel*blur*sqrt(float(j)+.5)*.00076/pixel.y;
+        vec3 sampleColor=texture2D(image,st).rgb;
+        float dz=point(st).z-p.z;
+        float w=1.-smoothstep(.06,.24,dz/max(.25,-p.z));
+        float shine=dot(sampleColor,vec3(.21,.72,.07));
+        w*=1.+min(1.5,.42*shine);
+        rgb+=sampleColor*w;
+        weight+=w;
         dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
       }
-      rgb/=21.;
+      rgb/=weight;
     }
     rgb*=pow(occ/total,1.55);
     vec2 delta=vUv-.5;
@@ -129,17 +140,22 @@ const develop =
     vec3 veil=texture2D(distantGlow,vUv).rgb;
     float haze=(1.-exp(-.005*length(p)))*amount;
     rgb=mix(rgb,vec3(.057,.094,.128),haze);
-    rgb+=vec3(1.,.534,.211)*fog*.031;
+    rgb+=mix(vec3(1.,.534,.211),vec3(1.,.406,.127),afterlight)*fog*mix(.031,.0105,afterlight);
     rgb+=softness*.071+veil*.115;
+    float grade=afterlight*smoothstep(.32,1.3,-p.z);
+    rgb*=mix(vec3(1.),vec3(1.09,1.025,1.14),grade);
     rgb*=1.-dot(delta,delta)*.53;
     vec3 printColor=compress(rgb*toneMappingExposure*.82);
     float lum=dot(printColor,vec3(.2126,.7152,.0722));
-    printColor=mix(vec3(lum),printColor,.91);
+    printColor=mix(vec3(lum),printColor,mix(.91,.89,grade));
+    // Roll hot practicals toward a neutral white without clipping the reds.
+    printColor=mix(printColor,vec3(lum),grade*.32*smoothstep(.68,1.,lum));
+    printColor*=mix(vec3(1.),vec3(.85,.981,1.085),grade*(1.-smoothstep(.03,.34,lum)));
     printColor+=vec3(.003,.007,.012)*pow(1.-min(lum,1.),3.)*amount;
     gl_FragColor=vec4(printColor,1.);
     #include <colorspace_fragment>
     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-    gl_FragColor.rgb+=(grain-.5)*.021*smoothstep(.28,1.1,-p.z);
+    gl_FragColor.rgb+=(grain-.5)*.014*smoothstep(.28,1.1,-p.z);
   }
 `
 
@@ -160,6 +176,7 @@ export function cameraPipeline(
   const rays = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false })
   const pixel = new T.Vector2()
   const uniforms = {
+    afterlight,
     image: { value: hdr.texture },
     depths: { value: hdr.depthTexture },
     occlusion: { value: ao.texture },
@@ -236,7 +253,7 @@ export function cameraPipeline(
     renderer.setRenderTarget(hdr)
     renderer.render(scene, camera)
     uniforms.sunDepth.value = key.shadow.map!.depthTexture
-    uniforms.amount.value = goldenHour.value * (1 - T.MathUtils.smoothstep(camera.position.z, 16, 17.7))
+    uniforms.amount.value = windowsOpen.value * (1 - T.MathUtils.smoothstep(camera.position.z, 16, 17.7))
     renderer.setRenderTarget(rays)
     godrays.render(renderer)
     renderer.setRenderTarget(ao)

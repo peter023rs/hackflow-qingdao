@@ -4,6 +4,14 @@
 
 **New laptop?** Follow the [Mac and Windows quick start](README.md) first. The commands below the walkthrough are for starting the components manually.
 
+## Study keyword bias in fictional notes
+
+Open [Cohort study](http://127.0.0.1:8765/cohort.html) from the note workspace. Choose **Classify with Spark**. Each line is a separate fictional note. The local model labels the patient’s cough as current, denied, resolved, family only, uncertain or unmentioned. The keyword check counts literal English cough variants or 咳嗽 once per note.
+
+Review the labels against the text and change any mistakes. The eight examples contain seven keyword hits and three current symptoms. Four keyword hits describe a denial, a resolved symptom, a relative or uncertainty. These are synthetic note counts. They do not establish clinical prevalence or classifier accuracy.
+
+**Save counts** exports only the counts as JSON. No notes enter the PDF index. The optional **Preview for OpenAI** builds a fixed analysis prompt using aggregate counts alone. It asks for a comparison, limitations and a validation step. Check the prompt before approving. Small groups can be identifying, even in aggregate. A one-use ticket expires after three minutes. No cloud request is made on cancel. The local chart and counts work offline.
+
 ## Show a live cloud edit
 
 Open [ResearchVault](http://127.0.0.1:8765/) and refresh if an older tab is open.
@@ -41,11 +49,21 @@ Open [the review workspace](http://127.0.0.1:8765/). Both servers listen on loop
 3. **Test an edit.** Click “Try a local edit” to apply an example wording change, or paste a proposed edit. Click “Restore locally”. Try changing a token, moving it to another line or altering a numeric value. The tool blocks those changes. Review all meaning, units and attribution manually. Saving the reviewed text creates a plaintext local file.
 4. **Restart.** Use “Save encrypted review” with a unique passphrase of at least 12 characters. The .rvault file stores the original and selected replacements, not your pending edit. Store the edited masked paragraph separately. Restart the app, reopen the .rvault file, paste the edit and restore. The file uses scrypt and authenticated Fernet encryption. Do not send the file, password or restored text to an editor. Use a nonsynced download location. A lost passphrase cannot be recovered.
 
+## Edit with AStudio
+
+Use only fictional notes. AStudio may send the masked copy to its cloud model. The AStudio handoff is separate from **Review & send to OpenAI** and from the cohort study.
+
+1. In the note workspace, scan an example and inspect the entire masked text. Resolve missed details and check the fictional-data box.
+2. Expand **AStudio and local MCP** and choose **Approve for AStudio**. This grants one read and one submission for ten minutes. No token is needed in the chat.
+3. In a new AStudio task choose `@researchvault-privacy` and request an edit. Back in the browser choose **Check for reply**, inspect the changes and choose **Restore locally**. Choose **Revoke** to cancel outstanding access. Revocation cannot recall a copy already read.
+
+The bridge reads a temporary bearer key, local port and expiry metadata from `~/.researchvault/astudio-grant.json`. The file contains no note or mapping. The local service removes it on submission, revocation or expiry. An abrupt shutdown can leave an unusable key on disk. Any process with access to the key can use its limited grant, so use a trusted device. Only one AStudio approval can be pending at a time. For setup see the [AStudio instructions](README.md#use-researchvault-in-astudio).
+
 ## Test a restricted MCP exchange
 
 Choose “Approve MCP access” after checking the preview. Configure a trusted local stdio test client with the absolute path to this project's `.venv/bin/python`, arguments `-m researchvault.bridge`, working directory set to the project root and the temporary grant in its `RV_GRANT` environment variable. Never paste the grant into a chat or commit it. One read and one submission are allowed for ten minutes, or until revoked or the local server stops. A grant is a bearer credential, not a client identity check.
 
-Only `get_masked_copy()` and `submit_edit(edit)` are exposed. The submitter receives a receipt. The author uses “Check for reply” in the browser, then checks and restores the text privately. The integration test below runs a real local stdio client with a simulated editor. It does not contact ChatGPT or Claude Code. MCP restrictions cannot constrain other filesystem, shell or network access a client has.
+The [privacy skill](skills/researchvault-privacy/SKILL.md) describes this one-use editing workflow for compatible clients. Only `get_masked_copy()` and `submit_edit(edit)` are exposed. The submitter receives a receipt. The author uses “Check for reply” in the browser, then checks and restores the text privately. The integration test below runs a real local stdio client with a simulated editor. It does not contact ChatGPT or Claude Code. MCP restrictions cannot constrain other filesystem, shell or network access a client has.
 
 ## Repeat the checks
 

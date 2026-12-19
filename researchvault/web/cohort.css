@@ -1,0 +1,144 @@
+.workflow {
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+}
+#notes {
+  height: 330px;
+  font-size: 16px;
+  line-height: 1.85;
+}
+#empty,
+#chart,
+#answer {
+  background: #f3f7f7;
+  border-radius: 9px;
+  padding: 18px;
+}
+#empty {
+  margin-top: 24px;
+}
+#empty p {
+  color: var(--muted);
+  font-size: 14px;
+}
+blockquote {
+  margin: 10px 0 24px;
+  font:
+    22px/1.45 Georgia,
+    serif;
+}
+mark {
+  color: inherit;
+  background: var(--gold);
+  font: inherit;
+}
+.method,
+.record,
+.category {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.category {
+  font-size: 14px;
+  padding: 7px 0;
+}
+.record {
+  font-size: 15px;
+  padding: 13px 0;
+}
+.record label {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.record select {
+  font-size: 13px;
+  width: 142px;
+  flex: none;
+}
+.record small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+#breakdown,
+#answer {
+  margin-top: 16px;
+}
+#chart .method {
+  padding: 0;
+  border: 0;
+  font-weight: 550;
+  font-size: 14px;
+}
+#chart b,
+#breakdown b {
+  font-variant-numeric: tabular-nums;
+}
+progress {
+  appearance: none;
+  display: block;
+  border: 0;
+  background: #d8e3e6;
+  width: 100%;
+  height: 12px;
+  margin: 8px 0 18px;
+  border-radius: 3px;
+  overflow: hidden;
+  accent-color: var(--bar);
+}
+progress::-webkit-progress-bar {
+  background: #d8e3e6;
+}
+progress::-webkit-progress-value {
+  background: var(--bar);
+}
+progress::-moz-progress-bar {
+  background: var(--bar);
+}
+progress:first-of-type {
+  --bar: #42637a;
+}
+progress:last-of-type {
+  --bar: var(--green);
+}
+#chart p {
+  font:
+    20px/1.4 Georgia,
+    serif;
+}
+#message:not(:empty) {
+  margin-top: 14px;
+  color: var(--muted);
+}
+#response {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+@media (max-width: 850px) {
+  .workflow {
+    grid-template-columns: 1fr;
+  }
+  #notes {
+    height: 300px;
+  }
+}
+@media (max-width: 480px) {
+  .record {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+  .record select {
+    width: 100%;
+  }
+  .method {
+    font-size: 14px;
+  }
+  #chart {
+    padding: 14px;
+  }
+}
