@@ -1,0 +1,51 @@
+{
+  "row": 2,
+  "project": "ResearchVault checks a fictional manuscript against the cited paper.",
+  "roles": {
+    "aisle": {
+      "en": "Host",
+      "zh": "主持人",
+      "coat": "#3955d5",
+      "goal": "Welcome newcomers. You saved a seat for the player."
+    },
+    "near": {
+      "en": "Writer",
+      "zh": "作者",
+      "coat": "#188478",
+      "goal": "You wrote the draft. Ask for feedback and revise it."
+    },
+    "window": {
+      "en": "Reviewer",
+      "zh": "审稿人",
+      "coat": "#f1bf45",
+      "goal": "Challenge unsupported claims and cite Lin's results."
+    },
+    "far": {
+      "en": "Researcher",
+      "zh": "研究员",
+      "coat": "#eee3ce",
+      "goal": "Check the evidence and suggest concrete next steps."
+    }
+  },
+  "lines": [
+    ["Welcome to LocalMind! We saved you a seat.", "欢迎来到 LocalMind！给你留了个座儿。"],
+    [
+      "My draft says fatigue scores fell by 30%. Can someone check?",
+      "稿子里写的是疲劳评分下降了 30%。谁能核对一下？"
+    ],
+    [
+      "I remember 13% in Lin’s paper. Where did 30% come from?",
+      "我记得 Lin 的论文里是 13%。30% 是从哪儿来的？"
+    ],
+    [
+      "Let’s compare the draft with page one of Lin in ResearchVault.",
+      "用 ResearchVault 对照一下 Lin 论文的第一页吧。"
+    ],
+    ["I’ll change that to a 13% drop in mean fatigue scores.", "我会改成平均疲劳评分下降了 13%。"],
+    ["There was no untreated group to compare against.", "这项研究没有设置未接受干预的对照组。"],
+    [
+      "Let’s show how ResearchVault connects that sentence to its source.",
+      "我们来演示 ResearchVault 怎么把这句话和原文对应起来吧。"
+    ]
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "player": { "coat": "#9c543b", "hair": "#302725", "skin": "#cc9173", "cut": "crop", "glasses": false },
+  "aisle": { "coat": "#4d6579", "hair": "#292221", "skin": "#d5a187", "cut": "bun", "glasses": true },
+  "window": { "coat": "#92805a", "hair": "#342723", "skin": "#be8d72", "cut": "curl", "glasses": false },
+  "near": { "coat": "#475f59", "hair": "#2e2627", "skin": "#dbab92", "cut": "bob", "glasses": false },
+  "far": { "coat": "#c8bda9", "hair": "#242122", "skin": "#c99173", "cut": "crop", "glasses": true }
+}

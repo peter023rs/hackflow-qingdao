@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ResearchVault · Citation review</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="review.css" />
+    <script defer src="review.js"></script>
+    <script defer src="writing.js"></script>
+    <script defer src="checks.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg
+            aria-hidden="true"
+            width="31"
+            height="31"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M7 3h21v22H7zM3 8v21h20M12 10h11m-11 5h11m-11 5h6" /></svg
+          >ResearchVault
+        </div>
+        <span class="device">Local only <span>· Spark X2.6 4B</span></span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1>Citation review</h1>
+          <p id="intro">
+            Search Chinese and English papers, then check citations in your English draft.
+          </p>
+        </div>
+        <div class="tools">
+          <button id="example">Load example</button><button id="back" hidden>Edit inputs</button
+          ><label
+            >Style
+            <select id="style"></select></label
+          ><button id="report" hidden>Export audit</button
+          ><button class="primary" id="download" hidden>Save copy</button>
+        </div>
+      </div>
+      <div id="error" role="alert"></div>
+      <div id="setup" class="split">
+        <section>
+          <div class="bar">
+            <h2>Manuscript</h2>
+            <div class="tools">
+              <button id="new">New draft</button><button id="import">Open draft</button>
+            </div>
+            <input id="draft" hidden type="file" accept=".md,.txt,.docx,.tex" />
+          </div>
+          <div id="fileInfo" class="fine"></div>
+          <textarea
+            id="text"
+            spellcheck="false"
+            autocomplete="off"
+            aria-label="Manuscript text"
+            placeholder="Paste your English manuscript here…"
+            maxlength="120000"
+          ></textarea>
+          <div class="bar bottom">
+            <small id="words"></small
+            ><label class="toggle"
+              ><input id="live" type="checkbox" checked /> Live citations</label
+            >
+          </div>
+          <div id="assistant">
+            <div class="bar">
+              <strong>Writing assistant</strong><button id="checkNow">Check sentence</button>
+            </div>
+            <div id="liveResult" class="fine" role="status">
+              Finish a sentence or place the cursor in one to find supporting papers.
+            </div>
+          </div>
+          <label id="bibrow" hidden
+            >BibTeX references <input type="file" id="bib" accept=".bib"
+          /></label>
+        </section>
+        <section>
+          <div class="bar">
+            <h2>Reference library</h2>
+            <span id="count" class="fine"></span>
+          </div>
+          <div class="tools saved">
+            <select id="saved" aria-label="Saved libraries">
+              <option value="">Saved libraries</option></select
+            ><button id="openLibrary" disabled>Open</button
+            ><button id="deleteLibrary" disabled>Delete</button>
+          </div>
+          <div class="tools library">
+            <button id="folderBtn">Choose folder</button><button id="filesBtn">Select PDFs</button
+            ><button id="saveLibrary">Save library</button
+            ><input type="file" webkitdirectory multiple hidden id="folder" /><input
+              type="file"
+              multiple
+              hidden
+              accept=".pdf"
+              id="files"
+            />
+          </div>
+          <div id="papers"></div>
+          <div id="libStatus" class="fine" role="status">
+            Choose searchable Chinese or English PDFs. Ask in the language of the paper.
+          </div>
+          <button id="chineseExample" hidden>Try a Chinese question</button>
+          <form id="searchForm" role="search">
+            <input
+              id="query"
+              type="search"
+              maxlength="1000"
+              required
+              placeholder="Search or ask a question"
+              aria-label="Search reference library"
+            />
+            <button id="search">Search</button><button id="ask">Ask Spark</button>
+          </form>
+          <div id="hits" aria-live="polite"></div>
+          <details id="mcpLibrary" hidden>
+            <summary>Use this library with MCP</summary>
+            <p class="fine">
+              For a trusted client, set RV_CITATION_LIBRARY to this ID and restart the citation
+              server. The client can read excerpts from all saved papers in this library.
+            </p>
+            <input id="libraryId" aria-label="Library ID" readonly />
+          </details>
+          <div id="dataPanel">
+            <div class="bar">
+              <h3>Experimental data</h3>
+              <small>Optional</small>
+            </div>
+            <div class="tools">
+              <button id="attach">Add CSV or XLSX</button
+              ><button id="tryData">Try sample data</button
+              ><button id="clearData" hidden>Remove data</button>
+            </div>
+            <input type="file" hidden id="dataset" accept=".csv,.xlsx" />
+            <div class="fine" id="dataNote" role="status"></div>
+          </div>
+          <div class="bar bottom">
+            <small id="sampleInfo"></small
+            ><button class="primary" id="start">
+              Review with Spark <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+      </div>
+      <div id="progress" hidden>
+        <div class="bar">
+          <span role="status" id="status"></span><button id="cancel">Cancel</button>
+        </div>
+        <progress id="meter"></progress>
+      </div>
+      <dialog id="saveDialog">
+        <form id="nameForm">
+          <h2>Save this library</h2>
+          <p>
+            Store the PDFs and their search index on this computer. Drafts and raw datasets are
+            excluded.
+          </p>
+          <label
+            >Library name<input id="libName" maxlength="80" required autocomplete="off"
+          /></label>
+          <div class="tools">
+            <button type="button" id="cancelSave">Cancel</button
+            ><button id="confirmSave" class="primary">Save locally</button>
+          </div>
+          <small role="status" id="saveStatus"></small>
+        </form>
+      </dialog>
+      <div id="warnings"></div>
+      <div id="results" hidden>
+        <div id="auditBar" class="bar">
+          <span id="auditSummary"></span><button id="reviewData">Add CSV or XLSX</button>
+        </div>
+        <div class="split">
+          <section>
+            <div class="bar">
+              <h2>Reviewed claims</h2>
+              <small id="summary"></small>
+            </div>
+            <div id="claims"></div>
+            <div id="references"></div>
+          </section>
+          <section id="evidence" aria-live="polite"></section>
+        </div>
+        <p class="fine" id="exportNote"></p>
+      </div>
+      <footer>
+        ResearchVault &nbsp; / &nbsp; Citation review
+        <span>Verify quotations and publication details before submission.</span>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg"><title>ResearchVault · Medical note review</title>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="bar"><b class="brand"><i></i>ResearchVault</b><span class="connection">Local workspace</span></div></header>
+<main>
+<div class="eyebrow">MEDICAL RESEARCH &nbsp; / &nbsp; MASKING PROTOTYPE</div>
+<h1>Review a clinical note</h1>
+<p class="intro">Use fictional data only. Check every detail before sharing. Nothing is uploaded automatically.</p>
+<div class="toolbar">
+<label for="sample">Example</label><select id="sample"><option>Follow-up visit</option><option>Family history</option><option>Address review</option><option>中文复诊记录</option><option>Blank note</option></select>
+<button id="open">Open encrypted review</button><input type="file" hidden id="file" accept=".rvault">
+</div>
+<div class="workflow">
+<section>
+<div class="title"><h2>Private note</h2><span class="label">This Mac only</span></div>
+<textarea id="source" maxlength="4000" aria-label="Private note" spellcheck="false" autocomplete="off"></textarea>
+<div class="between"><span id="status" role="status"></span><button class="primary" id="scan">Scan with Spark</button></div>
+<div id="findings" hidden>
+<hr><div class="title"><h3>Details to mask</h3><span class="subtle" id="count"></span></div>
+<p class="hint">Checked text is replaced everywhere it appears. Uncheck only if it can be shared.</p>
+<div id="list"></div>
+<div class="add"><input id="manual" placeholder="Missed text" aria-label="Text to mask" maxlength="150" autocomplete="off" spellcheck="false"><button id="add">Mask text</button></div>
+<div id="issue" role="alert"></div>
+</div>
+</section>
+<section class="right">
+<div class="title"><h2>Masked copy</h2><span class="label" id="state">Preview</span></div>
+<div class="paper" id="masked" aria-live="polite">Scan a note to see the proposed text here.</div>
+<div id="controls" hidden>
+<p class="hint">Look for names, rare conditions, locations and clues that still identify a person. A missed detail can survive masking.</p>
+<label class="check"><input type="checkbox" id="confirm">I checked this exact copy. It contains only fictional information suitable for this demo.</label>
+<div class="actions"><button id="cloud" class="primary">Review &amp; send to OpenAI</button><button id="copy">Copy masked text</button><button id="save">Save encrypted review</button></div>
+<div id="cloudStatus" role="status" hidden></div>
+<details id="mcp"><summary>Local MCP handoff</summary>
+<p class="hint">Grant one read and one submitted edit for this preview. Expires after 10 minutes. Only use a trusted, isolated test client.</p>
+<button id="share">Approve MCP access</button>
+<div id="grant" hidden><label for="key">Temporary RV_GRANT</label><input id="key" readonly><div class="actions"><button id="collect">Check for reply</button><button id="revoke">Revoke</button></div></div></details>
+<div id="notice" role="status"></div>
+</div>
+</section>
+</div>
+<section id="returnPane" hidden>
+<div class="title"><h2>Check the returned edit</h2><span id="editOrigin" class="label"></span></div>
+<p class="hint">Keep every placeholder in its original order and paragraph. Try changing a token to see the check fail.</p>
+<div id="comparison">
+<div id="diff" hidden><h3>Cloud changes</h3><div id="spans"></div></div>
+<div>
+<textarea id="edit" aria-label="Returned masked edit" maxlength="8000" placeholder="Paste edited, masked text here" autocomplete="off" spellcheck="false"></textarea>
+<div class="actions"><button id="restore" class="primary">Restore locally</button><button id="simulate">Try a local edit</button></div>
+<div id="error" role="alert"></div></div></div>
+<div id="result" hidden><h3>Private preview</h3><div class="paper" id="restored"></div>
+<p class="hint">Check meaning, patient attribution and units against the source before keeping this version. This preview can contain original identifiers.</p><button id="download">Save reviewed text locally</button></div>
+</section>
+<footer>ResearchVault &nbsp; / &nbsp; Spark X2.6-4B · Local rules &nbsp; / &nbsp; Fictional notes only</footer>
+</main>
+<dialog id="preview" aria-labelledby="previewHeading">
+<div class="eyebrow">LIVE CLOUD EDIT · FICTIONAL DATA ONLY</div>
+<h2 id="previewHeading" tabindex="-1" autofocus>Approve one edit</h2>
+<p id="destination"></p>
+<p class="hint">This uses your signed-in Codex account. Review the full ResearchVault prompt below. Codex also supplies its own system context and service metadata.</p>
+<pre id="outgoing"></pre>
+<p class="hint">Your private mapping stays local. Masked text may still reveal sensitive details. Cancel if anything here should stay private.</p>
+<div class="actions"><button id="cancelCloud">Cancel</button><button id="sendCloud" class="primary">Send once to OpenAI</button></div>
+</dialog>
+<dialog id="password">
+<form id="passform"><h2 id="passlabel">Save encrypted review</h2>
+<p class="hint">This private file contains the original note and its mapping. Keep it out of synced folders. Use a unique passphrase of at least 12 characters. There is no password recovery.</p>
+<input type="password" aria-label="Review passphrase" id="pass" placeholder="Passphrase" minlength="12" maxlength="256" required autocomplete="off">
+<div id="passerr" role="alert"></div>
+<div class="actions"><button class="primary" id="proceed">Save</button><button type="button" id="cancel">Cancel</button></div></form>
+</dialog>
+</body></html>

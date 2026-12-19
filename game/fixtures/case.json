@@ -1,0 +1,13 @@
+{
+  "note": "Maya Chen (record RV-481) visited Cedar Clinic on 8 March 2026. She reported that there was less fatigue after the follow-up program.",
+  "claims": [
+    "The attendance study enrolled 80 outpatients (Reed, 2024).",
+    "The guided follow-up program reduced mean fatigue scores by 30% (Lin, 2025)."
+  ],
+  "identifiers": [
+    {"kind": "PERSON", "text": "Maya Chen"},
+    {"kind": "ID", "text": "RV-481"},
+    {"kind": "SITE", "text": "Cedar Clinic"},
+    {"kind": "DATE", "text": "8 March 2026"}
+  ]
+}

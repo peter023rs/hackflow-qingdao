@@ -1,0 +1,34 @@
+{
+  "scan": {
+    "en": "Scan complete. Select the four identifiers.",
+    "zh": "扫描完成，请选出四项身份信息。"
+  },
+  "extra": {
+    "en": "Leave the finding and the program name visible.",
+    "zh": "请保留临床观察结果和项目名称。"
+  },
+  "simulation": {
+    "en": "Local simulation. No data transmitted.",
+    "zh": "本地模拟，数据未外传。"
+  },
+  "consent": {
+    "en": "Check the outgoing message before you approve it.",
+    "zh": "授权前，请检查将要发送的内容。"
+  },
+  "received": {
+    "en": "Edited copy received. Check the placeholders.",
+    "zh": "已收到修改稿，请核对占位符。"
+  },
+  "audit": {
+    "en": "Source passages located. Compare the numbers.",
+    "zh": "已定位原文，请比对数据。"
+  },
+  "retry": {
+    "en": "Check the numbers in the highlighted sentence.",
+    "zh": "请再核对高亮句子中的数字。"
+  },
+  "ready": {
+    "en": "Both stations cleared. The vault is ready.",
+    "zh": "两站核验通过，金库已就绪。"
+  }
+}

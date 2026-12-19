@@ -3,9 +3,14 @@
 # 检索函数负责根据问题找出最相关的段落
 
 import hashlib
+import itertools
+import math
 import os
 import re
+import weakref
+from collections import Counter
 from pathlib import Path
+from uuid import uuid4
 
 # 关闭统计上报。论文正文只在本机计算，不发给这些服务
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
@@ -17,6 +22,10 @@ CHROMA_DIR = STORE_DIR / "chroma"
 
 # 中文嵌入模型。建索引和检索必须始终使用同一个模型
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
+MODEL_DIR = (
+    Path(os.environ.get("RV_MODEL_DIR", Path.home() / "Models" / "Spark-X2.6-4B")).expanduser()
+    / "bge-small-zh-v1.5"
+)
 
 # 每段大约 300 到 500 个字，相邻两段重叠 50 个字
 MIN_CHARS = 300
@@ -50,9 +59,7 @@ def index_pdf(pdf_path: str) -> int:
     paragraphs = _extract_paragraphs(path)
     chunks = _make_chunks(paragraphs)
     if not chunks:
-        raise ValueError(
-            "PDF 里没有读出文字。扫描版图片暂时不能处理，请换一份可以复制文字的 PDF。"
-        )
+        raise ValueError("PDF 里没有读出文字。扫描版图片暂时不能处理，请换一份可以复制文字的 PDF。")
     print(f"    共切出 {len(chunks)} 段")
 
     # 第 2 步：优先把段落变成向量，存进 Chroma
@@ -76,44 +83,31 @@ def index_pdf(pdf_path: str) -> int:
 
 def _extract_paragraphs(path: Path) -> list[dict]:
     """用 PyMuPDF 按版面块读取文字。返回列表，每项含 text / page / section。"""
-    import fitz  # PyMuPDF
+    import pymupdf
 
-    doc = fitz.open(path)
+    with pymupdf.open(path) as doc:
+        return _paragraphs(
+            (number, " ".join(block[4].splitlines()))
+            for number, page in enumerate(doc, 1)
+            for block in page.get_text("blocks")
+            if block[6] == 0
+        )
+
+
+def index_pages(pages: list[str], paper: int) -> list[dict]:
+    """为已在内存中读取的 PDF 切段。paper 是本次文献库内的编号，不是磁盘路径。"""
+    blocks = ((number, line) for number, page in enumerate(pages, 1) for line in page.splitlines())
+    return [dict(chunk, paper=paper) for chunk in _make_chunks(_paragraphs(blocks))]
+
+
+def _paragraphs(blocks):
     paragraphs = []
-    # 还没遇到标题之前，章节先记成“正文”
     current_section = "正文"
-
-    for page_index, page in enumerate(doc):
-        page_number = page_index + 1
-        raw = page.get_text("dict")
-
-        for block in raw["blocks"]:
-            # type 0 才是文字；图片块跳过
-            if block.get("type") != 0:
-                continue
-            lines = []
-            for line in block["lines"]:
-                pieces = []
-                for span in line["spans"]:
-                    pieces.append(span["text"])
-                line_text = "".join(pieces).strip()
-                if line_text:
-                    lines.append(line_text)
-            text = _clean_text(" ".join(lines))
-            if not text:
-                continue
-            heading = _heading_title(text)
-            if heading:
-                current_section = heading
-            paragraphs.append(
-                {
-                    "text": text,
-                    "page": page_number,
-                    "section": current_section,
-                }
-            )
-
-    doc.close()
+    for page_number, block in blocks:
+        text = _clean_text(block)
+        if text:
+            current_section = _heading_title(text) or current_section
+            paragraphs.append({"text": text, "page": page_number, "section": current_section})
     return paragraphs
 
 
@@ -136,7 +130,7 @@ def _heading_title(text: str) -> str | None:
         return "关键词"
 
     # 短标题按常见中文、英文或数字章节编号识别
-    if len(text) <= 40 and HEADING_RE.match(text):
+    if len(text) <= 40 and not text.endswith(("。", "！", "？")) and HEADING_RE.match(text):
         return text
     return None
 
@@ -165,7 +159,15 @@ def _make_chunks(paragraphs: list[dict]) -> list[dict]:
         groups[-1]["paragraphs"].append(item["text"])
 
     chunks = []
-    for group in groups:
+    for i, group in enumerate(groups):
+        # 章节标题之前完整重复的首页题头，不应归到上一页的最后一节。
+        if (
+            0 < i < len(groups) - 1
+            and groups[0]["section"] == "正文"
+            and groups[i - 1]["page"] != group["page"] == groups[i + 1]["page"]
+            and group["paragraphs"] == groups[0]["paragraphs"]
+        ):
+            continue
         full_text = "\n".join(group["paragraphs"])
         start = 0
         while start < len(full_text):
@@ -209,10 +211,12 @@ def _find_cut(full_text: str, start: int) -> int:
     return window_end
 
 
-def _load_embedding_function(embedding_cls):
+def load_embedding_function():
     """只从本地缓存加载 BGE 中文模型，不让论文或问题发往网络。"""
-    embedding_fn = embedding_cls(
-        model_name=MODEL_NAME,
+    from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
+
+    embedding_fn = SentenceTransformerEmbeddingFunction(
+        model_name=str(MODEL_DIR.resolve()) if MODEL_DIR.is_dir() else MODEL_NAME,
         device="cpu",
         normalize_embeddings=True,
         local_files_only=True,
@@ -225,9 +229,8 @@ def _load_embedding_function(embedding_cls):
 def _save_to_chroma(path: Path, chunks: list[dict]) -> int:
     """把段落交给本地嵌入模型，再持久化到 Chroma。同一篇 PDF 重复索引会先删旧数据。"""
     import chromadb
-    from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 
-    embedding_fn = _load_embedding_function(SentenceTransformerEmbeddingFunction)
+    embedding_fn = load_embedding_function()
 
     STORE_DIR.mkdir(parents=True, exist_ok=True)
     client = chromadb.PersistentClient(path=str(CHROMA_DIR))
@@ -244,28 +247,21 @@ def _save_to_chroma(path: Path, chunks: list[dict]) -> int:
 
     # 用文件路径的短哈希当编号，避免两篇同名 PDF 互相覆盖
     file_key = hashlib.sha1(source.encode("utf-8")).hexdigest()[:8]
-    ids = [f"{file_key}-{index}" for index in range(len(chunks))]
-    documents = [chunk["text"] for chunk in chunks]
-    metadatas = [
-        {
-            "source": source,
-            "page_number": chunk["page_number"],
-            "section_title": chunk["section_title"],
-        }
-        for chunk in chunks
-    ]
-
-    # 分批写入，避免一次塞太多
-    batch_size = 32
-    for offset in range(0, len(ids), batch_size):
-        collection.add(
-            ids=ids[offset : offset + batch_size],
-            documents=documents[offset : offset + batch_size],
-            metadatas=metadatas[offset : offset + batch_size],
-        )
-
+    _add_chunks(collection, chunks, prefix=file_key + "-", source=source)
     _write_mode("embedding")
     return len(chunks)
+
+
+def _add_chunks(collection, chunks, prefix="", **metadata):
+    # 分批写入，避免一次塞太多
+    batch_size = 32
+    for offset in range(0, len(chunks), batch_size):
+        batch = chunks[offset : offset + batch_size]
+        collection.add(
+            ids=[f"{prefix}{i}" for i in range(offset, offset + len(batch))],
+            documents=[item["text"] for item in batch],
+            metadatas=[{k: v for k, v in item.items() if k != "text"} | metadata for item in batch],
+        )
 
 
 def _save_tfidf_backup(path: Path, chunks: list[dict]) -> int:
@@ -342,9 +338,41 @@ def _is_model_download_error(exc: Exception) -> bool:
     return any(word in text for word in keywords)
 
 
-def retrieve(query: str, top_k: int = 5, threshold: float = 0.60) -> list[dict]:
-    """返回相关段落列表，最高相似度低于 threshold 时返回空列表。"""
-    # 检查问题、数量和余弦相似度阈值
+class LibraryIndex:
+    """一个文献库独占的内存索引。浏览器和 MCP 不访问命令行的 rag_store。"""
+
+    def __init__(self, chunks: list[dict], embedding_fn=None):
+        self.embedding_fn = embedding_fn
+        if embedding_fn is None:
+            self.tfidf = _Tfidf(chunks)
+            return
+
+        import chromadb
+
+        # Chroma 的内存客户端共享同一进程，不能复用集合名。
+        client = chromadb.EphemeralClient()
+        name = f"papers-{uuid4().hex}"
+        self.collection = client.create_collection(
+            name=name,
+            embedding_function=embedding_fn,
+            metadata={"hnsw:space": "cosine"},
+        )
+        release = weakref.finalize(self, client.delete_collection, name)
+        try:
+            _add_chunks(self.collection, chunks)
+        except Exception:
+            release()
+            raise
+
+
+def retrieve(
+    query: str,
+    top_k: int = 5,
+    threshold: float = 0.60,
+    *,
+    index: LibraryIndex | None = None,
+) -> list[dict]:
+    """检索相关段落并保留相似度阈值。低于阈值时返回空列表。"""
     if not isinstance(query, str) or not query.strip():
         raise ValueError("query 不能为空，请输入一个问题")
     if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
@@ -356,13 +384,19 @@ def retrieve(query: str, top_k: int = 5, threshold: float = 0.60) -> list[dict]:
     ):
         raise ValueError("threshold 必须是 -1 到 1 之间的数字")
 
-    # 索引阶段会记录使用的方式。没有记录时，按现有 Chroma 索引处理
-    mode_file = STORE_DIR / "mode.txt"
-    mode = mode_file.read_text(encoding="utf-8").strip() if mode_file.exists() else "embedding"
-    if mode == "tfidf":
-        results = _retrieve_tfidf(query, top_k)
+    if index is not None:
+        if index.embedding_fn is None:
+            results = index.tfidf.search(query, top_k)
+        else:
+            results = _query_chroma(index.collection, index.embedding_fn, query, top_k)
     else:
-        results = _retrieve_chroma(query, top_k)
+        # 索引阶段会记录使用的方式。没有记录时，按现有 Chroma 索引处理
+        mode_file = STORE_DIR / "mode.txt"
+        mode = mode_file.read_text(encoding="utf-8").strip() if mode_file.exists() else "embedding"
+        if mode == "tfidf":
+            results = _retrieve_tfidf(query, top_k)
+        else:
+            results = _retrieve_chroma(query, top_k)
 
     # 结果已按相似度降序排列，用第一条的原始分数决定是否返回结果
     if not results or results[0]["similarity"] < threshold:
@@ -375,21 +409,18 @@ def _retrieve_chroma(query: str, top_k: int) -> list[dict]:
 
     # 查询必须使用和建索引完全相同的模型，这里只从本地缓存加载
     import chromadb
-    from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 
-    embedding_fn = SentenceTransformerEmbeddingFunction(
-        model_name=MODEL_NAME,
-        device="cpu",
-        normalize_embeddings=True,
-        local_files_only=True,
-    )
-
+    embedding_fn = load_embedding_function()
     # 打开已有的本地集合，不创建新集合，也不重新索引论文
     client = chromadb.PersistentClient(path=str(CHROMA_DIR))
     collection = client.get_collection(
         name="papers",
         embedding_function=embedding_fn,
     )
+    return _query_chroma(collection, embedding_fn, query, top_k)
+
+
+def _query_chroma(collection, embedding_fn, query, top_k):
     total_chunks = collection.count()
     if total_chunks == 0:
         return []
@@ -418,6 +449,8 @@ def _retrieve_chroma(query: str, top_k: int) -> list[dict]:
                 "section_title": metadata.get("section_title", "正文"),
                 "score": round(similarity, 4),
                 "similarity": similarity,
+                **({"paper": metadata["paper"]} if "paper" in metadata else {}),
+                **({"source": metadata["source"]} if "source" in metadata else {}),
             }
         )
     return results
@@ -426,79 +459,67 @@ def _retrieve_chroma(query: str, top_k: int) -> list[dict]:
 def _retrieve_tfidf(query: str, top_k: int) -> list[dict]:
     """网络或模型不可用时，从本地 JSON 备用索引计算 TF-IDF 相似度。"""
     import json
-    import math
-    from collections import Counter
 
     # 备用文件由 _save_tfidf_backup 写入，不需要访问网络或下载模型
     backup_path = STORE_DIR / "chunks.json"
     if not backup_path.is_file():
         return []
     chunks = json.loads(backup_path.read_text(encoding="utf-8"))
-    if not chunks:
-        return []
+    return _Tfidf(chunks).search(query, top_k)
 
+
+def _tokens(text):
     # 中文按单字和相邻双字切词，英文和数字按连续词语切词
-    def split_tokens(text: str) -> list[str]:
-        words = re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]", text.lower())
-        tokens = list(words)
-        for left, right in zip(words, words[1:]):
-            if re.fullmatch(r"[\u4e00-\u9fff]", left) and re.fullmatch(
-                r"[\u4e00-\u9fff]", right
-            ):
-                tokens.append(left + right)
-        return tokens
+    words = re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]", text.lower())
+    tokens = list(words)
+    for left, right in itertools.pairwise(words):
+        if re.fullmatch(r"[\u4e00-\u9fff]", left) and re.fullmatch(r"[\u4e00-\u9fff]", right):
+            tokens.append(left + right)
+    return tokens
 
-    # 分别统计每一段和问题里的词频
-    document_tokens = [split_tokens(item.get("text", "")) for item in chunks]
-    query_tokens = split_tokens(query)
-    if not query_tokens:
-        return []
 
-    # 统计每个词出现在多少段中，用来计算 TF-IDF 的 IDF 部分
-    document_frequency = Counter()
-    for tokens in document_tokens:
-        document_frequency.update(set(tokens))
-    document_count = len(document_tokens)
+class _Tfidf:
+    """只在建库时计算一次文档词频和归一化权重。"""
 
-    def make_weights(tokens: list[str]) -> dict[str, float]:
-        term_frequency = Counter(tokens)
-        return {
-            token: frequency
-            * (math.log((document_count + 1) / (document_frequency[token] + 1)) + 1)
-            for token, frequency in term_frequency.items()
+    def __init__(self, chunks):
+        self.chunks = chunks
+        counts = [Counter(_tokens(item["text"])) for item in chunks]
+        self.frequency = Counter()
+        for count in counts:
+            self.frequency.update(count.keys())
+        self.weights = [self._normalize(count) for count in counts]
+
+    def _normalize(self, counts):
+        weights = {
+            token: count * (math.log((len(self.chunks) + 1) / (self.frequency[token] + 1)) + 1)
+            for token, count in counts.items()
         }
+        length = math.sqrt(sum(weight * weight for weight in weights.values()))
+        return {token: weight / length for token, weight in weights.items()}
 
-    # 计算问题与每段文字的余弦相似度
-    query_weights = make_weights(query_tokens)
-    query_length = math.sqrt(sum(weight * weight for weight in query_weights.values()))
-    ranked = []
-    for index, (item, tokens) in enumerate(zip(chunks, document_tokens)):
-        document_weights = make_weights(tokens)
-        document_length = math.sqrt(
-            sum(weight * weight for weight in document_weights.values())
-        )
-        if not document_length:
-            continue
-        dot_product = sum(
-            weight * document_weights.get(token, 0.0)
-            for token, weight in query_weights.items()
-        )
-        score = dot_product / (query_length * document_length) if query_length else 0.0
-        if score > 0:
-            ranked.append((score, index, item))
+    def search(self, query, top_k):
+        query_weights = self._normalize(Counter(_tokens(query)))
+        if not query_weights:
+            return []
+        ranked = []
+        for item, weights in zip(self.chunks, self.weights):
+            score = sum(w * weights.get(token, 0.0) for token, w in query_weights.items())
+            if score > 0:
+                ranked.append((score, item))
 
-    # 按相似度由高到低排列，并保持和 Chroma 检索相同的输出字段
-    ranked.sort(key=lambda result: result[0], reverse=True)
-    return [
-        {
-            "text": item.get("text", ""),
-            "page_number": item.get("page_number"),
-            "section_title": item.get("section_title", "正文"),
-            "score": round(score, 4),
-            "similarity": score,
-        }
-        for score, _index, item in ranked[:top_k]
-    ]
+        ranked.sort(key=lambda result: result[0], reverse=True)
+        return [
+            {
+                "text": item["text"],
+                "page_number": item.get("page_number"),
+                "section_title": item.get("section_title", "正文"),
+                "score": round(score, 4),
+                "similarity": score,
+                **({"paper": item["paper"]} if "paper" in item else {}),
+                **({"source": item["source"]} if "source" in item else {}),
+            }
+            for score, item in ranked[:top_k]
+        ]
 
 
 if __name__ == "__main__":

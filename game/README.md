@@ -1,0 +1,133 @@
+# ResearchVault | Protocol Zero
+
+A first-person presentation of a single fictional manuscript. The game runs in a local browser and uses the same privacy and citation workspaces as the professional interfaces. The game has no file uploads, publication endpoint or persistent mission history.
+
+## Run the game
+
+Use the [project setup](../README.md) and install Node.js with npm (22.12+ or a current LTS). Use a desktop browser with WebGL 2 and hardware acceleration. From the repository root run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. Keep the terminal open. The first run downloads the locked npm packages. Later builds can run offline.
+
+The launcher builds the TypeScript app, reuses compatible running services and starts any missing ones. The launcher opens [the venue](http://127.0.0.1:8767/venue.html). The [Protocol Zero title screen](http://127.0.0.1:8767/) remains available directly. The [privacy workspace](http://127.0.0.1:8765/) and [citation workspace](http://127.0.0.1:8766/) remain available. Spark runs on loopback port 18088. Use `--game --check` to build and exercise the two local model operations without calling a cloud editor.
+
+## Meet LocalMind
+
+Open [the HackFlows entrance](http://127.0.0.1:8767/venue.html) or select **Meet LocalMind** on the Protocol Zero title screen. Explore the Qingdao Industrial Internet Convention and Exhibition Center. The opening follows the filmed route from the street, through registration and into the auditorium. The people are anonymous 3D stand-ins. The camera moves into the laptop and opens the live privacy station in the same tab. **Skip to demo** takes the shorter laptop transition. The opening works without Spark or a network connection once built.
+
+- **On stage** choose the language, press **F** for full screen, choose **Play intro** and press **H** to hide the controls. Captions remain visible. The 20.5-second sequence goes straight into Protocol Zero. Pause and scrub to the final frame to hold it during rehearsal.
+- **For a live walk** choose **Walk in**. You start at the hall entrance. Walk with WASD or the arrow keys, drag to look, or double-click for mouse look. Touchscreens have a thumbstick. Find the navy LocalMind sign on the right side of the center aisle. Press **E** or tap **Sit down**. **Play route** restarts the guided sequence.
+- **For the full approach** choose **Walk in** and then **Start outside**. Enter through the right doors, follow the white light strips and turn right at the sunset banner. Turn left at the end of the signature wall. **Hall entrance** takes you back to the auditorium doorway.
+- **For lighting** press **L** or choose the sunset icon. Golden hour adds high west windows and low-angle sunlight for the cinematic. Conference lighting restores the enclosed, LED-lit hall from the footage. The choice persists on this device.
+- **For graphics** press **Q** or select the sliders icon to cycle between High, Native and Low. The message shows the render dimensions. High caps the render at 2.55 million pixels. Native uses the device resolution. Low caps the render at one million pixels and skips the mirror and post-processing passes.
+- **To rehearse** press **Space** to pause and drag the timeline to a shot. Press **G** to compare bounced light at the same camera angle. **M** mutes audio, **R** plays from the beginning and **Esc** returns to the entrance.
+
+For a lightweight local preview, run `npm ci` once in `game/`, then `npm run build`. From the project root run `.venv/bin/python -m researchvault.game` and use the entrance link above. On Windows use `.venv\Scripts\python.exe`. Rebuild and reload after changing art, voices or scene files.
+
+### Living venue
+
+Choose **Living venue** to start in the aisle beside LocalMind. Twelve individual visitors walk through the hall, with starting positions and walking speeds randomized for each visit. Approach a passerby and click their name, tap them or press **T**. They stop and turn toward you. Type a message in English or Chinese and press Enter. Choose **End chat & start demo** to enter the laptop, or **Keep walking** or **Esc** to continue exploring. You can also meet visitors in **Walk in**.
+
+**LocalMind is the only interactive team.** In Living venue, press **E** or choose **Join LocalMind** to sit down. Click one of the four teammates or select a role to ask a question. When the seven-turn discussion ends, the laptop opens the live privacy station. A pending reply or unsent question keeps the conversation open. Use the source link to check the fictional Lin paper. Choose **Walk around** to get back up.
+
+Start with `./start.sh --game` to run one shared Spark X2.6-4B model. Walking uses the venue simulation. Spark generates captioned replies and gestures for the current conversation only. Each visitor and the LocalMind table have separate eight-message histories that clear on exit. Only LocalMind gets the fictional paper excerpt. **Scripted fallback** means Spark was slow or unavailable for that turn. Edit [visitors.json](src/venue/visitors.json) for individual interests, names, colors and offline greetings.
+
+In Protocol Zero, choose **Quit** in the toolbar or **Quit game** in Settings or Presenter controls. **Return to venue** clears this mission and puts you back in the aisle beside LocalMind. **Keep playing** or **Esc** cancels the exit.
+
+### Visitor movement
+
+[Navcat](https://github.com/isaac-mason/navcat) builds the hall's navigation mesh from the floor and obstacle rectangles in [layout.ts](src/venue/layout.ts). It handles route planning and local avoidance. [visitors.ts](src/venue/visitors.ts) chooses destinations and manages stops for conversations. The player participates in avoidance while walking through the hall.
+
+[stride.ts](src/venue/stride.ts) uses the [vendored Three Procedural Locomotion modules](src/vendor/three-procedural-locomotion/README.md) to time steps and swing the feet. The actor converts world-space ankle targets to local joint positions. Keep the guided intro independent so scrubbing the timeline stays deterministic. Run `npm test -- movement.spec.ts living.spec.ts` from `game/` after changing the layout, rig or movement.
+
+### Reference material and rendering
+
+The three walkthroughs and seven reference thumbnails show an enclosed auditorium lit by continuous LED strips. The shell, sloping wall lights, columns, folding desks, front armchairs and stage were modeled from those views. The default golden-hour treatment adds fictional glazing and a skyline for directional light. The team confirmed the side of the aisle. Room dimensions, row spacing, the exact seat and the street beyond the entrance are estimates. The stage reproduces the opening slide seen in the thumbnails. Desk screens, signatures and noticeboard contents are illustrative.
+
+[layout.ts](src/venue/layout.ts) contains the floor plan and collision boundaries. [entrance.ts](src/venue/entrance.ts) and [architecture.ts](src/venue/architecture.ts) build the two ends of the route. After a layout change, check the shots in [scene.ts](src/venue/scene.ts) and run `npm test -- route.spec.ts venue.spec.ts` in `game/`.
+
+[irradiance.ts](src/venue/irradiance.ts) estimates two diffuse bounces between simplified surface patches at startup. For golden hour, [sunlight.ts](src/venue/sunlight.ts) also renders the geometry from the sun, then gathers the light reflected by those surfaces into a grid of probes. [light.ts](src/venue/light.ts) combines those estimates with live shadows and a mirrored camera for the polished floor. [contact.ts](src/venue/contact.ts) captures the height of the laptop, moving hands and nearby objects to shade small gaps. [camera.ts](src/venue/camera.ts) samples the sun shadow map along each sightline for light shafts, then applies depth-based occlusion, selective focus and highlight diffusion. High and Native render in linear HDR before mapping to the display. **G** toggles bounced light at fixed exposure.
+
+The people use six fictional portraits fitted to animated 3D faces. [Asset notes](src/venue/people/README.md) describe their creation and the Apache-licensed MediaPipe geometry. The crowd reuses these faces. Lip movements approximate speaking.
+
+The raw videos stay outside the web build. Only two small façade plaque crops and a background sound resynthesized from randomized frequency samples were derived from the footage. [soundscape.ts](src/venue/soundscape.ts) adds spatial keyboard sounds, footfalls, chair and lid cues. Keep raw references in the ignored `game/recordings/` folder if working from a local copy. To replace the drawn artwork, put approved JPGs in `game/src/venue/art/`. Match names and proportions in [graphics.ts](src/venue/graphics.ts).
+
+The bundled [Poly Haven assets](https://polyhaven.com/license) are CC0. The paving is [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) by Charlotte Baglioni. The floors use [Granite Tile 04](https://polyhaven.com/a/granite_tile_04) and [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) by Amal Kumar. [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [White Plaster 02](https://polyhaven.com/a/white_plaster_02) are by Rob Tuytel. [Canary Wharf](https://polyhaven.com/a/canary_wharf) by Andreas Mischok supplies an urban reflection environment for exterior glass and metal.
+
+Additional [Poly Haven](https://polyhaven.com/license) maps include [Plywood](https://polyhaven.com/a/plywood) and [Leather White](https://polyhaven.com/a/leather_white) by Rob Tuytel, [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) by Greg Zaal and Rico Cilliers, and [Wood Floor](https://polyhaven.com/a/wood_floor) and [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) by Dimitrios Savva. Dimitrios Savva and Rico Cilliers created [Wood Table 001](https://polyhaven.com/a/wood_table_001) and [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001). The sunset panorama is [Sunset JHB Central](https://polyhaven.com/a/sunset_jhbcentral) by Dimitrios Savva and Greg Zaal.
+
+### Team dialogue
+
+Use [team.json](src/venue/team.json) for coat, hair, skin, haircut and glasses. The four hair options are `crop`, `bun`, `bob` and `curl`. Each speaker has a 2.8-second slot in [lines.json](src/venue/lines.json). Aim for a clean two-second take without a long lead-in. Match the caption to the actual recording.
+
+- **player**, rust jacket, asks “Where’s the LocalMind table?”
+- **aisle**, blue jacket, waves and says “Over here! We saved you a seat.”
+- **near**, green jacket, says “The draft says thirty percent.”
+- **window**, ochre hoodie, replies “I thought the paper said thirteen.”
+- **far**, cream hoodie, says “Let’s check it in ResearchVault.”
+
+One direct phone recording per speaker is enough. Save only approved final takes in `game/src/venue/voices/`, for example `zh-player.m4a` or `en-aisle.mp3`. Use lowercase `en` or `zh`, the role above and one of `.mp3`, `.m4a` or `.wav`. Missing files fall back to captions. Git ignores this folder. Rebuild on the presentation computer with the final clips in place. The build includes them, so check permission before sharing it.
+
+For optional [ElevenLabs Instant Voice Cloning](https://elevenlabs.io/docs/eleven-creative/voices/voice-cloning/instant-voice-cloning), use 1-2 minutes of quiet, single-speaker audio per person. Get explicit permission for cloning, uploading and demo playback. Each teammate can create their own voice and export just their line. If an approved voice is available in the account used for generation, set `ELEVENLABS_API_KEY` in the environment and run the following from the repository root, substituting that person's voice ID.
+
+```sh
+.venv/bin/python game/voices.py zh VOICE_ID --member aisle
+```
+
+The command sends only the selected script line to [ElevenLabs speech generation](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) using that voice ID. It consumes credits, never uploads raw recordings, and skips an existing MP3 unless `--replace` is passed. Listen to each export before rehearsal. Keep the already tested caption-only version available.
+
+### Submission rehearsal
+
+For an 18:30 cutoff, prioritize the entrance, route and team table before individual likenesses. By 15:00 aim to have a complete run on the demo computer. Freeze visual changes by 16:30, record a backup and use the remaining two hours for the product and submission. Rehearse the laptop transition and verify the live scan and citation check with `./start.sh --game --check`.
+
+## Rehearse the three-minute pitch
+
+- **0:00 to 0:20**. Play the venue intro or choose **Skip to demo**. The laptop takes you directly to the privacy station. From the standalone game title, start the mission and move with WASD or the arrow keys. Move the mouse over the scene to look around, or swipe on a touchscreen. Double-click for unlimited turning and press Escape to release the cursor. Press **E** to travel to the current objective, then **E** again to interact. The button at the bottom works by touch too.
+- **0:20 to 1:20**. Run the privacy scan. Mark Maya Chen, RV-481, Cedar Clinic and 8 March 2026. Leave the finding and program visible. Review the masked paragraph. Choose **Simulate edit locally** to rehearse. Restore the private values on this device and return to the facility.
+- **1:20 to 2:35**. Check both claims in the archive. Keep Reed's enrollment of 80 outpatients. Open Lin's PDF to show the original result on page 1. Correct the 30% figure to 13%. A wrong choice gives a hint and allows another attempt.
+- **2:35 to 3:00**. Return to the vault, unlock it and inspect the revised local copy. Clearance is fictional. No document is published.
+
+**Live editing is optional.** Follow [the cloud setup instructions](../MEDICAL_DEMO.md) before presenting. Only **Send once to OpenAI** sends the previewed prompt using the signed-in account and consumes quota. Review the entire prompt and confirm it contains fictional data. Closing or resetting after a send cannot retract it. A failed edit never retries automatically. Local masking can miss sensitive details. The fixed answer key and manual review are specific to this fictional exercise.
+
+## Show how the services work
+
+Click **Systems** or press **G** from the title screen, either station or the facility. **B** opens the database directly. The panel pauses movement and cinematics. A request already in flight can still finish. **Esc** returns you to the same point in the mission.
+
+Inside Systems, press **1** for Privacy, **2** for Citations, **3** for Database or **4** for Run log. Use the left and right arrows or click any diagram stage to inspect it. **Play flow** starts ARIA's narrated tour from the selected step. Each full tour takes about 30 seconds. You can pause, mute or change languages. Playing a diagram never submits an edit or launches a Spark check.
+
+For a short live demo, mask the note, then press **B** and choose **Mask map** to show the exact local replacements. Next, open **Citations**, select **Compare claim** and follow **Inspect Evidence** to the highlighted source. The relevance score shows why a passage was retrieved. The passage itself shows why the draft's 30% must change to 13%.
+
+- **Database** uses a read-only snapshot of an in-memory SQLite library. The game indexes the two bundled PDFs with the citation workspace's own schema and code. Inspect the table definitions, PDF sizes, passage text, keywords and optional MiniLM vectors. The index works without MiniLM in keyword mode. The explorer's retrieval scores are computed on the demo index.
+- **Show totals only** is opt-in. It reads the saved library database in read-only mode and returns just library count, PDF count and combined PDF size. No saved library names, filenames or contents are projected.
+- **Session data** shows simplified placeholders and recorded evidence until the corresponding mission results are available. These views are separate from the SQLite records. **Run log** tracks this run's timings, replay status and decisions in memory. Resetting clears it.
+
+## Stage controls
+
+Press **P** to open presenter controls. While that panel is open, **1** and **2** travel directly to a station and **R** clears the current run. A jump never grants clearance. Press **Space** to skip a cinematic or silence the current line. Escape leaves a station. The settings panel has language, sound, motion, graphics and links to the standalone workspaces.
+
+Switch new scans and checks to **Recorded Spark results** for an offline demonstration. You can also choose replay during a slow or failed check. Recorded data comes from a local run against the same files under `fixtures` and `public/papers`. The game labels playback, keeps approval separate and does not offer a live cloud edit for a recorded scan. If the workspaces cannot start at all, run `npm ci` and `npm run build` inside `game`, then run `.venv/bin/python -m researchvault.game` from the repository root (Windows uses `.venv\Scripts\python.exe`). Open the game and enable replay from the presenter panel.
+
+## ARIA audio
+
+In **Settings → ARIA voice**, select a performance to hear a preview. The default pair is Aria (English) and Serena (Mandarin). The alternate pair is Sloane (English) and Yating Lin (Mandarin). Each pair covers all 21 mission and tour lines in both languages. Changing language switches the voice and captions together. The browser remembers the selected pair.
+
+**Vault voice** controls a separate intercom voiced by Isla in English and Stella Gu in Mandarin. It announces scan results, editing stages, evidence checks and vault readiness. Its eight cues per language have green VAULT or 金库 captions. The intercom waits for the guide to finish and drops outdated messages. Turn it off to hear only ARIA. Muting sound keeps subtitles visible.
+
+The game serves all 100 ElevenLabs MP3s locally from `public/elevenlabs`. The default pair is at the root, the alternate pair is in `alternate/` and the intercom is in `vault/`. The original [Kokoro v1.1](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) recordings in `public/aria` remain selectable and provide fallback audio for missing or undecodable guide clips. Intercom captions work without audio.
+
+Match the cue names in `src/dialogue.json` for ARIA and `src/announcements.json` for the vault. Use one utterance per `en-<cue>.mp3` or `zh-<cue>.mp3` file. The recordings use 44.1 kHz mono at 128 kbps, with loudness matched around -19 LUFS. Rebuild the game after changing assets. Playback needs no ElevenLabs credential or live speech request.
+
+### Optional custom recordings
+
+To replace the bundled narration with [ElevenLabs speech](https://elevenlabs.io/docs/api-reference/text-to-speech/convert), set `ELEVENLABS_API_KEY` in your shell only. Choose voice IDs you have permission to use. The following optional commands send just the fixed dialogue to ElevenLabs and consume generation credits. Use one or both languages.
+
+```sh
+.venv/bin/python game/voices.py en YOUR_ENGLISH_VOICE_ID
+.venv/bin/python game/voices.py zh YOUR_MANDARIN_VOICE_ID
+./start.sh --game
+```
+
+On Windows use `.venv\Scripts\python.exe` and `.\start.cmd --game`. Files under `game/src/voice` are ignored by Git. Existing lines are skipped unless you pass `--replace`. The default track uses replacements where present and keeps the bundled ElevenLabs voice for other lines. The Kokoro option always plays the original recordings. No ElevenLabs credentials, case notes or runtime voice requests are needed in the browser.
+
+## Development
+
+- Run `npm run dev` inside `game` for a watched Vite build while the Python server is running. Reload the page to pick up changes. The browser calls only its own origin. The Python handler restricts requests to this case, uses the existing local review and restoration rules and forwards approved cloud edits to the original ticket broker.
+- From `game`, run `npm run build` for a type check and production build. Run `npm test` with Chrome installed to exercise a full recorded run, Mandarin recovery and a mocked cloud exchange. Playwright starts the game server if needed.
+- From the root, run `.venv/bin/python -m pytest -q tests/test_game.py` for approval, restoration, origin and source integrity tests. The game tests require no external account.
