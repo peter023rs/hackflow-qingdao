@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI智能科研平台 · 本地大模型 · 私有知识闭环</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="app" data-page="home">
+
+  <!-- ============ 左侧导航 ============ -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-name"><span class="b-ai">AI 智能</span><span class="b-dark">科研平台</span></div>
+    </div>
+    <nav id="nav">
+      <div class="nav-item" data-page="home">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg>首页
+      </div>
+      <div class="nav-item" data-page="projects">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>我的项目
+      </div>
+      <div class="nav-item" data-page="knowledge">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4Z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6Z"/></svg>知识库
+      </div>
+      <div class="nav-item" data-page="literature">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M8.5 11h5M11 8.5v5"/></svg>文献检索
+      </div>
+      <div class="nav-item" data-page="simulation">
+        <svg viewBox="0 0 24 24"><path d="M3 12h3l2.5-6 3.5 12 3-8 2 2h4"/></svg>数据仿真
+      </div>
+      <div class="nav-item" data-page="writing">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>论文写作
+      </div>
+      <div class="nav-item" data-page="model">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>模型配置
+      </div>
+    </nav>
+    <div class="side-foot">
+      <span class="dot"></span>本地运行 · 未连接公网<br>
+      资料与模型均在本机/内网
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div id="main">
+    <!-- 顶栏（首页隐藏） -->
+    <header id="topbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="globalSearch" placeholder="搜索文献、资料或问题...">
+        <div class="mode-toggle mode-mini" id="topMode">
+          <button class="mode-btn" data-mode="simple">简单</button>
+          <button class="mode-btn on" data-mode="smart" title="附加当前项目资料，由本地模型回答并列出参考来源">智能<span class="mini-warn" id="topSmartBadge">暂不可用</span></button>
+        </div>
+      </div>
+      <div id="secBadge" title="数据边界详情">
+        <span class="pulse"></span>本地运行 · 未连接公网
+      </div>
+      <div id="bell" title="通知">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="badge hidden" id="bellBadge">0</span>
+      </div>
+    </header>
+
+    <div id="workspace">
+
+      <!-- ======== 页1 · 首页 ======== -->
+      <section class="page active" id="page-home">
+        <div class="home-wrap">
+          <h1 class="home-title">你的 <span class="sparkle-group"><svg class="sp sp-lg" viewBox="0 0 24 24"><path d="M12 2c1 5.4 4.6 9 10 10-5.4 1-9 4.6-10 10-1-5.4-4.6-9-10-10 5.4-1 9-4.6 10-10z"/></svg><svg class="sp sp-sm" viewBox="0 0 24 24"><path d="M12 2c1 5.4 4.6 9 10 10-5.4 1-9 4.6-10 10-1-5.4-4.6-9-10-10 5.4-1 9-4.6 10-10z"/></svg></span> AI团队，几分钟内准备就绪</h1>
+          <p class="home-sub">说出你想研究的问题，即刻开始检索已导入的本地资料</p>
+
+          <!-- 对话区：你提问 → 助手直接回答 -->
+          <div class="home-answer" id="homeAnswer"></div>
+
+          <div class="home-panel">
+            <textarea class="home-input" id="homeInput" maxlength="500" rows="4"
+              placeholder="说出你想研究的问题，例如：帮我找出已导入资料里关于大学生 AI 使用习惯的研究"></textarea>
+            <div class="home-tools">
+              <div class="mode-toggle">
+                <button class="mode-btn" data-mode="simple" title="按关键词查当前项目的文件名和已解析正文，结果在「知识库」里看">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>简单搜索</button>
+                <button class="mode-btn on" data-mode="smart" title="附加当前项目的资料，由本地模型回答并列出参考来源。目前本地模型未配置，暂不可用">
+                  <svg viewBox="0 0 24 24"><path d="M12 2c1 5.4 4.6 9 10 10-5.4 1-9 4.6-10 10-1-5.4-4.6-9-10-10 5.4-1 9-4.6 10-10z"/></svg>智能搜索<span class="mini-warn" id="smartBadge">暂不可用</span></button>
+              </div>
+              <div class="tools-right">
+                <button class="tool-btn" id="micBtn" title="本地语音转写（不出设备）">
+                  <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+                </button>
+                <button class="tool-btn" id="attachBtn" title="附加当前项目的资料到本次会话（用于本地模型回答）">
+                  <svg viewBox="0 0 24 24"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                </button>
+                <button class="home-submit" id="homeSubmit" disabled title="提交研究问题，开始检索">
+                  <svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="home-meta">
+            <div id="attachedList" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+            <span class="home-scope">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              本次检索范围：全部已授权资料（<span id="scopeCnt">24</span>份）
+            </span>
+          </div>
+
+          <div class="home-foot">
+            简单搜索：按关键词查当前项目的文件名和已解析正文，结果在「知识库」里看<br>
+            智能搜索：附加当前项目资料，由本地模型回答并列出参考来源 · 模型未配置，暂不可用（不会切换到云端）
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 页2 · 我的项目 ======== -->
+      <section class="page" id="page-projects">
+        <div class="page-pad">
+          <div class="page-head"><h2>我的项目</h2><span class="sub">私有资料进入系统的唯一入口 · 全程本地解析</span></div>
+          <div class="card">
+            <div class="upload-zone" id="uploadZone">
+              <div class="cloud"><svg viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m8.5 15.5 3.5-3.5 3.5 3.5"/></svg></div>
+              <div class="uz-main">拖拽文件夹到此处，或 <span class="click">点击上传</span></div>
+              <div class="uz-formats">支持PDF、Word、Excel、图片等格式</div>
+              <div class="uz-safe">上传的资料仅保存在本机/内网，不会用于云端训练</div>
+            </div>
+            <div class="tabs" id="fileTabs">
+              <div class="tab on" data-cat="all">全部<span class="cnt" id="cnt-all">24</span></div>
+              <div class="tab" data-cat="paper">论文<span class="cnt" id="cnt-paper">12</span></div>
+              <div class="tab" data-cat="report">报告<span class="cnt" id="cnt-report">6</span></div>
+              <div class="tab" data-cat="data">数据<span class="cnt" id="cnt-data">4</span></div>
+              <div class="tab" data-cat="image">图片<span class="cnt" id="cnt-image">2</span></div>
+            </div>
+            <div id="batchBar"></div>
+            <div style="overflow:auto">
+              <table class="file-table">
+                <thead><tr>
+                  <th style="width:34px"><input type="checkbox" id="checkAll" style="accent-color:var(--primary)"></th>
+                  <th class="sortable" data-sort="name">名称 <span class="sort-ind"></span></th>
+                  <th>类型</th><th>密级</th><th>状态</th>
+                  <th class="sortable" data-sort="time">上传时间 <span class="sort-ind"></span></th>
+                  <th>操作</th>
+                </tr></thead>
+                <tbody id="fileTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 页3 · 知识库 ======== -->
+      <section class="page" id="page-knowledge">
+        <div class="page-pad">
+          <div class="page-head"><h2>知识库</h2><span class="sub">找资料、看分布 · 结果仅来自本地库</span></div>
+          <!-- 筛选条件：横向流式标签，一行排开 -->
+          <div class="card filter-group kb-filter-bar">
+            <div class="fg-head">
+              <b>筛选条件</b>
+              <span class="fg-online">「联网补充文献」<span style="text-decoration:underline;cursor:pointer" id="onlineTry">已关闭</span> · 点击将被拦截</span>
+              <span class="fg-clear" id="clearFilters">清空</span>
+            </div>
+            <div id="filterChecks" class="filter-row"></div>
+          </div>
+          <div class="card">
+            <div class="res-head">
+              <b>检索结果</b>
+              <span class="kb-query-chip" id="kbQueryChip" style="display:none"></span>
+              <span class="cnt" id="kbCount">共 18 篇</span>
+            </div>
+            <div id="kbFileHit" class="alert alert-info" style="display:none;margin-bottom:12px;padding:9px 12px;font-size:11.5px"></div>
+            <div style="overflow:auto">
+              <table class="res-table">
+                <thead><tr><th>题名</th><th>作者</th><th>来源</th><th>发表时间</th><th>数据库</th><th>被引</th><th>操作</th></tr></thead>
+                <tbody id="kbTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="kbEmpty" style="display:none">
+              <span class="es-ico">🗂</span>
+              本地知识库暂无匹配资料<br>建议上传资料或放宽筛选条件
+              <div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="Page.go('projects')">去上传资料</button>
+              <button class="btn btn-ghost btn-sm" id="kbRelax">清空筛选</button></div>
+            </div>
+          </div>
+          <div class="chart-grid">
+            <div class="chart-card">
+              <h4>研究趋势</h4><div class="c-sub">2022–2026 · 按当前筛选聚合 · 点击年份联动</div>
+              <svg class="chart" id="trendChart" viewBox="0 0 520 200"></svg>
+              <div class="chart-tip">数据仅来自本地知识库统计</div>
+            </div>
+            <div class="chart-card">
+              <h4>来源分布</h4><div class="c-sub">占比按当前结果集计算</div>
+              <svg class="chart" id="donutChart" viewBox="0 0 220 200"></svg>
+              <div class="legend" id="donutLegend"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 页4 · 文献检索 ======== -->
+      <section class="page" id="page-literature">
+        <div class="page-pad">
+          <div class="page-head"><h2>文献检索</h2><span class="sub">出分析报告 · 每条判断可点回来源</span></div>
+          <div id="filterChangedTip" class="alert alert-warn" style="display:none;margin-bottom:14px">
+            筛选条件已变更，报告可能不再适用。
+            <span class="link-act" id="reAnalyzeNow">重新分析</span>
+            <span class="link-act" style="color:var(--muted)" id="keepOld">继续查看旧版</span>
+          </div>
+          <div class="report-grid">
+            <div class="card locked" id="reportCard">
+              <div class="report-head">
+                <h3><span class="bar" style="width:4px;height:18px;border-radius:2px;background:var(--primary);display:inline-block"></span>研究创新分析报告</h3>
+                <div style="display:flex;gap:10px">
+                  <button class="btn btn-ghost btn-sm" id="exportReport">导出报告</button>
+                  <button class="btn btn-primary btn-sm" id="reAnalyze">重新分析</button>
+                </div>
+              </div>
+              <div class="basis-chip">依据 6 份本地资料生成</div>
+              <div class="basis-chip">模型：本地推理</div>
+              <div class="basis-chip">生成于 2026-12-19 10:42</div>
+              <div style="height:14px"></div>
+
+              <div class="card-title"><span class="bar"></span>研究现状总结</div>
+              <div id="sumList"></div>
+
+              <div style="height:8px"></div>
+              <div class="card-title"><span class="bar"></span>创新方向推荐 <span style="font-size:11px;color:var(--muted);font-weight:400">（点击选中方向，可带入论文大纲或创建仿真）</span></div>
+              <div id="dirList"></div>
+              <div class="dir-actions" id="dirActions" style="visibility:hidden">
+                <button class="btn btn-primary btn-sm" id="bringToOutline">带入论文大纲</button>
+                <button class="btn btn-ghost btn-sm" id="createSim">创建仿真任务</button>
+              </div>
+              <div class="locked-overlay" id="reportOverlay" style="display:none">
+                <b style="font-size:14px">正在重新分析…</b>
+                <div class="progress-bar"><i id="reProg" style="width:0%"></i></div>
+                <div style="font-size:12px;color:var(--muted)" id="reStep">本地推理中 1/4</div>
+                <button class="btn btn-ghost btn-sm" id="cancelRe">取消</button>
+              </div>
+            </div>
+            <div>
+              <div class="card">
+                <div class="card-title"><span class="bar"></span>筛选条件</div>
+                <div id="litFilterChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+                <div class="chart-tip" style="margin-top:10px">取消勾选即标记为「待重新分析」，不会自动重算覆盖旧结论</div>
+              </div>
+              <div class="chart-card" style="margin-top:18px">
+                <h4>创新方向</h4><div class="c-sub">点击节点高亮对应推荐条目</div>
+                <svg class="chart" id="bubbleChart" viewBox="0 0 280 260"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 页5 · 数据仿真 ======== -->
+      <section class="page" id="page-simulation">
+        <div class="page-pad">
+          <div class="page-head"><h2>数据仿真</h2><span class="sub">本地计算 · 参数快照可复现 · 不调用云端算力</span></div>
+          <div class="sim-layout">
+            <div class="card">
+              <div class="card-title"><span class="bar"></span>创建仿真任务</div>
+              <div class="param-row">
+                <label class="form-label">学科领域</label>
+                <select class="select" id="simField">
+                  <option>物理学科</option><option>材料学科</option><option>信息学科</option><option>能源学科</option>
+                </select>
+              </div>
+              <div class="param-row">
+                <label class="form-label">仿真类型</label>
+                <select class="select" id="simType">
+                  <option>蒙特卡洛模拟</option><option>分子动力学模拟</option><option>有限元分析</option>
+                </select>
+              </div>
+              <div class="card-title" style="margin:18px 0 12px;font-size:13px"><span class="bar"></span>参数设置</div>
+              <div class="param-row">
+                <label class="form-label">样本量 <span class="req">*</span></label>
+                <input class="text-input" id="simN" type="number" value="10000" placeholder="1000 ~ 1000000">
+                <div class="field-error" id="errN">样本量需在 1,000 ~ 1,000,000 之间</div>
+              </div>
+              <div class="param-row">
+                <label class="form-label">置信度</label>
+                <input class="text-input" id="simConf" type="number" step="0.01" placeholder="输入 0–1 之间的值，如 0.95">
+                <div class="field-error" id="errConf">置信度需在 0 – 1 之间</div>
+              </div>
+              <div class="param-row">
+                <label class="form-label">随机种子</label>
+                <select class="select" id="simSeedMode" onchange="document.getElementById('seedManual').style.display=this.value==='手动指定'?'block':'none'">
+                  <option>自动生成</option><option>手动指定</option>
+                </select>
+                <input class="text-input" id="seedManual" type="number" placeholder="输入整数种子" style="display:none;margin-top:8px">
+              </div>
+              <div class="alert alert-info" style="margin-bottom:14px;padding:9px 12px;font-size:11px">
+                运行将记录参数快照与随机种子，同参数可复现一致结果
+              </div>
+              <button class="btn btn-primary" id="runSim" style="width:100%">开始运行</button>
+              <div id="simRunBox" style="display:none;margin-top:14px">
+                <div class="progress-bar" style="width:100%"><i id="simProg" style="width:0%"></i></div>
+                <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)">
+                  <span id="simStep">本地计算中 1/4：生成随机样本</span>
+                  <span class="link-act" id="cancelSim">取消</span>
+                </div>
+              </div>
+            </div>
+            <div class="card" id="simResultCard">
+              <div class="report-head">
+                <h3><span class="bar" style="width:4px;height:18px;border-radius:2px;background:var(--primary);display:inline-block"></span>运行结果</h3>
+                <div class="sim-result-tabs" style="margin:0;border:none" id="simTabs">
+                  <div class="tab on" data-v="chart">结果图表</div>
+                  <div class="tab" data-v="report">数据报告</div>
+                  <div class="tab" data-v="code">代码</div>
+                </div>
+              </div>
+              <div id="simViewChart">
+                <div class="stats-row">
+                  <div class="stat-card"><div class="sc-val">0.01</div><div class="sc-name">均值</div></div>
+                  <div class="stat-card"><div class="sc-val">0.98</div><div class="sc-name">标准差</div></div>
+                  <div class="stat-card"><div class="sc-val">0.03</div><div class="sc-name">偏度</div></div>
+                  <div class="stat-card"><div class="sc-val">2.96</div><div class="sc-name">峰度</div></div>
+                </div>
+                <div class="chart-card" style="box-shadow:none;border:1px solid var(--line);padding:16px 18px">
+                  <h4>模拟结果分布</h4><div class="c-sub">直方图 + 正态拟合曲线 · 样本量 10,000</div>
+                  <svg class="chart" id="histChart" viewBox="0 0 560 240"></svg>
+                  <div style="display:flex;gap:10px;margin-top:10px;align-items:center">
+                    <button class="btn btn-ghost btn-sm" id="dlChart">下载图片</button>
+                    <button class="btn btn-ghost btn-sm" id="dlData">导出数据</button>
+                    <button class="btn btn-primary btn-sm" id="insertPaper">插入论文</button>
+                    <span style="font-size:11px;color:var(--muted);margin-left:auto">下载与导出计入审计</span>
+                  </div>
+                </div>
+              </div>
+              <div id="simViewReport" style="display:none">
+                <table class="file-table" style="font-size:12.5px">
+                  <tbody id="simReportBody"></tbody>
+                </table>
+              </div>
+              <div id="simViewCode" style="display:none">
+                <div class="chart-tip" style="margin-bottom:10px">本地可复现代码 · 不含私有数据明文</div>
+                <div class="code-block" id="simCodeBlock"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 页6 · 论文写作 ======== -->
+      <section class="page" id="page-writing">
+        <div class="pw-layout">
+          <aside class="outline-panel" id="outlinePanel">
+            <h3>论文大纲 <span class="oc" id="outlineClose" title="收起">✕</span></h3>
+            <div id="outlineList"></div>
+            <button class="btn btn-ghost btn-sm" id="outlineReopen" style="display:none;width:100%;margin-top:10px">展开大纲</button>
+          </aside>
+          <div class="editor-wrap">
+            <div class="editor-toolbar">
+              <button class="tb-btn" id="tbUndo" title="撤销">↶</button>
+              <button class="tb-btn" id="tbRedo" title="重做">↷</button>
+              <span class="tb-sep"></span>
+              <select class="tb-select" id="tbFont" title="字体">
+                <option selected>微软雅黑</option><option>宋体</option><option>仿宋</option><option>黑体</option><option>楷体</option>
+              </select>
+              <select class="tb-select" id="tbSize" title="字号">
+                <option>14px</option><option selected>16px</option><option>18px</option><option>20px</option>
+              </select>
+              <span class="tb-sep"></span>
+              <button class="tb-btn" data-cmd="bold" title="加粗"><b>B</b></button>
+              <button class="tb-btn" data-cmd="italic" title="斜体"><i>I</i></button>
+              <button class="tb-btn" data-cmd="underline" title="下划线"><u>U</u></button>
+              <button class="tb-btn" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+              <button class="tb-btn" id="tbHilite" title="高亮">▮</button>
+              <span class="tb-sep"></span>
+              <button class="tb-btn" data-cmd="insertUnorderedList" title="项目符号">•</button>
+              <button class="tb-btn" data-cmd="insertOrderedList" title="编号列表">1.</button>
+              <button class="tb-btn" data-cmd="subscript" title="下标">X₂</button>
+              <button class="tb-btn" data-cmd="superscript" title="上标">X²</button>
+              <span class="tb-sep"></span>
+              <button class="tb-btn" id="tbFind" title="查找">⌕</button>
+              <button class="tb-btn" id="tbImg" title="插入图片">🖼</button>
+              <button class="tb-btn" id="tbChain" title="观点脉络">链</button>
+              <span class="save-ind" id="saveInd"><i></i>已保存到本地 · 10:42</span>
+            </div>
+            <div class="doc-stage" id="docStage">
+              <div class="doc-paper">
+                <div class="doc-title" contenteditable="false">基于人工智能的科研创新研究</div>
+                <div class="doc-meta">本地草稿 · 自动保存 · AI 生成段落带引用角标</div>
+                <div id="editorArea" contenteditable="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 页7 · 模型配置 ======== -->
+      <section class="page" id="page-model">
+        <div class="page-pad">
+          <div class="page-head"><h2>模型配置</h2><span class="sub">本地模型选择 · 推理参数 · 适配任务 · 全程不出内网</span></div>
+          <div class="model-layout">
+            <div class="card">
+              <div class="card-title"><span class="bar"></span>模型接入</div>
+              <div class="mt-tabs">
+                <button class="mt-tab on" data-v="preset">预置模型</button>
+                <button class="mt-tab" data-v="custom">自定义模型</button>
+              </div>
+              <div id="panePreset"><div id="modelList"></div></div>
+              <div id="paneCustom" style="display:none">
+                <div class="form-row">
+                  <label class="form-label">模型名称 <span class="req">*</span></label>
+                  <input class="text-input" id="cmName" placeholder="例如：我的科研助手模型">
+                </div>
+                <div class="form-row">
+                  <label class="form-label">接入方式</label>
+                  <div class="radio-line" id="cmMode">
+                    <span class="radio-pill on" data-m="file">本地模型文件</span>
+                    <span class="radio-pill" data-m="api">内网推理服务</span>
+                  </div>
+                </div>
+                <div class="form-row" id="cmFileRow">
+                  <label class="form-label">模型文件路径 / 目录 <span class="req">*</span></label>
+                  <div style="display:flex;gap:8px">
+                    <input class="text-input" id="cmPath" placeholder="例如 D:\models\my-model-Q4_K_M.gguf 或模型目录" style="flex:1">
+                    <button class="btn btn-ghost btn-sm" id="cmCheck" style="flex:none;height:40px">校验路径</button>
+                  </div>
+                  <div class="chart-tip" id="cmFileStat" style="display:none;margin-top:8px"></div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">权重格式</label>
+                  <select class="select" id="cmFmt">
+                    <option>GGUF · Q4_K_M</option><option>GGUF · Q5_K_M</option><option>GGUF · Q8_0</option>
+                    <option>HF · safetensors</option><option>AWQ · 量化</option>
+                  </select>
+                </div>
+                <div class="form-row" id="cmApiRow" style="display:none">
+                  <label class="form-label">服务地址（OpenAI 兼容）<span class="req">*</span></label>
+                  <div style="display:flex;gap:8px">
+                    <input class="text-input" id="cmApi" placeholder="例如 http://172.16.10.8:8000/v1" style="flex:1">
+                    <button class="btn btn-ghost btn-sm" id="cmTest" style="flex:none;height:40px">测试连接</button>
+                  </div>
+                  <input class="text-input" id="cmKey" type="password" placeholder="API Key（内网密钥，仅本机保存）" style="margin-top:8px">
+                  <div class="chart-tip" id="cmApiStat" style="display:none;margin-top:8px"></div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">推理框架</label>
+                  <select class="select" id="cmRuntime">
+                    <option>llama.cpp</option><option>Ollama</option><option>vLLM</option><option>LM Studio</option>
+                  </select>
+                </div>
+                <div class="alert alert-warn" style="font-size:11px;padding:9px 12px">
+                  模型文件从本机路径离线加载（或走离线包导入），不联网下载；API 密钥仅保存在本机。
+                </div>
+              </div>
+              <div class="card-title" style="margin:20px 0 12px;font-size:13px"><span class="bar"></span>推理参数</div>
+              <div class="param-row">
+                <label class="form-label">上下文长度</label>
+                <select class="select" id="mCtx">
+                  <option>8K</option><option selected>16K</option><option>32K</option>
+                </select>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="param-row">
+                  <label class="form-label">温度（0–2）</label>
+                  <input class="text-input" id="mTemp" type="number" step="0.1" value="0.7">
+                </div>
+                <div class="param-row">
+                  <label class="form-label">Top-P（0–1）</label>
+                  <input class="text-input" id="mTopP" type="number" step="0.05" value="0.9">
+                </div>
+              </div>
+              <div class="param-row">
+                <label class="form-label">最大生成长度</label>
+                <select class="select" id="mMax">
+                  <option>1024</option><option selected>2048</option><option>4096</option>
+                </select>
+              </div>
+              <div class="alert alert-info" style="margin-bottom:14px;padding:9px 12px;font-size:11px">
+                模型文件仅在本机加载；新模型通过离线包导入（不联网下载）；配置智能搜索开关见下方
+              </div>
+              <button class="btn btn-primary" id="loadModel" style="width:100%">加载模型</button>
+              <div id="modelLoadBox" style="display:none;margin-top:14px">
+                <div class="progress-bar" style="width:100%"><i id="modelProg" style="width:0%"></i></div>
+                <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)">
+                  <span id="modelStep">本地加载中 1/3：读取权重分片</span>
+                  <span class="link-act" id="cancelModel">取消</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="card" id="modelStatusCard">
+                <div class="card-title"><span class="bar"></span>运行状态</div>
+                <div id="modelStatusBody"></div>
+              </div>
+              <div class="card" style="margin-top:18px">
+                <div class="card-title"><span class="bar"></span>本地模型适配</div>
+                <div class="chart-tip" style="margin-bottom:10px">用已入库资料做偏好适配（可回滚）· 机密级资料不进入 · 任务不出内网</div>
+                <table class="file-table" style="font-size:12.5px">
+                  <tbody id="adaptBody"></tbody>
+                </table>
+                <div style="display:flex;gap:10px;margin-top:12px">
+                  <button class="btn btn-primary btn-sm" id="startAdapt">发起适配任务</button>
+                  <button class="btn btn-ghost btn-sm" id="rollbackAdapt">回滚到 v0.1</button>
+                </div>
+                <div id="adaptProg" style="display:none;margin-top:12px">
+                  <div class="progress-bar" style="width:100%"><i id="adaptBar" style="width:0%"></i></div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:6px" id="adaptStep">适配中 1/3：构建偏好语料</div>
+                </div>
+              </div>
+              <div class="card" style="margin-top:18px">
+                <div class="card-title"><span class="bar"></span>数据边界</div>
+                <div class="alert alert-warn" style="font-size:12px">
+                  模型加载、推理与适配全部在本机/内网完成；不连接公网、不上传任何私有明文；所有配置变更写入审计。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- 通知下拉 -->
+<div class="mask" id="bellMask" style="align-items:flex-start;justify-content:flex-end;background:transparent">
+  <div id="bellPanel"></div>
+</div>
+
+<!-- 通用模态 -->
+<div class="mask" id="modalMask"><div class="modal" id="modalBox"></div></div>
+
+<!-- AI 浮层 -->
+<div class="ai-layer" id="aiLayer" style="display:none"></div>
+
+<div id="toastZone"></div>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/pages.js"></script>
+<script src="assets/js/features.js"></script>
+</body>
+</html>
