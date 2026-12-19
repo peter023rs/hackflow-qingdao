@@ -2,6 +2,18 @@
 
 [中文项目介绍与技术架构](README.md) · LocalMind · HackFlows S1 Qingdao
 
+[![The HackFlows Qingdao 3D hall, with sunlight falling across the desks and the main stage](output/visuals/hackflow-qingdao/07-Hall-preview.webp)](output/visuals/hackflow-qingdao/07-Hall.webp)
+
+<p align="center">
+  <a href="output/visuals/hackflow-qingdao/04-Entrance.webp"><img src="output/visuals/hackflow-qingdao/04-Entrance-preview.webp" width="32%" alt="The facade of the Qingdao Industrial Internet Convention and Exhibition Center and parked cars"></a>
+  <a href="output/visuals/hackflow-qingdao/08-Sunset.webp"><img src="output/visuals/hackflow-qingdao/08-Sunset-preview.webp" width="32%" alt="Low evening light across the workstations"></a>
+  <a href="output/visuals/hackflow-qingdao/09-Night.webp"><img src="output/visuals/hackflow-qingdao/09-Night-preview.webp" width="32%" alt="Stage and ceiling lights reflected in the central aisle at night"></a>
+</p>
+
+*The reconstructed HackFlows Qingdao venue. Below the main hall are the entrance, sunset and night views. Select any image for the full 4K render.*
+
+[Watch the walkthrough](output/protocol-zero/venue-to-vault.webm) · [Explore the venue](#open-the-localmind-demo) · [Rendering notes](game/README.md#reference-material-and-rendering)
+
 Three local workspaces share Spark X2.6-4B.
 
 - [Citation review](CITATION_DEMO.md) searches Chinese and English PDFs and answers questions with source quotations. Manuscript checks use English drafts and English papers.

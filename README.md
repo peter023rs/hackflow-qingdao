@@ -4,15 +4,23 @@
 
 [English & installation](README.en.md) · [技术架构](#architecture) · [本地体验](#demo) · [三分钟演示](JUDGE_DEMO.md) · [邀请参赛团队入驻](#join)
 
+[![HackFlows 青岛站 3D 主会场全景，夕阳穿过侧窗照亮参赛工位和主舞台](output/visuals/hackflow-qingdao/07-Hall-preview.webp)](output/visuals/hackflow-qingdao/07-Hall.webp)
+
+<p align="center">
+  <a href="output/visuals/hackflow-qingdao/04-Entrance.webp"><img src="output/visuals/hackflow-qingdao/04-Entrance-preview.webp" width="32%" alt="青岛工业互联网会展中心入口，立面格栅映在前排车辆上"></a>
+  <a href="output/visuals/hackflow-qingdao/08-Sunset.webp"><img src="output/visuals/hackflow-qingdao/08-Sunset-preview.webp" width="32%" alt="日落时分，窗框的影子投在长桌和过道上"></a>
+  <a href="output/visuals/hackflow-qingdao/09-Night.webp"><img src="output/visuals/hackflow-qingdao/09-Night-preview.webp" width="32%" alt="夜幕下的主会场，舞台大屏和顶灯映在地面上"></a>
+</p>
+
+*青岛工业互联网会展中心 · 3D 会场实机画面。下排从左至右为入口、日落和夜场。点击任意画面查看 4K 原图。*
+
+[观看会场漫游](output/protocol-zero/venue-to-vault.webm) · [找到 LocalMind 展位](output/protocol-zero/localmind_conference_4k.jpg) · [在本机进入会场](#demo)
+
 > “Transformer 在 WMT 2014 英译德任务上取得了 41.8 BLEU。”
 >
 > 论文是真的，作者和年份都对，原文里也确实有 41.8。你会接受这条引用吗？
 
 打开《Attention Is All You Need》的[第 1 页摘要和第 8 页实验结果](papers/paper5-transformer-attention.pdf)，就能发现 **41.8 对应英译法，英译德的成绩是 28.4**。LocalMind 开发了 ResearchVault，帮助研究者在交稿前发现这类容易被忽略的错误，并把判断依据留给下一位复核者。
-
-[![HackFlows 青岛站 3D 会场中的 LocalMind 展位](output/protocol-zero/localmind_conference_4k.jpg)](output/protocol-zero/venue-to-vault.webm)
-
-*从青岛工业互联网会展中心的入口走到 LocalMind 桌前，打开桌上的电脑，就能进入科研工作台。[观看会场演示](output/protocol-zero/venue-to-vault.webm)*
 
 ## 一、项目背景
 
@@ -37,7 +45,12 @@ ResearchVault 把**文献核查、数据复算和隐私审阅**放在同一套�
 
 系统会区分原文支持、原文矛盾、证据只覆盖部分条件、引错论文和证据不足。点击一条结果，可以查看高亮原句、上下文、文件名和 PDF 页码。即使另一篇论文支持这个结论，原来的错误归引仍会被标出。
 
-![虚构示例中，ResearchVault 对照原文，把疲劳评分下降 30% 的说法更正为 13%](output/visuals/ResearchVault-citations-zh.png)
+<details>
+<summary>查看图解 · 疲劳评分下降了 30% 还是 13%？</summary>
+
+![虚构示例中，作者打开引文对应的 PDF 页，把初稿中的 30% 更正为 13%。](output/visuals/hackflow-qingdao/02-citations-zh.png)
+
+</details>
 
 ### 02｜用原始数据复算结论
 
@@ -45,11 +58,25 @@ ResearchVault 把**文献核查、数据复算和隐私审阅**放在同一套�
 
 研究者可以继续查看残差图、散点图和误差分布。在引文工作区复算表格统计量时，还可以展开查看参与计算的行号、筛选条件、公式和文件摘要。
 
+<details>
+<summary>查看图解 · 预测硬度与实测值相差多少？</summary>
+
+![从三组实测值与预测值计算平均绝对误差，复核稿件中的硬度数据。](output/visuals/hackflow-qingdao/03-science-zh.png)
+
+</details>
+
 ### 03｜先审阅脱敏内容，再授权润色
 
 [隐私工作区](MEDICAL_DEMO.md)用虚构病历演示处理过程。星火和本地规则标出可能的身份信息，用户检查并补选后，系统用占位符替换原文。选择 AStudio 润色时，一次授权在十分钟内允许读取一次脱敏稿、提交一次修改。返回稿通过占位符、行位置和数值检查后，用户可在本机恢复原文。
 
 > **请只使用虚构病历。** 自动识别可能漏掉敏感信息。AStudio 等外部客户端可能把获准读取的内容发送给云端模型。原文与占位符映射留在本机，发送前仍需逐字检查预览。
+
+<details>
+<summary>查看图解 · 谁能看到患者的姓名？</summary>
+
+![虚构姓名在本机被替换为占位符，用户检查润色结果后在本机恢复姓名。](output/visuals/hackflow-qingdao/01-privacy-zh.png)
+
+</details>
 
 ### 04｜保留原稿、修改决定和复核证据
 
@@ -58,6 +85,8 @@ ResearchVault 把**文献核查、数据复算和隐私审阅**放在同一套�
 [查看本次英译德核查报告](output/astudio/transformer-audit.html) · [查看 AStudio 本地调用记录](researchvault/citations/web/astudio-run.json)
 
 ### 05｜走进青岛黑客松会场
+
+我们参考现场影像重建了入口立面、主舞台、倾斜的灯带和成排的工位。切换到「会场灯光」可以看到现场封闭的西墙。日落和夜场则是我们对同一空间的创作，虚拟侧窗让光线掠过桌面，落在过道的地面上。[了解场景建模与光照](game/README.md#reference-material-and-rendering)
 
 在[网页版 3D 会场](game/README.md)按 **B** 搜索真实队名，选中后，主舞台大屏会切换到对应的开幕式名单页。按 **J** 可以与模拟评委小岚交流，或进入引文挑战。选择「互动会场」后，还可以走到 LocalMind 展位，按 **E** 入座。
 
@@ -137,7 +166,7 @@ flowchart TD
 
 ## 七、项目体验
 
-**免安装预览**　[从会场走到工作台](output/protocol-zero/venue-to-vault.webm) · [会场漫游与对话](output/protocol-zero/walk_stop_and_chat.webm) · [引文核查图解](output/visuals/ResearchVault-citations-zh.png) · [科学分析图解](output/visuals/ResearchVault-science-zh.png)
+**免安装预览**　[从会场走到工作台](output/protocol-zero/venue-to-vault.webm) · [会场漫游与对话](output/protocol-zero/walk_stop_and_chat.webm) · [引文核查图解](output/visuals/hackflow-qingdao/02-citations-zh.png) · [数据复算图解](output/visuals/hackflow-qingdao/03-science-zh.png) · [隐私审阅图解](output/visuals/hackflow-qingdao/01-privacy-zh.png)
 
 **本地交互体验**　克隆仓库，在项目根目录按系统选择命令。首次启动会安装依赖并下载约 3.54 GB 的星火模型，建议预留至少 6 GB 空间。运行期间请保持终端开启。
 
