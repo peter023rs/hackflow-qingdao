@@ -21,6 +21,7 @@ const icons = {
     '<path d="m12 2 4 2.3v4.5L12 11 8 8.8V4.3L12 2ZM5 14l4 2.3v4L5 22l-4-1.7v-4L5 14Zm14 0 4 2.3v4L19 22l-4-1.7v-4l4-2.3ZM12 11v3m-7 0v-2h14v2"/>',
   database:
     '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+  chart: '<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>',
   activity: '<path d="M2 12h5l3-8 4 16 3-8h5"/>',
   pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
   back: '<path d="M21 12H4m6-6-6 6 6 6"/>',

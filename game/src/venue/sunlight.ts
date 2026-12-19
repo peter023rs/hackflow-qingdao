@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
-import { sunDirection } from './daylight'
+import { lowSun } from './daylight'
 
 // Reflective shadow map. Render the actual static room from the sun and
 // turn the lit fragments into virtual diffuse emitters. The projected texel
@@ -11,7 +11,7 @@ export function sunlight(renderer: T.WebGLRenderer, scene: T.Scene) {
     height = 14
   const camera = new T.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 80)
   const centre = new T.Vector3(0, 2.9, 0)
-  camera.position.copy(centre).addScaledVector(sunDirection, 40)
+  camera.position.copy(centre).addScaledVector(lowSun, 40)
   camera.lookAt(centre)
   camera.updateMatrixWorld()
   const inverse = new T.Matrix4().multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)

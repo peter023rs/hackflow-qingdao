@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { sunDirection, windowsOpen, afterlight } from './daylight'
+import { sunDirection, windowsOpen, afterlight, beam } from './daylight'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 const vertexShader = `
@@ -253,7 +253,8 @@ export function cameraPipeline(
     renderer.setRenderTarget(hdr)
     renderer.render(scene, camera)
     uniforms.sunDepth.value = key.shadow.map!.depthTexture
-    uniforms.amount.value = windowsOpen.value * (1 - T.MathUtils.smoothstep(camera.position.z, 16, 17.7))
+    uniforms.amount.value =
+      windowsOpen.value * beam.value * (1 - T.MathUtils.smoothstep(camera.position.z, 16, 17.7))
     renderer.setRenderTarget(rays)
     godrays.render(renderer)
     renderer.setRenderTarget(ao)

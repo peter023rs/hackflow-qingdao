@@ -47,6 +47,11 @@ bool AHackFlowsController::CaptureStudy()
         {TEXT("egress"), {-3180, -1302, 158}, {-4800, -1287, 198}, 68.0f},
         {TEXT("corner"), {-4683, -2529, 156}, {-3700, -1209, 285}, 57.0f},
         {TEXT("street"), {-4308, -1488, 160}, {-3460, -1436, 336}, 76.0f},
+        {TEXT("front"), {-5344, -1439, 168}, {-3510, -1439, 305}, 51.1f},
+        {TEXT("service"), {-3807, -1252, 154}, {-3825, 1012, 263}, 62.f},
+        {TEXT("tower"), {-4820, -1234, 166}, {-4810, 382, 398}, 66.4f},
+        {TEXT("between"), {-4261, -1880, 165}, {-3510, -1760, 111}, 68.f},
+        {TEXT("threshold"), {-3670, -1331, 163}, {-3400, -1380, 151}, 69.f},
         {TEXT("neutral"), {-4745, -1439, 160}, {-3510, -1439, 300}, 70.5f},
     };
     const TConstArrayView<FFrame> Shots = Outside ? TConstArrayView<FFrame>(Approach) : TConstArrayView<FFrame>(Inside);
@@ -83,34 +88,70 @@ bool AHackFlowsController::CaptureStudy()
     return true;
 }
 
-// Fixed-step review of the actual unoccupied tour, with time for temporal
-// AA, adaptation and Lumen to settle at every cut before encoding.
+// In both capture modes the cut into the LED tunnel uses the same camera.
+// The long approach substitutes eight exterior shots for the first 53 frames.
 bool AHackFlowsController::CaptureFilm()
 {
+    static const bool LongCut = FParse::Param(FCommandLine::Get(), TEXT("ArrivalFilm"));
     static const bool Film = FParse::Param(FCommandLine::Get(), TEXT("VenueFilm"));
-    if (!Film)
+    if (!LongCut && !Film)
         return false;
     if (FScreenshotRequest::IsScreenshotRequested())
         return true;
-    constexpr int32 Rate = 24;
+    struct FPass
+    {
+        int32 Start;
+        FVector From, To, AimFrom, AimTo;
+        float Lens;
+    };
+    static const FPass Exterior[] = {
+        {0, {-5344, -1439, 168}, {-5042, -1408, 164}, {-3510, -1439, 305}, {-3510, -1432, 272}, 51.1f},
+        {94, {-4723, -1518, 152}, {-4686, -1312, 157}, {-3688, -821, 190}, {-3650, -589, 207}, 62.f},
+        {169, {-4690, -1251, 166}, {-4846, -1236, 162}, {-4690, 382, 381}, {-4823, 382, 387}, 66.4f},
+        {235, {-3807, -1252, 154}, {-3816, -915, 151}, {-3825, 1012, 263}, {-3831, 1103, 239}, 62.f},
+        {310, {-4856, -1258, 141}, {-4714, -1560, 157}, {-4525, -4060, 225}, {-4609, -4031, 239}, 69.f},
+        {380, {-4325, -1882, 163}, {-3902, -1882, 158}, {-3498, -1775, 128}, {-3545, -1615, 146}, 65.f},
+        {455, {-3775, -1726, 152}, {-3730, -1586, 150}, {-3474, -1468, 152}, {-3462, -1459, 149}, 61.f},
+        {519, {-3963, -1342, 159}, {-3188, -1303, 158}, {-2730, -1288, 163}, {-1798, -1296, 147}, 70.f},
+    };
+    constexpr int32 Rate = 24, EndApproach = 633;
     constexpr int32 Cuts[] = {0, 53, 96, 147, 231, 300, 372, 435};
-    if (StudyIndex >= 492)
+    const int32 Frame = StudyIndex - (LongCut ? EndApproach - Cuts[1] : 0);
+    if (Frame >= 492)
     {
         FPlatformMisc::RequestExit(false);
         return true;
     }
+    const FString Directory = FPaths::ProjectSavedDir() / (LongCut ? TEXT("ArrivalFilm") : TEXT("Film"));
     if (StudyIndex == 0 && StudyFrames == 0)
     {
         bMuted = true;
         StartTour();
         Overlay->SetVisibility(EVisibility::Collapsed);
-        IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir() / TEXT("Film")), true);
+        IFileManager::Get().MakeDirectory(*Directory, true);
     }
     bool bCut = false;
-    for (const int32 Frame : Cuts)
-        bCut |= Frame == StudyIndex;
-    TourTime = static_cast<float>(StudyIndex) / Rate;
-    TourFrame(0);
+    if (LongCut && StudyIndex < EndApproach)
+    {
+        int32 Index = UE_ARRAY_COUNT(Exterior) - 1;
+        while (Index > 0 && StudyIndex < Exterior[Index].Start)
+            --Index;
+        const FPass& Pass = Exterior[Index];
+        const int32 End = Index + 1 < UE_ARRAY_COUNT(Exterior) ? Exterior[Index + 1].Start : EndApproach;
+        bCut = StudyIndex == Pass.Start;
+        const double Phase = double(StudyIndex - Pass.Start) / (End - Pass.Start);
+        const FVector Eye = FMath::Lerp(Pass.From, Pass.To, Phase);
+        const FVector Focus = FMath::Lerp(Pass.AimFrom, Pass.AimTo, Phase);
+        SetView(Eye, (Focus - Eye).Rotation(), Pass.Lens);
+        CameraFocus(0);
+    }
+    else
+    {
+        for (const int32 Cut : Cuts)
+            bCut |= Cut == Frame && (!LongCut || Frame != Cuts[1]);
+        TourTime = static_cast<float>(Frame) / Rate;
+        TourFrame(0);
+    }
     if (bCut)
     {
         if (StudyFrames == 0)
@@ -118,8 +159,7 @@ bool AHackFlowsController::CaptureFilm()
         if (++StudyFrames < (StudyIndex == 0 ? 150 : 48))
             return true;
     }
-    const FString File =
-        FPaths::ProjectSavedDir() / TEXT("Film") / FString::Printf(TEXT("Qingdao_%04d.png"), StudyIndex);
+    const FString File = Directory / FString::Printf(TEXT("Qingdao_%04d.png"), StudyIndex);
     FScreenshotRequest::RequestScreenshot(File, false, false);
     StudyFrames = 0;
     ++StudyIndex;

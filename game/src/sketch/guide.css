@@ -1,0 +1,295 @@
+@font-face {
+  font-family: VaultKalam;
+  src: url('./Kalam-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+#sketch {
+  --pen: #1c3051;
+  --blue: #2858bb;
+  --hand: VaultKalam, 'Kaiti SC', 'STKaiti', 'Microsoft YaHei', sans-serif;
+  color-scheme: light;
+  background: #fff;
+  color: var(--pen);
+  border: 0;
+  padding: 0;
+  margin: auto;
+  width: min(1370px, 96vw);
+  height: min(96dvh, 940px);
+  max-height: none;
+  max-width: none;
+  border-radius: 18px;
+  box-shadow: 0 24px 90px #101a3680;
+  font:
+    500 16px/1.42 'Avenir Next',
+    'Segoe UI',
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+  overflow: auto;
+  overscroll-behavior: contain;
+  letter-spacing: normal;
+}
+#sketch::backdrop {
+  background: #0d1e3a99;
+  backdrop-filter: blur(6px);
+}
+#sketch.standalone {
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+}
+#sketch * {
+  box-sizing: border-box;
+}
+#sketch .notebook {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 495px;
+}
+#sketch button {
+  background: none;
+  color: var(--pen);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  gap: 8px;
+  border-radius: 12px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 5px 12px;
+  line-height: 1.2;
+  transition: background-color 0.18s;
+}
+#sketch button:hover {
+  background-color: #eff4ff;
+}
+#sketch :focus-visible {
+  outline: 3px solid #3667d6;
+  outline-offset: 2px;
+}
+#sketch .bar,
+#sketch .bar nav,
+#sketch .bar b,
+#sketch .extras {
+  display: flex;
+  align-items: center;
+}
+#sketch .bar {
+  background: #fff;
+  gap: 14px;
+  padding: 10px clamp(12px, 3vw, 44px);
+  border-bottom: 2px solid var(--pen);
+  justify-content: space-between;
+}
+#sketch .bar b {
+  font: 700 22px var(--hand);
+  gap: 9px;
+}
+#sketch svg:not(.sheetArt) {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+#sketch .bar b svg {
+  color: var(--blue);
+  width: 25px;
+  height: 25px;
+}
+#sketch .bar nav {
+  gap: 9px;
+}
+#sketch .bar nav button {
+  font: 700 18px/1.2 var(--hand);
+  border: 2px solid transparent;
+  padding: 6px 18px 3px;
+  position: relative;
+}
+#sketch .bar nav button[aria-pressed='true'] {
+  background: #ffe184;
+  border: 2px solid var(--pen);
+  box-shadow: 2px 3px var(--pen);
+  border-radius: 16px 12px 17px 12px;
+  transform: rotate(-1.5deg);
+}
+#sketch .bar nav [data-topic='citations'][aria-pressed='true'] {
+  background: #b6d9ff;
+}
+#sketch .bar nav [data-topic='science'][aria-pressed='true'] {
+  background: #a7edd5;
+}
+#sketch .extras {
+  gap: 7px;
+  font-size: 14px;
+}
+#sketch [data-do='close'] {
+  padding: 5px;
+  border-radius: 50%;
+  border: 2px solid var(--pen);
+  width: 38px;
+  min-height: 36px;
+  min-width: 36px;
+  height: 38px;
+}
+#sketch .paper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  background-color: #fffefa;
+  background-image:
+    linear-gradient(#8cbae13d 1px, transparent 1px),
+    linear-gradient(90deg, #8cbae13d 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center;
+  min-height: 0;
+  padding: clamp(10px, 2.2vh, 30px) 5% clamp(15px, 3vh, 36px);
+}
+#sketch .paper::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4%;
+  background: radial-gradient(circle at center, #d5dfed 0 5px, #afc3d9 6px, #fff 7px, transparent 8px)
+    center/100% 84px repeat-y;
+  border-right: 2px solid #ee796c66;
+  pointer-events: none;
+}
+#sketch h2 {
+  font: 700 clamp(26px, min(4vw, 5.4vh), 56px)/1.25 var(--hand);
+  text-align: center;
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: var(--pen);
+}
+#sketch h2 span {
+  position: relative;
+  isolation: isolate;
+}
+#sketch h2 span::before {
+  content: '';
+  position: absolute;
+  bottom: 20%;
+  height: 28%;
+  left: -2%;
+  right: -2%;
+  z-index: -1;
+  background: #ffe380;
+  transform: rotate(-1deg);
+  clip-path: polygon(0 16%, 98% 0, 100% 74%, 98% 94%, 1% 100%, 2% 69%);
+}
+#sketch .picture {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1350px;
+  position: relative;
+}
+#sketch .sheetArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  font: 700 22px var(--hand);
+  overflow: visible;
+}
+#sketch .sheetArt text {
+  pointer-events: none;
+}
+#sketch .sheetArt .jot {
+  font-size: 18px;
+  fill: #345fae;
+}
+#sketch .sheetArt .detail {
+  font-family: 'Avenir Next', 'Segoe UI', 'PingFang SC', system-ui, sans-serif;
+  font-weight: 550;
+  font-size: 17px;
+  fill: #445879;
+}
+@media print {
+  #sketch {
+    filter: grayscale(1);
+    box-shadow: none;
+  }
+  #sketch .bar {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  #sketch .bar b {
+    display: none;
+  }
+  #sketch .bar nav button {
+    font-size: 17px;
+    padding-inline: 10px;
+  }
+  #sketch .bar nav {
+    gap: 2px;
+  }
+  #sketch .bar {
+    gap: 6px;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #sketch {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  #sketch .notebook {
+    min-height: 510px;
+  }
+  #sketch .bar {
+    flex-wrap: wrap;
+    padding: 6px 10px 9px;
+  }
+  #sketch .bar b {
+    display: flex;
+    font-size: 19px;
+  }
+  #sketch .bar nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+  #sketch .bar nav button {
+    font-size: clamp(14px, 4.1vw, 18px);
+    padding: 4px 5px 2px;
+    min-width: 0;
+    min-height: 34px;
+  }
+  #sketch h2 {
+    font-size: clamp(19px, 5.9vw, 34px);
+  }
+  #sketch .paper {
+    padding: 12px 5px 14px;
+    background-size: 18px 18px;
+  }
+  #sketch .paper:before {
+    display: none;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  #sketch .notebook {
+    min-height: 320px;
+  }
+  #sketch .bar {
+    padding: 4px 10px;
+  }
+  #sketch .paper {
+    padding: 6px 4% 10px;
+  }
+  #sketch .bar nav button {
+    font-size: 15px;
+    padding: 2px 7px;
+  }
+}

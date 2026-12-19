@@ -1,6 +1,8 @@
 // Adapted from MIya131's ai-research-platform (d19910f), index.html and pages.js.
 // Use the live, fixed-case services instead of the platform's sample database.
 import './desk.css'
+import { Science } from './science'
+import { openGuide } from '../sketch/guide'
 import pdfIcon from './icon-pdf.png'
 import { action, labelReplay, Mission, post, type Job } from '../mission'
 import { changeLanguage, esc, icon, lang, tr } from '../ui'
@@ -11,9 +13,10 @@ app.id = 'app'
 document.body.replaceChildren(app)
 document.querySelector('meta[name="theme-color"]')!.setAttribute('content', '#edf2fa')
 
-type Page = 'home' | 'writing' | 'literature' | 'library' | 'draft'
-let page: Page = 'home'
+type Page = 'home' | 'writing' | 'literature' | 'science' | 'library' | 'draft'
+let page: Page = new URLSearchParams(location.search).get('tool') === 'science' ? 'science' : 'home'
 let review = new Mission()
+const science = new Science()
 let library: Snapshot | undefined
 let query = ''
 let searching = false
@@ -23,6 +26,7 @@ const pages = () => ({
   home: tr('Home', '首页'),
   writing: tr('Paper processing', '论文处理'),
   literature: tr('Citation analysis', '引用分析'),
+  science: tr('Scientific analysis', '科学分析'),
   library: tr('Paper library', '文献库'),
   draft: tr('Revised draft', '修订稿'),
 })
@@ -33,7 +37,7 @@ function home() {
   return `<section id="page-home" class="page active">
     <div class="home-wrap">
       <h1 class="home-title">${tr('Your ' + stars + ' AI research team', '你的 ' + stars + ' AI团队，几分钟内准备就绪')}</h1>
-      <p class="home-sub">${tr('Review a manuscript or search its two original papers.', '处理论文、核验引用，或检索两篇本地原文。')}</p>
+      <p class="home-sub">${tr('Review a manuscript, check citations or analyze measurements.', '处理论文、核验引用或分析测量数据。')}</p>
       <div class="home-panel">
         <textarea class="home-input" id="homeInput" maxlength="500" rows="4" aria-label="${search}"
           placeholder="${tr('Search the PDFs for a phrase, author or number, e.g. fatigue', '输入英文关键词、作者或数字，例如 fatigue')}">${esc(query)}</textarea>
@@ -46,7 +50,8 @@ function home() {
       </div>
       <div class="services">
         <button data-page="writing">${icon('lock')}<span><b>${pages().writing}</b>${tr('Mask and edit a case note', '病例脱敏与编辑')}</span>${icon('arrow')}</button>
-        <button data-page="literature">${icon('book')}<span><b>${pages().literature}</b>${tr('Check two claims against PDFs', '对照原文核验两条论断')}</span>${icon('arrow')}</button>
+        <button data-page="literature">${icon('book')}<span><b>${pages().literature}</b>${tr('Verify claims against PDFs', '对照原文核验两条论断')}</span>${icon('arrow')}</button>
+        <button data-page="science">${icon('chart')}<span><b>${pages().science}</b>${tr('Check prediction errors', '复算预测误差并绘图')}</span>${icon('arrow')}</button>
       </div>
     </div>
   </section>`
@@ -89,6 +94,7 @@ function content() {
   if (page === 'home') return home()
   let body: string
   if (page === 'library') body = papers()
+  else if (page === 'science') body = science.render()
   else if (page === 'draft') {
     body = `<div class="panels">${review.manuscript()}</div>${action('reset', tr('Start a new review', '重新审核'))}`
   } else {
@@ -119,10 +125,11 @@ function render() {
     <div class="brand"><div class="brand-name"><span class="b-ai">${tr('Research', 'AI 智能')}</span><span class="b-dark">${tr('Vault', '科研平台')}</span></div></div>
     <nav id="nav">
       ${nav('home', '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg>')}
-      ${nav('writing', icon('lock'))}${nav('literature', icon('book'))}${nav('library', icon('database'))}
+      ${nav('writing', icon('lock'))}${nav('literature', icon('book'))}${nav('science', icon('chart'))}${nav('library', icon('database'))}
       ${review.locks === 2 ? nav('draft', icon('file')) : ''}
     </nav>
     <div class="side-foot"><span><i class="dot"></i>${tr('Local workspace', '本地运行')} · Spark</span>
+      <button data-action="guide">${icon('book')}${tr('How it works', '功能图解')}</button>
       <button data-action="lang">${tr('中文', 'English')}</button>
       <button data-action="venue">${icon('back')}${tr('Return to venue', '返回会场')}</button>
     </div>
@@ -192,6 +199,26 @@ app.onclick = (event) => {
   }
   const id = button.dataset.action
   switch (id) {
+    case 'science-run':
+    case 'science-replay':
+    case 'science-confirm':
+      void science.run(
+        id === 'science-run' ? 'live' : id === 'science-confirm' ? 'confirm' : 'replay',
+        () => {
+          if (page === 'science') render()
+        },
+      )
+      return
+    case 'guide':
+      openGuide(
+        page === 'science'
+          ? 'science'
+          : page === 'literature' || page === 'library'
+            ? 'citations'
+            : 'privacy',
+        lang,
+      )
+      return
     case 'lang':
       changeLanguage(lang === 'en' ? 'zh' : 'en')
       break

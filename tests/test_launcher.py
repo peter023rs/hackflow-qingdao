@@ -146,3 +146,21 @@ def test_unreal_without_editor_explains_browser_fallback(tmp_path, monkeypatch):
         launcher.unreal_editor("darwin-arm64")
     with pytest.raises(RuntimeError, match="--game"):
         launcher.unreal_editor("win32-x64")
+
+
+def test_game_requires_a_matching_science_workspace(monkeypatch):
+    import json
+
+    health = {
+        "service": "researchvault-scientific",
+        "version": "1",
+        "backend": "18088",
+        "ready": True,
+        "planning": "mock",
+    }
+    monkeypatch.setattr(launcher, "get", lambda port, path: json.dumps(health).encode())
+    assert launcher.ready(launcher.SCIENTIFIC_PORT, game=True)
+    health["backend"] = "rules"
+    assert not launcher.ready(launcher.SCIENTIFIC_PORT, game=True)
+    health.update(backend="18088", planning="https")
+    assert not launcher.ready(launcher.SCIENTIFIC_PORT, game=True)

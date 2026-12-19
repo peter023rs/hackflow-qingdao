@@ -43,7 +43,9 @@ export const floorPlan = [
   [lobby.tunnel, 37.45, 2.02, 7.5],
   ...yard,
 ]
+export const judgeDesk = { x: -3.15, z: 9.54 }
 export const obstacles = [
+  [judgeDesk.x - 0.12, judgeDesk.z + 0.3, 2.26, 1.34],
   ...tables.map((t) => [t.x, t.z, t.width, 2.28]),
   ...vip.map((t) => [t.x, t.z, 8.6, 1.06]),
   ...columns.map((c) => [c.x, c.z, 0.94, 1.1]),

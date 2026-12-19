@@ -3,20 +3,22 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { place, V } from '../geometry'
 import { hall } from './layout'
+import wallMap from './maps/wall-contact.png?url'
 import courtyardMap from './maps/court-contact.png?url'
 import { courtyardReflections } from './street'
 import floorMap from './maps/floor-contact.png?url'
 import { plaster, scan, diode } from './materials'
-import { afterlight, windowsOpen, sunDirection } from './daylight'
+import { afterlight, beam, day, lowSun, night, streetSun, windowsOpen, sunDirection } from './daylight'
 import { sunlight } from './sunlight'
 import { deskContact, occlusionGLSL } from './contact'
 import { bakeRoom } from './irradiance'
 
 // The bake uses the same centimetre coordinates as the native level.
 // Convert Three's +Z axis and the texture origin in the shader.
-const [floorContact, yardContact] = await Promise.all(
-  [floorMap, courtyardMap].map((map) => new T.TextureLoader().loadAsync(map)),
+const [floorContact, yardContact, wallContact] = await Promise.all(
+  [floorMap, courtyardMap, wallMap].map((map) => new T.TextureLoader().loadAsync(map)),
 )
+wallContact.colorSpace = T.SRGBColorSpace
 yardContact.colorSpace = T.SRGBColorSpace
 floorContact.colorSpace = T.SRGBColorSpace
 
@@ -127,6 +129,9 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
     bounce: { value: 1 },
     volume: { value: bakeRoom() },
     sunlight: windowsOpen,
+    day,
+    night,
+    lowBounce: { value: 1 },
     afterlight,
     sunBounce: solar?.uniforms.sunBounce ?? { value: null },
     dimensions: solar?.uniforms.dimensions ?? { value: new V(1, 1, 1) },
@@ -135,6 +140,7 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
     sparkle: { value: sparkle },
     floorAO: { value: floorContact },
     courtAO: { value: yardContact },
+    wallAO: { value: wallContact },
     grain: { value: plaster },
     roomMin: { value: new V(-hall.halfWidth, 0, hall.back) },
     roomSize: { value: new V(hall.halfWidth * 2, hall.height, hall.entry - hall.back) },
@@ -152,7 +158,7 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
   scene.traverse((o) => {
     if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return
     o.receiveShadow = true
-    o.castShadow = !o.userData.noShadow && !o.material.transparent
+    o.castShadow = !o.userData.noShadow && !o.material.userData.distant && !o.material.transparent
     materials.add(o.material)
   })
   for (const m of materials) {
@@ -167,8 +173,8 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         `
         ${occlusionGLSL}
         uniform highp sampler3D volume;
-        uniform sampler2D floorAO,courtAO,grain,wear,scuffs,sparkle,sunBounce;
-        uniform float sunlight,afterlight;
+        uniform sampler2D floorAO,courtAO,wallAO,grain,wear,scuffs,sparkle,sunBounce;
+        uniform float sunlight,afterlight,day,night,lowBounce;
         uniform vec3 dimensions;
         vec4 sampleSun(vec3 p){
           vec3 grid=clamp(p*dimensions,vec3(.5),dimensions-.5);
@@ -194,6 +200,11 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         ${
           finish === 'cladding'
             ? `
+          // The atlas contains the projected entrance, the return wall and
+          // the stair elevation. Limit each projection to its actual plane.
+          vec2 frontUV=vec2((wp.x+20.87)/24.,1.-(7.12-wp.y)/24.);
+          float head=1.-smoothstep(.012,.06,abs(wp.z-35.096));
+          diffuseColor.rgb*=mix(1.,texture2D(wallAO,frontUV).r,head);
           float streaks=texture2D(grain,wp.xy*vec2(.63,.053)).g;
           float stain=texture2D(grain,wp.xy*.237).r;
           float seam=mod(wp.y,1.0527);
@@ -201,13 +212,22 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         `
             : finish === 'stucco'
               ? `
+          vec2 wingUV=vec2((wp.x+40.11)/48.,.5-(11.862-wp.y)/48.);
+          float gate=(1.-smoothstep(.016,.061,abs(wp.z-34.018)))*(1.-smoothstep(7.77,7.87,wp.x));
+          diffuseColor.rgb*=mix(1.,texture2D(wallAO,wingUV).r,gate);
           vec2 f=vec2(wp.x+wp.z,wp.y);
           float residue=texture2D(grain,f*vec2(.43,.076)).g;
           float weathering=texture2D(scuffs,f*.192).r;
           diffuseColor.rgb*=.79+.41*residue+.45*weathering;
           diffuseColor.rgb*=.73+.27*smoothstep(.04,.84+residue,wp.y);`
-              : finish === 'enamel'
+              : finish === 'stairwell'
                 ? `
+          vec2 wallUV=vec2(.5+(wp.z-42.1)/24.,1.-(11.78-wp.y)/24.);
+          float gate=(1.-smoothstep(.014,.061,abs(wp.x-4.4)))*(1.-smoothstep(5.,5.06,abs(wp.z-48.1)));
+          diffuseColor.rgb*=mix(1.,texture2D(wallAO,wallUV).r,gate);
+          `
+                : finish === 'enamel'
+                  ? `
           vec2 st=vec2(wp.x+wp.z,wp.y);
           float mottling=texture2D(grain,st*vec2(.127,.39)).g;
           float streak=texture2D(grain,st*vec2(1.71,.15)).g;
@@ -215,9 +235,9 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
           diffuseColor.rgb*=.89+.23*mottling+.075*streak-.38*scuff;
           diffuseColor.rgb*=1.-dusk*.27;
         `
-                : finish
-                  ? 'diffuseColor.rgb*=.945+.135*texture2D(grain,wp.xz*.183).r;'
-                  : ''
+                  : finish
+                    ? 'diffuseColor.rgb*=.945+.135*texture2D(grain,wp.xz*.183).r;'
+                    : ''
         }
       `,
           )
@@ -251,13 +271,13 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         float ao=mix(texture2D(floorAO,vec2(.5)-wp.zx/32.).r,1.,heightMask);
         vec3 upward=indirect.rgb * vertical * mix(vec3(.672,.735,.87), vec3(.065,.118,.198),sunset);
         vec3 fill=mix(mix(vec3(.56,.6,.68),vec3(.14,.17,.21),sunlight*(1.-exterior)),upward,hallMask);
-        irradiance+=bounce*fill*mix(vec3(1.),vec3(1.14,1.25,1.48),afterlight);
+        irradiance+=bounce*fill*(1.-exterior*night*.87)*mix(vec3(1.),vec3(1.14,1.25,1.48),afterlight);
         vec4 sunlightProbe=sampleSun(probe);
         float incident=clamp(sunlightProbe.a/max(.001,sunlightProbe.g),-.95,.95);
-        irradiance+=bounce*sunset*mix(vec3(4.75,2.36,.97),vec3(4.7,2.51,1.2),dusk)*sunlightProbe.rgb*(1.+N.y*incident);
+        irradiance+=bounce*sunset*lowBounce*mix(vec3(4.75,2.36,.97),vec3(4.7,2.51,1.2),dusk)*sunlightProbe.rgb*(1.+N.y*incident);
         // Sky fill through the glazed bays, and opposing cool light from the LED wall.
         float windowFalloff=pow(clamp((wp.x+15.)/29.,0.,1.),2.);
-        irradiance+=sunset*vec3(.27,.44,.82)*windowFalloff*(.38+.62*N.x+.28*N.y);
+        irradiance+=sunset*(1.-.89*night)*mix(vec3(.27,.44,.82),vec3(1.6,2.,2.7),day)*windowFalloff*(.38+.62*N.x+.28*N.y);
         float deskDist=abs(mod(wp.z+5.4+1.75,3.5)-1.75);
         float dx=mod(abs(wp.x)-1.26,.9)-.45;
         if(wp.z> -6.8 && wp.z<6.5 && abs(wp.x)>1.26 && abs(wp.x)<6.65){
@@ -298,15 +318,15 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         float vestibule=step(23.,wp.z)*(1.-smoothstep(33.6,34.,wp.z));
         float portal=abs(mod(wp.z-23.4+.85,1.7)-.85);
         irradiance+=vestibule*mix(vec3(.73,.78,.76),vec3(.41,.53,.86),afterlight)*(.42+1.04/(1.+portal*portal*19.));
-        irradiance+=exterior*mix(vec3(1.45,1.69,2.05),vec3(.43,.51,.73),afterlight)*(.67+.29*N.y);
+        irradiance+=exterior*(1.-.88*night)*mix(vec3(1.45,1.69,2.05),vec3(.52,.634,.805),afterlight)*(.67+.29*N.y);
         if (wp.z>33.8 && wp.z<35.1 && wp.y<3.1){
           float reveal=1.-smoothstep(34.1,35.1,wp.z);
           irradiance*=1.-.38*reveal;
         }
-        if(afterlight>.5 && wp.z>33.){
+        if(wp.z>33.){
           float underSign=exp(-1.35*abs(wp.y-4.41)-.46*abs(wp.z-35.1)-.072*pow(abs(wp.x+14.39),2.));
           float entry=exp(-.54*abs(wp.z-34.3)-.67*abs(abs(wp.x+14.39)-1.39));
-          irradiance+=vec3(.72,.45,.27)*underSign+vec3(.63,.66,.55)*entry;
+          irradiance+=afterlight*(vec3(.72,.45,.27)*underSign+vec3(.63,.66,.55)*entry);
         }
         #include <lights_fragment_end>
         float cavity=mix(1.,ao,hallMask);
@@ -333,6 +353,8 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
           )
     }
   }
+  const tint = new T.Color()
+  const { lerp, smoothstep } = T.MathUtils
   const capture = courtyardReflections(scene, renderer)
   const mirror = renderer.extensions.has('EXT_color_buffer_float') ? polish(scene) : undefined
   return {
@@ -343,20 +365,36 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
     update: (eye: T.Vector3, quality: string) => {
       // Only switch the shadow camera around the two blind corners.
       const hallView = eye.z < 17.5 || (eye.z < 23.22 && Math.abs(eye.x) < 7.1)
-      const dusk = !!afterlight.value
-      skyFill.intensity = dusk ? 0.17 : 0.14
-      scene.environmentIntensity = dusk ? 0.104 : 0.092
-      if (dusk) diode.color.setRGB(0.82, 0.91, 1.06)
-      else if (windowsOpen.value) diode.color.setRGB(0.83, 0.972, 1.21)
+      const dusk = afterlight.value
+      const dark = night.value
+      const noon = day.value
+      const outside = smoothstep(eye.z, 27, 34)
+      // The one-time reflective shadow map is accurate near the low west sun.
+      // Fade this contribution away as the direct beam leaves that angle.
+      uniform.lowBounce.value = beam.value * smoothstep(sunDirection.dot(lowSun), 0.9, 0.998)
+      skyFill.intensity = (0.14 + 0.03 * dusk + 0.21 * noon) * (1 - 0.76 * dark)
+      scene.environmentIntensity = (0.092 + 0.012 * dusk + 0.055 * noon) * (1 - 0.63 * dark)
+      if (scene.fog instanceof T.FogExp2) {
+        scene.fog.color.setHex(0x91a5b5)
+        if (eye.z > 23) scene.fog.color.setHex(0xb4bdc2).lerp(tint.setHex(0xe8bec2), dusk)
+        scene.fog.color.lerp(tint.setHex(0x223354), dark)
+        scene.fog.density = eye.z > 23 ? 0.0065 : 0.006
+      }
+      if (windowsOpen.value)
+        diode.color.setRGB(0.83, 0.972, 1.21).lerp(tint.setRGB(0.82, 0.91, 1.06), dusk)
       else diode.color.setRGB(4.5, 4.4, 4.3)
       const sunset = !!windowsOpen.value && hallView
       const street = !hallView
-      renderer.toneMappingExposure = 1.04 - 0.09 * T.MathUtils.smoothstep(eye.z, 27, 34)
+      renderer.toneMappingExposure = 1.04 - 0.09 * outside
       if (mirror) mirror.visible = false
       if (sunset) solar?.bake()
       detail.update(eye, quality)
       if (mirror) mirror.visible = quality !== 'low' && eye.z < 34
-      const span = sunset ? [20, 7] : street ? [28, 17] : [18, 18]
+      const span = sunset
+        ? [22, 7 + 12 * smoothstep(Math.abs(sunDirection.y), 0.2, 0.63)]
+        : street
+          ? [28, 21]
+          : [18, 18]
       const c = key.shadow.camera
       if (c.top !== span[1] || c.right !== span[0]) {
         Object.assign(c, {
@@ -372,20 +410,29 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
       if (sunset) {
         key.target.position.set(0, 2.9, 0)
         key.position.copy(key.target.position).addScaledVector(sunDirection, 40)
-        key.color.setRGB(1, 0.497, 0.185)
-        if (dusk) key.color.setRGB(1, 0.55, 0.261)
-        key.intensity = dusk ? 10.8 : 14.6
+        key.color.setRGB(1, 0.497, 0.185).lerp(tint.setRGB(1, 0.55, 0.261), dusk)
+        key.intensity = beam.value * lerp(14.6, 10.8, dusk)
+      } else if (street) {
+        key.target.position.set(-14.4, 0, 43)
+        key.position.copy(key.target.position).addScaledVector(streetSun, 40)
+        key.color.setRGB(1, 0.76, 0.52).lerp(tint.setRGB(1, 0.578, 0.267), dusk)
+        key.intensity = beam.value * lerp(4.05, 3.04, dusk)
       } else {
-        key.target.position.set(hallView ? 0 : -14.4, 0, hallView ? 0 : 43)
-        if (street) key.position.set(-45, 11.5, 61.86)
-        else key.position.copy(key.target.position).add(new V(-4, 23, 6))
-        key.color.setRGB(1, street ? 0.76 : 0.94, street ? 0.52 : 0.89)
-        key.intensity = street ? (dusk ? 2.76 : 4.05) : 1.15
-        if (street && dusk) key.color.setRGB(1, 0.602, 0.327)
+        key.target.position.set(0, 0, 0)
+        key.position.set(-4, 23, 6)
+        key.color.setRGB(1, 0.94, 0.89)
+        key.intensity = 1.15
       }
-      direct.color.setHex(dusk ? 0xaccdff : 0xfff4e7)
-      direct.intensity = dusk ? 0.28 : 0.18 + 0.24 * T.MathUtils.smoothstep(eye.z, 27, 34)
-      if (eye.z > 23 && quality !== 'low') capture(dusk)
+      key.color.lerp(tint.setRGB(1, 0.94, 0.84), noon)
+      // Reuse the sun's shadow map for the moon while the sun is below the horizon.
+      if (dark > 0) {
+        key.position.copy(key.target.position).addScaledVector(sunDirection, -40)
+        key.color.setRGB(0.36, 0.55, 1)
+        key.intensity = dark * (0.16 - 0.32 * sunDirection.y)
+      }
+      direct.color.setHex(0xfff4e7).lerp(tint.setHex(0xaccdff), dusk)
+      direct.intensity = lerp(0.18 + 0.24 * outside, 0.28, dusk) + 0.32 * noon - 0.17 * dark * outside
+      if (eye.z > 23 && quality !== 'low') capture()
     },
   }
 }

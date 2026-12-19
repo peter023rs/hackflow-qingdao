@@ -1104,3 +1104,18 @@
     min-height: 470px;
   }
 }
+.flowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 800px) {
+  .systemHeading {
+    flex-wrap: wrap;
+  }
+  .flowActions button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}

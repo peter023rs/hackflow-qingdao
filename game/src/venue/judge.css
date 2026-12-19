@@ -1,0 +1,212 @@
+#judge-access {
+  position: absolute;
+  right: var(--edge);
+  top: calc(clamp(18px, 4.6vh, 50px) + 108px);
+  background: #071427e6;
+  font-size: 14px;
+  min-height: 38px;
+}
+body:has(#judge[open]) #stage,
+.clean #judge-access {
+  display: none;
+}
+#judge {
+  width: min(46vw, 530px);
+  max-height: 90dvh;
+  margin: auto var(--edge) auto auto;
+  color: #fff8ee;
+  background: #091528f5;
+  box-shadow: 0 18px 82px #03091573;
+  border: 1px solid #b3d9ff42;
+  border-top: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: clamp(18px, 2.3vw, 32px);
+  font-size: 16px;
+  line-height: 1.48;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+#judge::backdrop {
+  background: linear-gradient(90deg, transparent 20%, #03091566);
+}
+#judge :is(h2, h3, p, blockquote) {
+  margin: 0;
+}
+#judge h2 {
+  font-size: clamp(25px, 2.4vw, 34px);
+  letter-spacing: -0.04em;
+}
+#judge h3 {
+  font-size: 19px;
+}
+#judge h3:not(:first-child) {
+  border-top: 1px solid #ffffff29;
+  padding-top: 16px;
+  margin-top: 6px;
+}
+#judge small {
+  display: block;
+  color: #c2cfe1;
+  font-size: 12px;
+}
+#judge .judge-head small {
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.judge-head,
+.judge-switch,
+.judge-row,
+#judge form,
+#judge-ideas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.judge-head {
+  justify-content: space-between;
+}
+#judge button {
+  font-size: 14px;
+  padding: 0 12px;
+  min-height: 40px;
+  backdrop-filter: none;
+}
+#judge button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#judge #judge-close {
+  background: transparent;
+  border: none;
+}
+.judge-switch {
+  border-bottom: 1px solid #ffffff29;
+  margin: 12px 0 20px;
+  gap: 18px;
+}
+#judge .judge-switch button {
+  background: none;
+  padding: 0 0 6px;
+  color: #c2cfe1;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+#judge .judge-switch button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+#judge-log {
+  height: clamp(192px, 32dvh, 340px);
+  overflow: auto;
+  padding-right: 6px;
+}
+#judge-log p {
+  margin-bottom: 16px;
+  white-space: pre-wrap;
+}
+#judge-log small {
+  margin-top: 7px;
+}
+#judge-log a {
+  margin-left: 12px;
+}
+#judge-ideas,
+.judge-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#judge-ideas button {
+  min-height: 36px;
+  font-size: 13px;
+  color: #cee6ff;
+  text-align: left;
+}
+#judge .judge-player {
+  background: #223e68;
+  width: fit-content;
+  padding: 9px 14px;
+  border-radius: 10px 10px 0 10px;
+  margin-left: auto;
+}
+#judge form {
+  margin: 18px 0 10px;
+  background: #fff1;
+  border: 1px solid #c4dfff44;
+  border-radius: 5px;
+  padding: 6px;
+}
+#judge input {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: text;
+  font: inherit;
+  padding: 7px;
+}
+#judge-task {
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+}
+#judge a {
+  color: #b9deff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#judge output:empty {
+  display: none;
+}
+#judge output,
+#judge .judge-row a {
+  font-size: 14px;
+}
+#judge output {
+  color: var(--accent);
+}
+#judge blockquote {
+  border-left: 2px solid #82bafa;
+  padding-left: 12px;
+  color: #d7eaff;
+}
+#judge-evidence small {
+  margin-top: 6px;
+}
+@media (max-width: 759px) {
+  #judge {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: 68dvh;
+    border-radius: 12px 12px 0 0;
+    padding: 16px;
+    font-size: 15px;
+  }
+  #judge-log {
+    height: min(26dvh, 230px);
+  }
+  #judge input {
+    font-size: 16px;
+  }
+  .judge-switch {
+    margin: 6px 0 12px;
+  }
+  #judge-access {
+    top: calc(clamp(18px, 4.6vh, 50px) + 94px);
+  }
+}
+@media (max-height: 550px) {
+  #judge {
+    max-height: 96dvh;
+  }
+}
+#judge input:focus-visible {
+  outline: none;
+}
+#judge form:focus-within {
+  border-color: var(--accent);
+}
+#judge input::placeholder {
+  color: #afbdce;
+}

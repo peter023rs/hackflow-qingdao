@@ -134,8 +134,10 @@ export function pavement(p: Parent) {
   manhole(p, 4.447, 2.014)
   manhole(p, -16.021, 1.723)
   markings(p, -9, 5, 8.24)
-  markings(p, -13, 16, 19.063)
-  markings(p, -12, 14, 25.018)
+  markings(p, -13, 4, 19.063)
+  markings(p, 12, 16, 19.063)
+  markings(p, -12, 5, 25.018)
+  markings(p, 11, 14, 25.018)
   // Bays running across the stair tower, with a slotted strip drain.
   const g = group(p, 14.012, 0, 14.35)
   g.rotation.y = -Math.PI * 0.5

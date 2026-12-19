@@ -1,4 +1,5 @@
 import './systems.css'
+import { openGuide } from './sketch/guide'
 import { type Mission, post } from './mission'
 import { tr, icon, lang, esc } from './ui'
 import type { Sound } from './audio'
@@ -147,6 +148,12 @@ export class Systems {
     })
   }
   private act(key: string) {
+    if (key === 'sketch') {
+      this.stop()
+      this.render('sketch')
+      openGuide(this.tab === 'citations' ? 'citations' : 'privacy', lang)
+      return
+    }
     if (key === 'exit') {
       dialog.close()
       return
@@ -253,7 +260,9 @@ export class Systems {
         <div>${btn('mute', icon(this.sound.muted ? 'muted' : 'volume'), `aria-label="${this.sound.muted ? tr('Unmute guide', '打开讲解声音') : tr('Mute guide', '讲解静音')}"`)}${btn('translate', tr('中文', 'EN'))}${btn('exit', icon('close'), `aria-label="${tr('Close systems', '关闭系统架构')}"`)}</div>
       </header>
       <div class="systemHeading"><h2 id="systemsTitle">${heading}</h2>
+      <div class="flowActions">${btn('sketch', icon('book') + tr('Sketch guide', '图解讲堂'))}
       ${this.isMap ? btn('play', this.auto ? icon('pause') + tr('Pause', '暂停') : icon('play') + tr('Play flow', '演示流程'), 'class="primary"') : `<span class="micro">${this.tab === 'database' ? tr('Fictional records · RV-481', '虚构数据 · RV-481') : tr('This run only', '仅本次任务')}</span>`}</div>
+      </div>
       ${content}
     </div>`
     const target = focus || wasFocused

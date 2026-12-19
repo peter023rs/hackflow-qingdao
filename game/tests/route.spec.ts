@@ -17,7 +17,7 @@ test('street, check-in and the stage are connected, with room to pass the team',
   walk(lobby.tunnel, lobby.street, 0, reception - lobby.street)
   for (const n of [0, 1]) {
     const x = approach.x + bay.first + n * bay.width
-    walk(x, entry, 0, 4.2 - approach.start)
+    walk(x, approach.z + 14, 0, 4.2 - 14)
   }
   walk(approach.x - 16, approach.z + 4.15, 42, 0)
   for (const { x, z } of vehicles) expect(blocked(approach.x + x, approach.z + z)).toBe(true)
@@ -51,9 +51,7 @@ test('the outdoor start and three render settings work without a page reload', a
   expect(errors).toEqual([])
 })
 
-test('Afterlight, golden hour and the closed wall persist and relight a paused shot', async ({
-  page,
-}) => {
+test('automatic lighting pauses with the intro and the fixed presets persist', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (entry) => {
@@ -62,24 +60,31 @@ test('Afterlight, golden hour and the closed wall persist and relight a paused s
   await page.goto('/venue.html')
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
   const daylight = page.locator('#daylight')
-  await expect(daylight).toHaveAccessibleName(/Afterlight/)
+  await expect(daylight).toHaveAccessibleName(/Auto · 17:/)
+  const initialTime = await daylight.innerText()
+  await expect(daylight).not.toHaveText(initialTime)
   await page.locator('#play').click()
   await page.keyboard.press('Space')
   await page.locator('#timeline').fill('6.35')
   const shot = () => page.screenshot({ clip: { x: 735, y: 230, width: 505, height: 315 } })
-  const dusk = await shot()
+  const pausedTime = await daylight.innerText()
+  const auto = await shot()
   await page.keyboard.press('l')
   await expect(daylight).toHaveAccessibleName(/Golden hour/)
   const sun = await shot()
-  expect(sun.equals(dusk)).toBe(false)
+  expect(sun.equals(auto)).toBe(false)
   await daylight.click()
   await expect(daylight).toHaveAccessibleName(/Conference/)
   const closed = await shot()
   expect(closed.equals(sun)).toBe(false)
-  expect(closed.equals(dusk)).toBe(false)
+  expect(closed.equals(auto)).toBe(false)
   await daylight.click()
   await expect(daylight).toHaveAccessibleName(/Afterlight/)
-  expect(dusk.equals(await shot())).toBe(true)
+  const dusk = await shot()
+  expect(dusk.equals(closed)).toBe(false)
+  await daylight.click()
+  await expect(daylight).toHaveText(pausedTime)
+  expect(auto.equals(await shot())).toBe(true)
   await page.keyboard.press('l')
   await page.reload()
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
@@ -90,6 +95,9 @@ test('Afterlight, golden hour and the closed wall persist and relight a paused s
   await expect(daylight).toHaveAccessibleName(/Conference/)
   await daylight.click()
   await expect(daylight).toHaveAccessibleName(/Afterlight/)
+  await daylight.click()
+  await page.reload()
+  await expect(daylight).toHaveAccessibleName(/Auto · 17:/, { timeout: 15000 })
   expect(errors).toEqual([])
 })
 

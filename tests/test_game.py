@@ -304,3 +304,67 @@ def test_repeat_encounter_uses_history_instead_of_replaying_the_greeting(client,
         },
     ).json()
     assert response == {"local": True, "gesture": "talk", "line": "Remember the ferry?"}
+
+
+def test_judge_retrieves_bilingual_sources_and_fails_closed(client, monkeypatch):
+    def answer(prompt, text, schema, **options):
+        assert "STDIO" in prompt and "1999" not in prompt
+        assert "配置 MCP" in text
+        return schema(line="打开插件中心。", source_ids=[1])
+
+    monkeypatch.setattr(game.judge.spark, "ask", answer)
+    question = {"language": "zh", "history": [{"speaker": "player", "line": "如何配置 MCP？"}]}
+    reply = client.post("/mission/judge", json=question).json()
+    assert reply["local"] and reply["sources"][0]["title"] == "MCP"
+    assert client.post("/mission/judge", json={**question, "history": []}).status_code == 400
+    assert (
+        client.post("/mission/judge", json=question, headers={"origin": app.ORIGIN}).status_code
+        == 403
+    )
+
+    def unavailable(*args, **kwargs):
+        raise OSError
+
+    monkeypatch.setattr(game.judge.spark, "ask", unavailable)
+    question = {
+        "language": "en",
+        "history": [{"speaker": "player", "line": "Who founded iFlytek?"}],
+    }
+    reply = client.post("/mission/judge", json=question).json()
+    assert not reply["local"] and "1999" in reply["line"]
+    assert reply["sources"][0]["url"].startswith("https://cogskl.iflytek.com/")
+
+
+def test_booth_uses_only_the_example_and_never_accepts_an_app_path(client, monkeypatch):
+    monkeypatch.setenv("RV_CITATION_LIBRARY", "private")
+    monkeypatch.setattr(game, "extract_answer", lambda query, hits: hits[0]["file"])
+    monkeypatch.setattr(game, "open_astudio", lambda: True)
+    assert client.post("/mission/judge-example", json={}).json()["answer"] == "Vega-2024.pdf"
+    assert client.get("/papers/Vega-2024.pdf").content.startswith(b"%PDF")
+    assert client.post("/mission/judge-example", json={"library": "private"}).status_code == 400
+    assert client.post("/mission/open-astudio", json={"open": "desktop"}).json()["opened"]
+    assert client.post("/mission/open-astudio", json={"open": "other"}).status_code == 400
+
+
+def test_science_replay_is_fixed_and_scoped_to_the_browser(client):
+    import time
+
+    path = "/mission/scientific-"
+    data = {"case_id": "hardness-v1", "replay": True}
+    assert client.post(path + "run", json={**data, "rows": [1]}).status_code == 400
+    assert client.post(path + "run", json=data, headers={"origin": "null"}).status_code == 403
+    reply = client.post(path + "run", json=data).raise_for_status().json()
+    status = {"run_id": reply["run_id"]}
+    for _ in range(20):
+        if reply["status"] != "running":
+            break
+        time.sleep(0.2)
+        reply = client.post(path + "status", json=status).raise_for_status().json()
+    assert reply["status"] == "awaiting_confirmation"
+    assert reply["mode"] == "replay"
+    assert reply["result"]["metrics"]["mae"] == 2
+    assert reply["result"]["claim_check"]["matches"] is False
+    confirm = {**status, "decision": "accept_correction"}
+    assert client.post(path + "confirm", json=confirm).status_code == 403
+    client.cookies.clear()
+    assert client.post(path + "status", json=status).status_code == 403

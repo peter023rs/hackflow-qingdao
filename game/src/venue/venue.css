@@ -5,7 +5,6 @@
   font-family: 'Space Grotesk Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color: #fff8ee;
   background: #080e1b;
-  --gold: #ffcf94;
   --ink: #080e1b;
   --edge: clamp(22px, 4.3vw, 88px);
 }
@@ -16,6 +15,12 @@
   display: none !important;
 }
 body {
+  --day: 0%;
+  --night: 0%;
+  --sunlight: color-mix(in srgb, #ffcf94, #aff0ff var(--day));
+  --accent: color-mix(in srgb, var(--sunlight), #b4caff var(--night));
+  --glow: color-mix(in srgb, var(--accent), transparent 78%);
+  --panel: color-mix(in srgb, #060d1a99, #101839dc var(--night));
   margin: 0;
   overflow: hidden;
   user-select: none;
@@ -126,16 +131,16 @@ button:hover {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid #ffd694;
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 button.main {
-  background: var(--gold);
+  background: var(--accent);
   border: 0;
   color: #101e39;
 }
 button.main:hover {
-  background: #ffb387;
+  background: color-mix(in srgb, var(--accent), white 25%);
 }
 button[aria-pressed='false'] svg {
   opacity: 0.5;
@@ -162,7 +167,7 @@ svg {
   font:
     500 clamp(11px, 0.94vw, 17px) 'IBM Plex Mono',
     monospace;
-  color: var(--gold);
+  color: var(--accent);
   letter-spacing: 0.21em;
   white-space: pre;
   text-transform: uppercase;
@@ -171,8 +176,8 @@ svg {
   content: '';
   height: 1px;
   width: clamp(30px, 3vw, 72px);
-  background: linear-gradient(90deg, #e08748, var(--gold));
-  box-shadow: 0 0 9px #fc8d53b8;
+  background: linear-gradient(90deg, var(--glow), var(--accent));
+  box-shadow: 0 0 9px var(--glow);
 }
 h1 {
   font-size: min(7.6vw, 12.6vh);
@@ -220,22 +225,22 @@ h1 {
 .actions button:is(:hover, :focus-visible),
 .actions:not(:has(button:hover, button:focus-visible)) #play {
   padding-left: 39px;
-  background: linear-gradient(90deg, #ffb46535, transparent 95%);
-  color: var(--gold);
+  background: linear-gradient(90deg, var(--glow), transparent 95%);
+  color: var(--accent);
 }
 .actions button:is(:hover, :focus-visible)::before,
 .actions:not(:has(button:hover, button:focus-visible)) #play::before {
-  background: var(--gold);
+  background: var(--accent);
   border-color: #fff5d6;
   box-shadow:
-    0 0 12px #ff9444,
-    0 0 21px #ff9f5199;
+    0 0 12px var(--accent),
+    0 0 21px var(--glow);
   left: 12px;
 }
 nav {
   gap: 2px;
   padding: 2px 6px;
-  background: #060d1a75;
+  background: var(--panel);
   backdrop-filter: blur(14px);
   border-radius: 5px;
 }
@@ -251,7 +256,7 @@ nav button:hover {
 }
 nav button[aria-pressed='true'],
 #daylight {
-  color: var(--gold);
+  color: var(--accent);
 }
 nav :is(#book, #daylight) {
   padding: 0 11px;
@@ -259,6 +264,14 @@ nav :is(#book, #daylight) {
   font-size: 14px;
   font-weight: 500;
 }
+#daylight.moon path:first-child,
+#daylight:not(.moon) path:last-child {
+  display: none;
+}
+#daylight span {
+  font-variant-numeric: tabular-nums;
+}
+#daylight span,
 #book span {
   white-space: nowrap;
 }
@@ -269,7 +282,7 @@ input {
   width: 0;
   min-width: 32px;
   flex: 1;
-  accent-color: #fff6e9;
+  accent-color: var(--accent);
   cursor: pointer;
 }
 #manual {
@@ -502,14 +515,14 @@ input {
   margin-top: 8px;
   background: transparent;
   padding: 4px 0;
-  color: #ffcf9d;
+  color: var(--accent);
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 #dialogue strong {
   display: inline;
-  color: #ffd6af;
+  color: var(--accent);
   font:
     500 12px/1.6 'IBM Plex Mono',
     monospace;
@@ -545,7 +558,7 @@ input {
 #ask-team select {
   cursor: pointer;
   font-size: 14px;
-  color: #ffd6af;
+  color: var(--accent);
 }
 #ask-team option {
   background: #121d32;
@@ -557,8 +570,8 @@ input {
   border-left: 1px solid #ffffff4d;
 }
 #ask-team:focus-within {
-  border-color: #ffd694;
-  box-shadow: 0 0 0 2px #ffd694;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 #ask-team input:focus-visible {
   outline: none;
@@ -806,7 +819,7 @@ input {
   display: block;
   height: 1px;
   margin-top: 12px;
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 [data-mode='title'] #demo {
   top: auto;
@@ -821,11 +834,11 @@ input {
 }
 [data-mode='title'] #demo::after {
   content: '→';
-  color: var(--gold);
+  color: var(--accent);
   font-size: 22px;
 }
 [data-mode='title'] #demo:hover {
-  border-color: var(--gold);
+  border-color: var(--accent);
   background: #080e1ba1;
 }
 #program {
@@ -866,7 +879,7 @@ input {
   font:
     500 12px 'IBM Plex Mono',
     monospace;
-  color: var(--gold);
+  color: var(--accent);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -911,7 +924,7 @@ input {
   border-bottom: 1px solid #a6b7dd20;
 }
 #program li.found {
-  color: var(--gold);
+  color: var(--accent);
   background: #ffae5419;
 }
 #program li button {
@@ -923,7 +936,7 @@ input {
   text-align: left;
 }
 #program li button:hover {
-  color: var(--gold);
+  color: var(--accent);
 }
 .page-controls {
   justify-content: center;
@@ -934,6 +947,20 @@ input {
   }
   nav :is(#book, #daylight) {
     padding: 0;
+  }
+  nav #daylight[data-clock] {
+    flex-direction: column;
+    gap: 1px;
+  }
+  #daylight[data-clock] svg {
+    width: 17px;
+    height: 17px;
+  }
+  #daylight[data-clock]::after {
+    content: attr(data-clock);
+    font:
+      500 10px/1 'IBM Plex Mono',
+      monospace;
   }
   #program ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -974,9 +1001,18 @@ input {
   }
   #title {
     bottom: 13%;
+    isolation: isolate;
+  }
+  /* Keep the label readable over bright windows at any phone height. */
+  #title::before {
+    content: '';
+    position: absolute;
+    inset: -16vh calc(-1 * var(--edge)) -13vh calc(-1 * var(--edge) - 1vw);
+    z-index: -1;
+    background: linear-gradient(transparent, #040a16aa 16vh, #040a16ef 95%);
   }
   [data-mode='title'] main {
-    background: linear-gradient(180deg, #050b19b3, transparent 24%, transparent 44%, #040a16ef 88%);
+    background: linear-gradient(180deg, #050b19b3, transparent 24%);
   }
 }
 @media (max-width: 360px) {

@@ -1,8 +1,11 @@
-"""Protocol Zero. Only the bundled fictional case can enter the two local workspaces."""
+"""LocalMind and Protocol Zero use bundled fictional cases for review and analysis."""
 
 import json
+import secrets
 import sqlite3
 import struct
+import subprocess
+import sys
 import zlib
 from contextlib import closing
 from functools import lru_cache
@@ -14,18 +17,23 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse, Response, StreamingResponse
+from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import venue, venue_speech
+from rv_visual import game as science
+
+from . import judge, venue, venue_speech
 from .app import ORIGIN as PRIVACY
 from .app import field, headers
 from .citations import library, vectors
+from .citations.audit import EXAMPLE, extract_answer
+from .citations.bridge import example_library
 from .citations.manuscript import claims
 from .citations.server import ORIGIN as CITATIONS
 from .citations.server import prepare
 from .masking import Review
+from .spark import PORT as SPARK_PORT
 
 ROOT = Path(__file__).resolve().parents[1] / "game"
 FIXTURES = ROOT / "fixtures"
@@ -33,6 +41,7 @@ CASE = json.loads((FIXTURES / "case.json").read_text(encoding="utf8"))
 PORT = 8767
 ORIGIN = f"http://127.0.0.1:{PORT}"
 PAPERS = ("Lin-2025.pdf", "Reed-2024.pdf")
+SCIENCE = science.Jobs(str(SPARK_PORT))
 
 
 def papers():
@@ -125,7 +134,32 @@ def recorded_audit():
     return parse_audit((FIXTURES / "review.ndjson").read_text(encoding="utf8"))
 
 
+def booth_example():
+    # Never consult the MCP operator's selected library during a public demo.
+    query = "What percentage of rainfall did green roofs retain during small storms?"
+    return {"answer": extract_answer(query, example_library().search(query))}
+
+
+async def booth_paper(request):
+    return FileResponse(EXAMPLE / "papers" / "Vega-2024.pdf", media_type="application/pdf")
+
+
+def open_astudio():
+    if sys.platform == "darwin":
+        for folder in (Path.home() / "Applications", Path("/Applications")):
+            app_path = folder / "AStudio.app"
+            if app_path.is_dir():
+                return subprocess.run(["/usr/bin/open", str(app_path)], check=False).returncode == 0
+    return False
+
+
 async def mission(action, data):
+    if action == "judge":
+        return await run_in_threadpool(judge.respond, data)
+    if action == "judge-example" and not data:
+        return await run_in_threadpool(booth_example)
+    if action == "open-astudio" and data == {"open": "desktop"}:
+        return {"opened": await run_in_threadpool(open_astudio)}
     if action == "venue":
         reply = await run_in_threadpool(venue.respond, data, recorded_audit()["rows"][1])
         if reply["local"] and data.get("spoken", True):
@@ -184,6 +218,20 @@ async def mission(action, data):
     return (await workspace(PRIVACY, "/local/" + action, json=payload)).json()
 
 
+def scientific_request(request, operation, data):
+    # Reuse the harness's fixed case and confirmation gate. Uploads stay in the workbench.
+    if operation not in science.REQUEST:
+        raise ValueError()
+    owner = request.cookies.get("rv_science")
+    if not owner and operation != "run":
+        raise science.Refused(403)
+    session = owner or secrets.token_urlsafe()
+    response = JSONResponse(SCIENCE.call(session, operation, data))
+    if not owner:
+        response.set_cookie("rv_science", session, path="/mission", httponly=True, samesite="strict")
+    return response
+
+
 async def api(request):
     if request.headers.get("origin") != ORIGIN or request.headers.get("x-rv") != "local":
         return JSONResponse({"error": "Local requests only"}, 403)
@@ -195,7 +243,12 @@ async def api(request):
         data = await request.json()
         if not isinstance(data, dict):
             raise TypeError()
-        return JSONResponse(await mission(request.path_params["action"], data))
+        action = request.path_params["action"]
+        if action.startswith("scientific-"):
+            return scientific_request(request, action.removeprefix("scientific-"), data)
+        return JSONResponse(await mission(action, data))
+    except science.Refused as exc:
+        return JSONResponse({"error": "Scientific analysis request rejected"}, exc.code)
     except (httpx.HTTPError, OSError, sqlite3.Error):
         return JSONResponse({"error": "Workspace unavailable or request rejected"}, 503)
     except (ValueError, TypeError, KeyError, RecursionError):
@@ -226,6 +279,7 @@ async def speech(request):
 app = Starlette(
     routes=[
         Route("/mission/{action}", api, methods=["POST"]),
+        Route("/papers/Vega-2024.pdf", booth_paper),
         Route("/mission/venue-speech/{token}", speech, methods=["GET"]),
         Mount("/", StaticFiles(directory=ROOT / "dist", html=True, check_dir=False)),
     ]

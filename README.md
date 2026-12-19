@@ -8,9 +8,9 @@ Three local workspaces share Spark X2.6-4B.
 
 ## Open the LocalMind demo
 
-Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts privacy and citation review and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
+Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts the three workspaces and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
 
-Choose **Play intro**, finish the LocalMind conversation or select **Skip to demo**. The laptop opens the [research workspace](http://127.0.0.1:8767/?from=venue). Select **Paper processing** to mask and edit the fictional note, or **Citation analysis** to check the two claims against the original PDFs. Complete both in either order to read the revised draft. See the [rehearsal guide](game/README.md#meet-localmind).
+Choose **Play intro**, finish the LocalMind conversation or select **Skip to demo**. The laptop opens the [research workspace](http://127.0.0.1:8767/?from=venue). Select **Paper processing** to mask and edit the fictional note, or **Citation analysis** to check the two claims against the original PDFs. Complete both in either order to read the revised draft. Choose [Scientific analysis](http://127.0.0.1:8767/?from=venue&tool=science) to check the separate hardness example with Spark or open the CSV/XLSX workspace. See the [rehearsal guide](game/README.md#meet-localmind).
 
 In the [standalone Protocol Zero game](http://127.0.0.1:8767/), press **E** to travel to the next objective and **E** again to interact. Press **G** for narrated architecture diagrams, **B** to inspect the demo database, or **P** for presenter controls. Choose **Simulate edit locally** for a rehearsal without a cloud call. The mission uses a fictional case and two synthetic studies. No document is published.
 

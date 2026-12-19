@@ -1,5 +1,6 @@
 import './venue.css'
-import { afterlight, cycleLighting, windowsOpen, skyReady } from './daylight'
+import { booth, visitJudge } from './judge'
+import { cycleLighting, day, lightingMode, night, skyReady, updateDaylight } from './daylight'
 import { openProgram } from './program'
 import { surfacesReady } from './materials'
 import { recording } from './speech'
@@ -64,17 +65,52 @@ function load() {
 }
 const scene = load()
 const program = byId('program') as HTMLDialogElement
-const lightName = () =>
-  afterlight.value
-    ? tr('Afterlight', '余晖')
-    : windowsOpen.value
-      ? tr('Golden hour', '金色时刻')
-      : tr('Conference', '会场灯光')
+const daylight = byId('daylight')
+const lightText = daylight.querySelector('span')!
+let minute = -1
+function showDaylight(force = false) {
+  const next = updateDaylight(time)
+  if (!force && next === minute) return
+  minute = next
+  const clock = [Math.floor(minute / 60), minute % 60].map((n) => String(n).padStart(2, '0')).join(':')
+  const names = {
+    auto: tr('Auto', '自动') + ' · ' + clock,
+    golden: tr('Golden hour', '金色时刻'),
+    conference: tr('Conference', '会场灯光'),
+    afterlight: tr('Afterlight', '余晖'),
+  }
+  lightText.textContent = names[lightingMode]
+  label('daylight', tr('Lighting', '灯光') + ' · ' + names[lightingMode] + ' (L)')
+  daylight.classList.toggle('moon', night.value > 0.5)
+  if (lightingMode === 'auto') daylight.dataset.clock = clock
+  else delete daylight.dataset.clock
+  document.body.style.setProperty('--day', (day.value * 100).toFixed(1) + '%')
+  document.body.style.setProperty('--night', (night.value * 100).toFixed(1) + '%')
+}
 function showProgram() {
   if (chatting || seated || mode === 'laptop') return
   if (mode === 'tour' && !paused) pause()
   release()
   openProgram(() => draw(0))
+}
+let boothStart = 0
+let replying = false
+function showJudge() {
+  if (seated || chatting || mode === 'tour' || mode === 'laptop') return
+  release()
+  boothStart = time
+  replying = false
+  visitJudge(() => {
+    replying = true
+    boothStart = time
+    draw(0)
+  })
+  draw(0)
+}
+byId('judge-title-action').onclick = byId('judge-access').onclick = showJudge
+booth.onclose = () => {
+  last = performance.now()
+  draw(0)
 }
 byId('book').onclick = showProgram
 program.onclose = () => {
@@ -128,8 +164,7 @@ function controls() {
   byId('language').textContent = tr('中文', 'EN')
   byId('sound').innerHTML = icon(sound.muted ? 'muted' : 'volume')
   label('sound', tr(sound.muted ? 'Unmute' : 'Mute', sound.muted ? '打开声音' : '静音') + ' (M)')
-  label('daylight', tr('Lighting', '灯光') + ' · ' + lightName() + ' (L)')
-  byId('daylight').querySelector('span')!.textContent = lightName()
+  showDaylight(true)
   byId('book').hidden = !!chatting || seated
   label('book', tr('Teams and slides', '参赛队伍与幻灯片') + ' (B)')
   byId('book').querySelector('span')!.textContent = tr('Teams', '队伍')
@@ -139,6 +174,9 @@ function controls() {
   byId('place').textContent = tr('HackFlows S1   /   Qingdao', 'HackFlows S1   /   青岛')
   byId('play').querySelector('span')!.textContent = tr('Play intro', '播放开场')
   byId('live').querySelector('span')!.textContent = tr('Living venue', '互动会场')
+  byId('judge-title-action').textContent = tr('AStudio judge', 'AStudio 模拟评委')
+  byId('judge-access').hidden = !!chatting || seated || (mode !== 'walk' && mode !== 'live')
+  byId('judge-access').textContent = tr('AStudio judge  ·  J', 'AStudio 模拟评委  ·  J')
   byId('walk').textContent = tr('Walk in', '自由探索')
   byId('assist').textContent = tr('Play route', '自动引导')
   byId('sit').textContent = tr('Sit down  ·  E', '入座  ·  E')
@@ -253,6 +291,8 @@ function pause() {
   line(true)
 }
 function draw(dt: number) {
+  if (booth.open)
+    return scene.booth(reduced ? boothStart : time, reduced ? 3 : time - boothStart, replying)
   if (mode === 'title') scene.title(reduced ? 0 : time)
   else if (mode === 'laptop') {
     playhead = Math.min(1, playhead + dt / (reduced ? 0.12 : 1.85))
@@ -309,11 +349,21 @@ function footstep(distance: number, dt: number) {
   if (dt > 0 && n > step) sound.step()
   step = n
 }
-function tick(now: number) {
+function tick() {
+  // A queued frame can predate the last load or visibility change.
+  // Sample the same clock used when resuming so time never runs backward.
+  const now = performance.now()
   const dt = Math.min(0.15, (now - last) / 1000)
   last = now
-  if (!program.open && !paused && !opening && !(mode === 'title' && reduced) && !document.hidden) {
+  if (
+    !program.open &&
+    !paused &&
+    !opening &&
+    !((mode === 'title' || booth.open) && reduced && lightingMode !== 'auto') &&
+    !document.hidden
+  ) {
     time += dt
+    if (lightingMode === 'auto') showDaylight()
     draw(dt)
     sound.update(scene.camera, !!speaker || living.speaking)
   }
@@ -323,9 +373,9 @@ function toggleDaylight() {
   cycleLighting()
   controls()
   draw(0)
-  announce(lightName())
+  announce(lightText.textContent!)
 }
-byId('daylight').onclick = toggleDaylight
+daylight.onclick = toggleDaylight
 function toggleLight() {
   lit = !lit
   scene.bounce(lit)
@@ -384,7 +434,10 @@ function chat(visitor?: Visitor) {
 talk.onclick = () => {
   if (nearby) chat(nearby)
 }
-byId('goodbye').onclick = () => chat()
+byId('goodbye').onclick = () => {
+  if (chatting) scene.dismissVisitor(chatting)
+  chat()
+}
 function changeSeat() {
   if (mode !== 'live') return
   release()
@@ -408,13 +461,10 @@ timeline.oninput = () => {
 }
 let tap: { x: number; y: number } | undefined
 canvas.onpointerup = (e) => {
-  if (
-    tap &&
-    nearby &&
-    Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6 &&
-    scene.pickVisitor(e.clientX, e.clientY, scene.camera, nearby)
-  )
-    chat(nearby)
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) {
+    if (nearby && scene.pickVisitor(e.clientX, e.clientY, scene.camera, nearby)) chat(nearby)
+    else if (scene.pickJudge(e.clientX, e.clientY)) showJudge()
+  }
   tap = undefined
 }
 canvas.onpointerdown = (e) => {
@@ -472,7 +522,7 @@ stick.onpointermove = (e) => {
 stick.onlostpointercapture = release
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-  if (opening || mode === 'laptop' || program.open) return
+  if (opening || mode === 'laptop' || program.open || booth.open) return
   if (chatting && e.code === 'Escape') {
     chat()
     return
@@ -492,9 +542,13 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.code === 'KeyB') showProgram()
+  if (e.code === 'KeyJ') {
+    e.preventDefault()
+    return showJudge()
+  }
   if (mode === 'title' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
     e.preventDefault()
-    const choices = [byId('play'), byId('walk'), byId('live'), byId('demo')]
+    const choices = [byId('play'), byId('walk'), byId('live'), byId('judge-title-action'), byId('demo')]
     const i = choices.indexOf(document.activeElement as HTMLElement)
     choices[i < 0 ? 0 : (i + (e.code === 'ArrowUp' ? -1 : 1) + choices.length) % choices.length].focus()
   }
@@ -531,14 +585,32 @@ document.addEventListener('visibilitychange', () => {
   sound.play(mode !== 'title' && !paused && !document.hidden)
   last = performance.now()
 })
-addEventListener('resize', () => {
+function resizeVenue() {
   scene.resize()
   controls()
   draw(0)
-})
+}
+addEventListener('resize', resizeVenue)
+// Moving between a Retina display and an external screen can change only
+// pixel density. Rebind to the new value after each crossing.
+function watchDensity() {
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+    'change',
+    () => {
+      resizeVenue()
+      watchDensity()
+    },
+    { once: true },
+  )
+}
+watchDensity()
 await Promise.all([surfacesReady(), skyReady])
 const params = new URLSearchParams(location.search)
-if (params.get('start') === 'outside') enter('walk', false, true)
+if (params.get('judge') === '1') {
+  if (params.has('lang')) changeLanguage(params.get('lang') === 'zh' ? 'zh' : 'en')
+  enter('title')
+  showJudge()
+} else if (params.get('start') === 'outside') enter('walk', false, true)
 else enter(params.get('from') === 'game' ? 'live' : 'title')
 loading.remove()
 last = performance.now()

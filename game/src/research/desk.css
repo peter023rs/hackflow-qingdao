@@ -275,7 +275,7 @@ a {
 }
 .home-panel {
   margin-top: 34px;
-  width: min(680px, 94%);
+  width: min(880px, 97%);
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid #e4ebf7;
   border-radius: 24px;
@@ -420,9 +420,9 @@ a:focus-visible,
 }
 .services {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  width: min(680px, 94%);
+  width: min(880px, 97%);
   margin-top: 22px;
 }
 .services button {
@@ -433,7 +433,7 @@ a:focus-visible,
   border-radius: var(--radius);
   background: rgba(255, 255, 255, 0.9);
   box-shadow: var(--shadow);
-  padding: 18px;
+  padding: 18px 14px;
   text-align: left;
   font-size: 13px;
   color: var(--muted);
@@ -446,9 +446,13 @@ a:focus-visible,
   background: var(--primary-soft);
   border-radius: 12px;
 }
-.services button:last-child svg:first-child {
+.services [data-page='literature'] svg:first-child {
   background: #f1eafe;
   color: #7148ce;
+}
+.services [data-page='science'] svg:first-child {
+  background: #dcf6ef;
+  color: #007561;
 }
 .services button svg:last-child {
   margin-left: auto;
@@ -644,6 +648,18 @@ button:disabled {
   padding: 12px;
   border-radius: 12px;
 }
+@media (min-width: 801px) and (max-width: 1100px) {
+  .services button {
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+  }
+  .services button svg:last-child {
+    position: absolute;
+    top: 28px;
+    right: 16px;
+  }
+}
 @media (max-width: 800px) {
   #app {
     flex-direction: column;
@@ -680,13 +696,15 @@ button:disabled {
   }
   .nav-item {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     flex-direction: column;
     text-align: center;
     gap: 4px;
     justify-content: flex-start;
     margin: 0;
-    padding: 7px 3px;
-    font-size: 12px;
+    padding: 7px 1px;
+    font-size: clamp(10px, 2.95vw, 12px);
   }
   .home-wrap {
     padding: 22px 12px;
@@ -728,8 +746,61 @@ button:disabled {
     font-size: 18px;
   }
 }
+@media (max-width: 800px) and (max-height: 750px) {
+  .home-wrap {
+    padding-block: 12px;
+  }
+  .home-title {
+    font-size: 22px;
+  }
+  .home-sub {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .home-panel {
+    margin-top: 12px;
+  }
+  .home-input {
+    height: 68px;
+    padding-top: 4px;
+  }
+  .services {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .services button {
+    padding-block: 9px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+.side-foot [data-action='guide'] {
+  color: var(--primary-deep);
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .side-foot {
+    gap: 10px;
+  }
+  .side-foot [data-action='guide'] {
+    gap: 3px;
+  }
+  .side-foot [data-action='venue'] {
+    font-size: 0;
+    gap: 0;
+    min-width: 30px;
+    justify-content: center;
+  }
+}
+@media (max-width: 380px) {
+  .brand-name {
+    font-size: 14px;
+  }
+  .side-foot {
+    gap: 4px;
   }
 }

@@ -21,15 +21,23 @@ export function pedestrians(parent: Parent) {
   let simulation: ReturnType<typeof visitorsInHall>
   let last: Visitor | undefined
   let holdUntil = 0
+  // Let the speaker finish the goodbye gesture before retiring the prompt.
+  // A follow-up during that gesture resumes the same exchange.
+  const dismissed = new Set<Visitor>()
+  function dismiss(id: Visitor) {
+    dismissed.add(id)
+  }
   function reset() {
     simulation ??= visitorsInHall()
     simulation.reset()
+    dismissed.clear()
     last = undefined
     for (const person of people) person.reset()
   }
   function move(time: number, dt: number, player: T.Vector3, chatting?: Visitor, action?: LiveAction) {
     simulation.update(dt, player, chatting)
     if (chatting) {
+      dismissed.delete(chatting)
       last = chatting
       holdUntil = time + 0.55
     } else if (time > holdUntil) last = undefined
@@ -51,7 +59,11 @@ export function pedestrians(parent: Parent) {
     for (const person of people) {
       const pos = person.root.position
       const dist = pos.distanceTo(player)
-      if (dist > 3.4 || dist < 0.58) continue
+      if (dist > 3.4) {
+        dismissed.delete(person.id)
+        continue
+      }
+      if (dist < 0.58 || (person.id !== last && dismissed.has(person.id))) continue
       // Anchor to the body so head motion never moves a touch target.
       const pin = pos.clone()
       pin.y = 1.82
@@ -80,5 +92,5 @@ export function pedestrians(parent: Parent) {
   function location(id: Visitor) {
     return people.find((person) => person.id === id)!.root.position
   }
-  return { layer, move, nearby, location, reset, pick }
+  return { layer, move, nearby, location, reset, pick, dismiss }
 }

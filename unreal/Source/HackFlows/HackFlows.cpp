@@ -237,6 +237,8 @@ void AHackFlowsController::CreateOverlay()
                       SVerticalBox::Slot().AutoHeight()[MenuButton(
                           TEXT("B"), TEXT("Teams on stage"), TEXT("舞台队伍名单"), [this]() { StageView(); })] +
                       SVerticalBox::Slot().AutoHeight()[MenuButton(
+                          TEXT("J"), TEXT("AStudio judge"), TEXT("AStudio 模拟评委"), [this]() { LaunchJudge(); })] +
+                      SVerticalBox::Slot().AutoHeight()[MenuButton(
                           TEXT("E"), TEXT("Open demo"), TEXT("进入演示"), [this]() { LaunchDemo(); })]] +
              SOverlay::Slot()
                  .HAlign(HAlign_Right)
@@ -393,8 +395,8 @@ void AHackFlowsController::Refresh()
     {
         if (!Nearest.IsEmpty())
             Keys = Local(TEXT("T   Talk     "), TEXT("T   对话     "));
-        Keys += Local(TEXT("WASD   Walk     B   Slides     P   People     H   Hide     Backspace   Menu"),
-                      TEXT("WASD   移动     B   幻灯片     P   人物     H   隐藏     退格   菜单"));
+        Keys += Local(TEXT("WASD   Walk     B   Slides     J   AStudio     P   People     H   Hide     Backspace   Menu"),
+                      TEXT("WASD   移动     B   幻灯片     J   AStudio     P   人物     H   隐藏     退格   菜单"));
     }
     Controls->SetText(FText::FromString(Keys));
 }
@@ -438,8 +440,8 @@ void AHackFlowsController::EnterVenue(bool Outside)
     Narrator.Empty();
     Caption.Empty();
     Nearest.Empty();
-    Look = Outside ? FRotator(6.08, 5.9, 0) : FRotator(-5, 0, 0);
-    Position = Outside ? FVector(-4745, -1439, 162) : FVector(-628, 0, 162);
+    Look = Outside ? FRotator(4.34, 4.30, 0) : FRotator(-5, 0, 0);
+    Position = Outside ? FVector(-5248, -1439, 162) : FVector(-628, 0, 162);
     if (Room)
         Room->SetVolumeMultiplier(bMuted || !bPopulated ? 0.f : .11f);
     if (!Room)
@@ -495,8 +497,8 @@ void AHackFlowsController::UpdateWalk(float Dt)
     if (IsOpen(Position + FVector(0, Delta.Y, 0)))
         Position.Y += Delta.Y;
     Distance += FVector::Dist2D(Start, Position);
-    const float Outside = FMath::SmoothStep(3420., 4380., -Position.X);
-    SetView(Position + FVector(0, 0, 1.28 * FMath::Sin(Distance * PI / 36)), Look, 83.f - 9.f * Outside);
+    const float Outside = FMath::SmoothStep(3540., 5248., -Position.X);
+    SetView(Position + FVector(0, 0, 1.28 * FMath::Sin(Distance * PI / 36)), Look, 83.f - 27.5f * Outside);
     FString Candidate;
     double Best = 375.;
     if (bPopulated)
@@ -797,6 +799,11 @@ void AHackFlowsController::PlayerTick(float DeltaSeconds)
             TourFrame(Dt);
         return;
     }
+    if (WasInputKeyJustPressed(EKeys::J))
+    {
+        LaunchJudge();
+        return;
+    }
     if (WasInputKeyJustPressed(EKeys::B))
         StageView();
     if (bTitle && WasInputKeyJustPressed(EKeys::V))
@@ -919,6 +926,13 @@ void AHackFlowsController::CycleLanguage()
     Refresh();
 }
 
+void AHackFlowsController::LaunchJudge()
+{
+    Quiet();
+    const FString URL = Server + TEXT("/venue.html?judge=1&lang=") + Local(TEXT("en"), TEXT("zh"));
+    FPlatformProcess::LaunchURL(*URL, nullptr, nullptr);
+}
+
 void AHackFlowsController::LaunchDemo()
 {
     Quiet();
@@ -957,7 +971,7 @@ void AHackFlowsController::TourFrame(float Dt)
     if (!bPopulated)
     {
         if (T < 2.2f)
-            Shot(0, 2.2, {-4745, -1448, 158}, {-4310, -1382, 159}, {-3510, -1437, 300 - 32 * T}, 70.5, 0);
+            Shot(0, 2.2, {-5248, -1441, 166}, {-4880, -1400, 162}, {-3510, -1437, 303 - 27 * T}, 54.43, 0);
         else if (T < 4.0f)
             Shot(2.2, 4, {-3188, -1303, 158}, {-2942, -1297, 158}, {-1798, -1296, 147}, 70, 0);
         else if (T < 6.1f)
@@ -975,7 +989,7 @@ void AHackFlowsController::TourFrame(float Dt)
             Shot(18.1, 20.5, {-270, 128, 139}, {-235, 164, 115}, {-171, 172, 87}, 54.43, 113 - 19 * (T - 18.1));
     }
     else if (T < 1.9f)
-        Shot(0, 1.9, {-4745, -1467, 158}, {-4340, -1389, 159}, {-3510, -1435, 305 - 37 * T}, 71, 0);
+        Shot(0, 1.9, {-5248, -1444, 164}, {-4850, -1413, 161}, {-3510, -1435, 305 - 37 * T}, 55, 0);
     else if (T < 3.34f)
         Shot(1.9, 3.34, {-3143, -1300, 158}, {-2878, -1300, 158}, {-1800, -1296, 132}, 82, 0);
     else if (T < 4.94f)

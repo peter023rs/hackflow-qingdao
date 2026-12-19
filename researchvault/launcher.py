@@ -58,6 +58,7 @@ HOST = "127.0.0.1"
 APP_PORT = 8765
 CITATION_PORT = 8766
 GAME_PORT = 8767
+SCIENTIFIC_PORT = 8768
 GAME = Path(__file__).resolve().parents[1] / "game"
 
 
@@ -227,6 +228,14 @@ def get(port, path):
 
 def ready(port, *, game=False):
     try:
+        if port == SCIENTIFIC_PORT:
+            return json.loads(get(port, "/health")) == {
+                "service": "researchvault-scientific",
+                "version": "1",
+                "backend": str(PORT),
+                "ready": True,
+                "planning": "mock",
+            }
         if port == GAME_PORT:
             return b"ResearchVault | Protocol Zero" in get(port, "/")
         if port == CITATION_PORT:
@@ -386,6 +395,15 @@ def start(system, no_browser, check, cpu, citations=False, game=False, unreal=Fa
                 args.append("--no-browser")
             return run_scientific(args)
         processes = [model]
+        if game:
+            processes.append(
+                stack.enter_context(
+                    service(
+                        SCIENTIFIC_PORT,
+                        [sys.executable, "-m", "rv_visual.server", "--backend", str(PORT), "--no-browser"],
+                    )
+                )
+            )
         for web_port, module in workspaces:
             processes.append(
                 stack.enter_context(service(web_port, [sys.executable, "-m", module], game=game))
@@ -461,7 +479,7 @@ def main():
     workspace.add_argument(
         "--game",
         action="store_true",
-        help="Open the LocalMind venue, Protocol Zero and both workspaces",
+        help="Open the LocalMind venue, Protocol Zero and all three workspaces",
     )
     workspace.add_argument(
         "--unreal", action="store_true", help="Run the native HackFlows venue on Apple silicon"

@@ -1,0 +1,114 @@
+{
+  "privacy": {
+    "en": {
+      "tab": "Privacy",
+      "title": "Who sees Maya’s name?",
+      "labels": [
+        "Private note",
+        "Spark scans locally",
+        "Mask the details",
+        "Choose an editor",
+        "Check the reply",
+        "Restore locally"
+      ],
+      "details": [
+        "Maya Chen · RV-481",
+        "Review flagged details",
+        "Maya becomes ID-01",
+        "Local or approved GPT",
+        "Verify codes and facts",
+        "ID-01 becomes Maya"
+      ]
+    },
+    "zh": {
+      "tab": "隐私脱敏",
+      "title": "谁能看到患者的姓名？",
+      "labels": ["虚构病例", "本机模型扫描", "替换敏感信息", "选择编辑方式", "本机核对回复", "还原姓名"],
+      "details": [
+        "Maya Chen · RV-481",
+        "确认星火标出的隐私信息",
+        "用 ID-01 代替 Maya",
+        "本机编辑或授权云端润色",
+        "核对代号与关键事实",
+        "把 ID-01 换回 Maya"
+      ]
+    }
+  },
+  "citations": {
+    "en": {
+      "tab": "Citations",
+      "title": "Did fatigue fall by 30% or 13%?",
+      "labels": [
+        "Load the papers",
+        "Index each page",
+        "Find the claim",
+        "Compare the numbers",
+        "Check the source",
+        "Approve the fix"
+      ],
+      "details": [
+        "Lin (2025) and Reed (2024)",
+        "Keep the file and page number",
+        "The draft reports a 30% drop",
+        "Spark flags the mismatch",
+        "Lin, page 1 · 13% drop",
+        "Replace 30% with 13%"
+      ]
+    },
+    "zh": {
+      "tab": "引用核验",
+      "title": "疲劳评分下降了 30% 还是 13%？",
+      "labels": ["导入两篇论文", "按页建立索引", "定位论断", "对比两个数字", "核对原文", "确认修改"],
+      "details": [
+        "Lin（2025）和 Reed（2024）",
+        "保留文件名和页码",
+        "初稿称疲劳评分下降了 30%",
+        "星火标出数值冲突",
+        "Lin 的论文第 1 页写的是 13%",
+        "将初稿的 30% 改为 13%"
+      ]
+    }
+  },
+  "science": {
+    "en": {
+      "tab": "Scientific analysis",
+      "title": "How far off were the predictions?",
+      "labels": [
+        "Load the data",
+        "Confirm the columns",
+        "Find each error",
+        "Mean absolute error",
+        "Check the claim",
+        "Plot and export"
+      ],
+      "details": [
+        "Three hardness tests in HV",
+        "Measured vs. predicted",
+        "Predicted − measured",
+        "(1 + 2 + 3) ÷ 3 = 2 HV",
+        "Claim 0.15 HV · Result 2.00 HV",
+        "Save the error chart locally"
+      ]
+    },
+    "zh": {
+      "tab": "科学分析",
+      "title": "预测硬度与实测值相差多少？",
+      "labels": [
+        "导入硬度数据",
+        "确认两列数据",
+        "逐行计算误差",
+        "求平均绝对误差",
+        "核对论文数值",
+        "绘图并导出"
+      ],
+      "details": [
+        "三组测试，单位为 HV",
+        "确认实测值与预测值",
+        "预测值减去实测值",
+        "(1 + 2 + 3) ÷ 3 = 2 HV",
+        "论文 0.15 HV · 复算 2.00 HV",
+        "在本机保存误差图"
+      ]
+    }
+  }
+}

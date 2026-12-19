@@ -6,7 +6,7 @@ A first-person presentation of a single fictional manuscript. The game runs in a
 
 Use the [project setup](../README.md) and install Node.js with npm (22.12+ or a current LTS). Use a desktop browser with WebGL 2 and hardware acceleration. From the repository root run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. Keep the terminal open. The first run downloads the locked npm packages. Later builds can run offline.
 
-The launcher builds the TypeScript app, reuses compatible running services and starts any missing ones. The launcher opens [the venue](http://127.0.0.1:8767/venue.html). The [Protocol Zero title screen](http://127.0.0.1:8767/) remains available directly. The [privacy workspace](http://127.0.0.1:8765/) and [citation workspace](http://127.0.0.1:8766/) remain available. Spark runs on loopback port 18088. Use `--game --check` to build and exercise the two local model operations without calling a cloud editor.
+The launcher builds the TypeScript app, reuses compatible running services and starts any missing ones. The launcher opens [the venue](http://127.0.0.1:8767/venue.html). The [Protocol Zero title screen](http://127.0.0.1:8767/) remains available directly. The [privacy workspace](http://127.0.0.1:8765/), [citation workspace](http://127.0.0.1:8766/) and [scientific workspace](http://127.0.0.1:8768/) remain available. Spark runs on loopback port 18088. Use `--game --check` to build and exercise the two local model operations without calling a cloud editor.
 
 ## Native Unreal venue
 
@@ -19,7 +19,7 @@ Open [the HackFlows entrance](http://127.0.0.1:8767/venue.html) or select **Meet
 - **On stage** choose the language, press **F** for full screen, choose **Play intro** and press **H** to hide the controls. Captions remain visible. The 20.5-second sequence opens the research workspace. Pause and scrub to the final frame to hold it during rehearsal.
 - **For an empty hall** choose **Walk in**. You start at the hall entrance. Walk with WASD or the arrow keys, drag to look, or double-click for mouse look. Touchscreens have a thumbstick. Find the navy LocalMind sign on the right side of the center aisle. Press **E** or tap **Sit down**. **Play route** restarts the guided sequence.
 - **For the full approach** choose **Walk in** and then **Start outside**. Enter through the right doors, follow the white light strips and turn right at the sunset banner. Turn left at the end of the signature wall. **Hall entrance** takes you back to the auditorium doorway.
-- **For lighting** use **L** to cycle through Afterlight, Golden hour and Conference. The first two add a fictional west window wall. Conference shows the enclosed hall from the supplied footage. The choice persists on this device.
+- **For lighting** the venue starts in **Auto** at 17:00. A day takes ten minutes of active play. Sunset arrives after 25 seconds, followed by twilight, moonlight and dawn. The toolbar clock, interface colors, shadows and reflections follow the same cycle. Pausing the intro or hiding the tab freezes the clock. Press **L** or tap the lighting control to cycle through Golden hour, Conference, Afterlight and Auto. Conference shows the enclosed hall from the supplied footage. The mode persists on this device. Reloading starts a fresh day.
 - **For team names** press **B** or choose **Teams** to search the 79 entries on the three event slides. Select a match to project its slide onto the stage. The two 111 entries are intentional. See the [art credits](src/venue/art/README.md).
 - **For graphics** press **Q** or select the sliders icon to cycle between High, Native and Low. The message shows the render dimensions. High caps the render at 2.55 million pixels. Native uses the device resolution. Low caps the render at one million pixels and skips the mirror and post-processing passes.
 - **To rehearse** press **Space** to pause and drag the timeline to a shot. Press **G** to compare bounced light at the same camera angle. **M** mutes audio, **R** plays from the beginning and **Esc** returns to the entrance.
@@ -29,6 +29,30 @@ For a lightweight local preview, run `npm ci` once in `game/`, then `npm run bui
 ### Laptop workspace
 
 The browser and Unreal venues share the same laptop URL. The interface adapts [MIya131’s research platform](https://github.com/peter023rs/hackflow-qingdao/tree/d19910f909298c3bd017ec5ec3057c60683796da/ai-research-platform) to the local ResearchVault services. Search the two PDFs by English phrase, author or number, or select **Paper processing** or **Citation analysis**. Both services use the same fictional case. Switching tools preserves progress and cancels any unused cloud approval. **Return to venue** clears the review and opens the browser aisle.
+
+Choose [Scientific analysis](http://127.0.0.1:8767/?from=venue&tool=science) on the laptop to compare three fictional hardness measurements with predictions. **Analyze with Spark** checks the reported 0.15 HV against the calculated 2.00 HV. Only a live result can be confirmed. **View recorded example** works without Spark. This example is independent of the manuscript and the two game missions. **Open CSV / XLSX workspace** opens the [full workbench](../SCIENTIFIC_DEMO.md) in a separate tab when launched with `--game` or `--unreal`.
+
+### Illustrated walkthroughs
+
+Choose **How it works** on the laptop or **Systems → Sketch guide** in Protocol Zero. The [standalone guide](http://127.0.0.1:8767/guide.html) also works without WebGL. Switch between the three diagrams and read them in English or Chinese. Closing the guide preserves the current review.
+
+- [Privacy](http://127.0.0.1:8767/guide.html?topic=privacy) follows a fictional name through masking, optional cloud editing, validation and restoration.
+- [Citations](http://127.0.0.1:8767/guide.html?topic=citations) compares the draft’s 30% with the original paper’s 13%.
+- [Scientific analysis](http://127.0.0.1:8767/guide.html?topic=science) computes mean absolute error from three rows and checks the reported value.
+
+The [diagrams](src/sketch/) use hand-drawn SVGs and [Kalam Bold](src/sketch/Kalam-OFL.txt). All six steps appear together. Viewing them requires no audio or external service.
+
+### AStudio practice judge
+
+Choose **AStudio judge** on the menu, press **J** while exploring, or click the blue booth on the left as you enter the hall. The [direct link](http://127.0.0.1:8767/venue.html?judge=1) also works from the Unreal menu via **J**. **Esc** closes the booth and clears the conversation.
+
+Lan is a fictional judge for pitch practice. Local Spark X2.6-4B answers in English or Chinese. Links under each response show the retrieved sections or filing pages. Lan has no access to official scores. Check time-sensitive answers against the linked sources.
+
+The judge combines [AStudio topics](../research-notes/astudio.md) and [company research](../research-notes/iflytek.md) with the official AStudio guides, policies and selected iFlytek filings. This public index is separate from user libraries. Chinese search uses BGE, English summaries use MiniLM, and local Spark translates English searches to find additional Chinese passages. If the index is absent the judge can still search the bilingual notes by keyword. If Spark is unavailable the booth can display a matching note.
+
+To rebuild from the repository root, install both [semantic and Chinese search models](../README.md) with `./setup.sh --semantic --rag` or the Windows equivalent, then run `.venv/bin/python -m researchvault.judge_index` (Windows `.venv\Scripts\python.exe -m researchvault.judge_index`). This downloads only the listed public sources and replaces `rag_store/astudio-judge.sqlite3` after a successful build. The database stays local and is ignored by Git. Review the bilingual topics and update the [filing list](../researchvault/judge_index.py) for new reports. Chat itself needs no web access.
+
+In **Citation challenge**, run the local ResearchVault search and compare the quote against the fictional Vega PDF. To repeat the task in AStudio, [configure the citation Skill and MCP server](../README.md#use-researchvault-in-astudio) with the default example library. Copy the prompt, open the desktop app, select `@researchvault-citations` and paste it. On macOS, **Open AStudio** launches the installed application. The game never submits the prompt or chat history to AStudio.
 
 ### Living venue
 
@@ -52,11 +76,11 @@ Run `npm test -- animation.spec.ts movement.spec.ts living.spec.ts npc-speech.sp
 
 ### Reference material and rendering
 
-The three walkthroughs and seven reference thumbnails show an enclosed auditorium lit by continuous LED strips. The shell, sloping wall lights, columns, folding desks, front armchairs and stage were modeled from those views. The default Afterlight treatment adds fictional glazing and a skyline for directional light. The team confirmed the side of the aisle. Room dimensions, row spacing, the exact seat and the street beyond the entrance are estimates. The stage uses the supplied opening deck. Desk screens, signatures and noticeboard contents are illustrative.
+The three walkthroughs and seven reference thumbnails show an enclosed auditorium lit by continuous LED strips. The shell, sloping wall lights, columns, folding desks, front armchairs and stage were modeled from those views. The automatic lighting cycle adds fictional glazing and a skyline for directional light. The team confirmed the side of the aisle. Room dimensions, row spacing, the exact seat and the street beyond the entrance are estimates. The stage uses the supplied opening deck. Desk screens, signatures and noticeboard contents are illustrative.
 
 [layout.ts](src/venue/layout.ts) contains the floor plan and collision boundaries. [entrance.ts](src/venue/entrance.ts) and [architecture.ts](src/venue/architecture.ts) build the two ends of the route. After a layout change, check the shots in [scene.ts](src/venue/scene.ts) and run `npm test -- route.spec.ts venue.spec.ts` in `game/`.
 
-[irradiance.ts](src/venue/irradiance.ts) estimates two diffuse bounces between simplified surface patches at startup. For golden hour, [sunlight.ts](src/venue/sunlight.ts) also renders the geometry from the sun, then gathers the light reflected by those surfaces into a grid of probes. [light.ts](src/venue/light.ts) combines those estimates with live shadows and a mirrored camera for the polished floor. [contact.ts](src/venue/contact.ts) captures the height of the laptop, moving hands and nearby objects to shade small gaps. [camera.ts](src/venue/camera.ts) samples the sun shadow map along each sightline for light shafts, then applies depth-based occlusion, selective focus and highlight diffusion. High and Native render in linear HDR before mapping to the display. **G** toggles bounced light at fixed exposure.
+[irradiance.ts](src/venue/irradiance.ts) estimates two diffuse bounces between simplified surface patches at startup. [solar.ts](src/venue/solar.ts) computes the sun direction and twilight from elapsed game time. [sunlight.ts](src/venue/sunlight.ts) renders the geometry from the low west sun once and gathers reflected light into a grid of probes. The contribution fades as the sun moves away from that angle. [light.ts](src/venue/light.ts) combines those estimates with live shadows and a mirrored camera for the polished floor. [contact.ts](src/venue/contact.ts) captures the height of the laptop, moving hands and nearby objects to shade small gaps. [camera.ts](src/venue/camera.ts) samples the sun shadow map along each sightline for light shafts, then applies depth-based occlusion, selective focus and highlight diffusion. High and Native render in linear HDR before mapping to the display. **G** toggles bounced light at fixed exposure.
 
 The people use six fictional portraits fitted to animated 3D faces. [Asset notes](src/venue/people/README.md) describe their creation and the Apache-licensed MediaPipe geometry. The crowd reuses these faces. Jaw movement follows speech amplitude and falls back to animation when audio is unavailable.
 

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { tree, hedge } from './foliage'
-import { box, group, mesh, plane, steel, texture, type Parent } from '../geometry'
-import { alloy, graphite, trim } from './materials'
+import { box, group, mesh, steel, texture, type Parent } from '../geometry'
+import { alloy, graphite, trim, scan } from './materials'
 import { galvanized, line, render } from './serviceLane'
 import { rod } from './architecture'
 
@@ -21,70 +21,95 @@ function random(seed: number) {
 }
 // The nearest blocks are across the perimeter wall. Recesses, vertical
 // concrete piers, roof caps and balcony slabs stay separate from the glazing.
-function residential(id: number) {
-  const rng = random(7986 + id)
-  const map = texture(1024, 2048, (c) => {
-    c.fillStyle = ['#6e645c', '#514843', '#54626a'][id]
-    c.fillRect(0, 0, 1024, 2048)
-    for (let floor = 0; floor < 16; floor++) {
-      for (let bay = 0; bay < 8; bay++) {
-        const x = bay * 128,
-          y = floor * 128
-        const lit = rng() < 0.108
-        c.fillStyle = lit
-          ? '#e0a173'
-          : ['#37434a', '#3f5056', '#576772', '#464d54', '#43535b'][Math.floor(rng() * 5)]
-        c.fillRect(x + 5, y + 11, 118, 96)
-        for (let s = 0; s < 3; s++) {
-          if (rng() < 0.55) {
-            c.fillStyle = lit
-              ? '#ffdeb3'
-              : ['#6f7675', '#8c8681', '#999594', '#595957'][Math.floor(rng() * 4)]
-            c.fillRect(x + s * 39 + 7, y + 14, 36, rng() * 76 + 10)
-          }
-          c.fillStyle = '#272d33'
-          c.fillRect(x + s * 39 + 5, y + 11, 3, 96)
-          c.fillRect(x + 6, y + 37, 116, 3)
-          c.fillRect(x + 6, y + 84, 116, 2)
-        }
-        const shadow = c.createLinearGradient(x, y, x, y + 62)
-        shadow.addColorStop(0, '#191619aa')
-        shadow.addColorStop(1, '#18171100')
-        c.fillStyle = shadow
-        c.fillRect(x, y, 128, 63)
-        c.fillStyle = '#aea595'
-        c.fillRect(x, y + 107, 128, 5)
-        if (id !== 2) {
-          c.fillStyle = '#baa891'
-          c.fillRect(x, y, 11, 128)
-          c.fillRect(x, y + 110, 128, 14)
-        } else {
-          c.fillStyle = '#9da4a0'
-          c.fillRect(x, y + 113, 128, 12)
-        }
-        if (rng() < 0.26) {
-          c.fillStyle = '#8f908c'
-          c.fillRect(x + 21, y + 87, 34, 19)
-          c.fillStyle = '#61676a'
-          c.beginPath()
-          c.arc(x + 33, y + 96, 7, 0, 6.283)
-          c.fill()
-        }
-      }
+// Each floor samples enclosed balconies, stair windows and air-conditioner
+// bays separately. Irregular source rows are mapped onto 2.94 metre slabs.
+const elevation = scan('balconies')
+const curtains = [0xc5cfd8, 0xe4dbce, 0xafc4d4].map((color) => {
+  const m = new T.MeshStandardMaterial({
+    map: elevation,
+    color,
+    roughness: 0.428,
+    metalness: 0.13,
+    emissiveMap: elevation,
+    emissive: 0x4f5154,
+  })
+  m.userData.finish = 'residential'
+  return m
+})
+for (const surface of [...curtains, limestone, buff, slate, parapet]) surface.userData.distant = true
+const bands = [3, 196, 381, 563, 746, 909, 1059, 1180]
+const apertures = [
+  [12, 215],
+  [294, 494],
+  [494, 697],
+  [697, 963],
+  [1041, 1246],
+  [217, 294],
+  [962, 1043],
+]
+function flats(
+  p: Parent,
+  id: number,
+  span: number,
+  floors: number,
+  x: number,
+  z: number,
+  seed: number,
+  end = false,
+) {
+  const rng = random(seed)
+  const coords: number[] = [],
+    uv: number[] = [],
+    index: number[] = []
+  const widths = end
+    ? [0.5, 0.5]
+    : id === 0
+      ? [0.186, 0.076, 0.22, 0.22, 0.076, 0.222]
+      : id === 1
+        ? [0.244, 0.21, 0.092, 0.21, 0.244]
+        : [0.241, 0.256, 0.255, 0.248]
+  let a = -span / 2
+  widths.forEach((fraction, column) => {
+    const b = a + fraction * span
+    const forward = end ? 0.18 : fraction < 0.12 ? 0.127 : 0.213 + ((column + id) % 3) * 0.108
+    for (let floor = 0; floor < floors; floor++) {
+      const y = 3.8 + 2.94 * floor,
+        next = y + 2.94
+      const n = fraction < 0.12 ? 5 + (column % 2) : Math.floor(rng() * 5)
+      const start = Math.floor(rng() * 7)
+      const [u, v] = apertures[n]
+      const flip = rng() < 0.46
+      const y0 = 1 - (bands[start + 1] - 1.6) / 1254,
+        y1 = 1 - (bands[start] + 1.6) / 1254
+      const l = (flip ? v : u) / 1254,
+        r = (flip ? u : v) / 1254
+      const at = coords.length / 3
+      coords.push(a, y, forward, b, y, forward, b, next, forward, a, next, forward)
+      uv.push(l, y0, r, y0, r, y1, l, y1)
+      index.push(at, at + 1, at + 2, at, at + 2, at + 3)
     }
+    if (!end) {
+      box(
+        p,
+        fraction < 0.12 ? slate : limestone,
+        x + a,
+        3.8 + 1.47 * floors,
+        z + 0.258,
+        id === 2 ? 0.113 : 0.214,
+        2.94 * floors,
+        0.607,
+      )
+    }
+    a = b
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  const windows = new T.MeshStandardMaterial({
-    map,
-    roughness: 0.37,
-    metalness: 0.19,
-    emissive: 0x54504c,
-    emissiveMap: map,
-  })
-  windows.userData.finish = 'residential'
-  return windows
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  const wall = mesh(p, g, curtains[id], x, 0, z)
+  if (end) wall.rotation.y = Math.PI / 2
 }
-const curtains = [0, 1, 2].map(residential)
 function highrise(
   parent: Parent,
   x: number,
@@ -110,27 +135,32 @@ function highrise(
     const span = width * 0.5 - 1.2
     const mid = width * 0.25
     for (const s of [-1, 1]) {
-      plane(side, curtains[id], s * mid, (h + 3.6) / 2, d / 2 + 0.022, span, h - 3.6)
+      flats(
+        side,
+        id,
+        span,
+        floors,
+        s * mid,
+        d / 2 + 0.024,
+        94 + Math.round(x * 31 + z * 48) + sign * 39 + s * 631,
+      )
       box(side, material, s * mid, 1.97, d / 2 + 0.315, span, 3.94, 0.42)
       box(side, slate, s * (width * 0.5 - 0.406), h * 0.5, d / 2 + 0.148, 0.613, h, 0.342)
-      for (let i = -2; i <= 2; i++)
+      for (let n = 0; n < floors; n++) {
         box(
           side,
-          i === 0 ? material : limestone,
-          s * mid + (i * span) / 5,
-          h * 0.5,
-          d * 0.5 + 0.232,
-          i === 0 ? 0.548 : 0.274,
-          h,
-          0.631,
+          id === 2 ? buff : material,
+          s * mid,
+          3.8 + n * 2.94,
+          d / 2 + 0.301,
+          span,
+          id === 2 ? 0.184 : 0.134,
+          0.478,
         )
-      for (let n = 0; n < floors; n++) {
-        box(side, id === 2 ? buff : material, s * mid, 3.8 + n * 2.94, d / 2 + 0.232, span, 0.25, 0.54)
       }
     }
     box(side, slate, 0, h / 2, d / 2 + 0.21, 0.88, h, 0.632)
-    plane(side, curtains[id], width / 2 + 0.02, (h + 3.53) / 2, -2.47, 5.42, h - 3.53).rotation.y =
-      Math.PI / 2
+    flats(side, id, 5.42, floors, width / 2 + 0.027, -2.47, sign * 47 + Math.round(x * z), true)
     for (const n of [-1, 1]) box(side, slate, width / 2 + 0.09, h / 2, -2.47 + n * 2.72, 0.207, h, 0.275)
   }
 }

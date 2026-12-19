@@ -12,6 +12,8 @@ import type { Visitor } from './projects'
 import { pedestrians } from './pedestrians'
 import type { LiveAction } from './living'
 import { cameraPipeline } from './camera'
+import { bodyCamera } from './bodyCamera'
+import { judgeStand } from './judgeStand'
 import { desktop } from './graphics'
 
 export const duration = 20.5,
@@ -21,7 +23,6 @@ const origin = new V(0, 0, startZ),
   aisle = new V(0.26, 0, turnZ)
 const atDesk = new V(seat.x, 0, seat.z - 0.16)
 const end = new V(hinge.x, hinge.y, hinge.z)
-const up = new V(0, 1, 0)
 const across = new V(1, 0, 0)
 const track = (from: T.Vector3) =>
   new T.CatmullRomCurve3([from.clone(), new V(seat.x - 0.94, 0, seat.z - 0.09), atDesk])
@@ -44,11 +45,12 @@ export function createVenue(canvas: HTMLCanvasElement) {
 
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(56, 1, 0.028, 235)
+  const camera = new T.PerspectiveCamera(56, 1, 0.053, 235)
   const { people, chairAtDesk, lid, animate, visibility, screenLight } = buildHall(scene)
   const player = actor(people, 'player')
   shadow(player.root, 0, 0, 0.89, 0.8)
   const crowd = pedestrians(people)
+  const standScene = judgeStand(scene)
   const others = (
     [
       ['aisle', 0, -1],
@@ -73,25 +75,35 @@ export function createVenue(canvas: HTMLCanvasElement) {
   let approach = standard,
     joinAngle = -0.27,
     joinStep = walkDistance
-  let yaw = 0,
-    tilt = 0,
-    stride = 0
   const position = player.root.position
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const mount = bodyCamera(reduced)
 
+  // A Retina window at 1920 × 1080 has the same backing store as a 4K
+  // desktop at 100% scale. Size the canvas once, in physical pixels.
+  const gl = renderer.getContext()
+  const targetLimit = Math.min(
+    renderer.capabilities.maxTextureSize,
+    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+  )
+  const [maxWidth, maxHeight] = gl.getParameter(gl.MAX_VIEWPORT_DIMS)
+  const coarse = matchMedia('(pointer: coarse)')
   function resize() {
-    const w = innerWidth,
-      h = innerHeight
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight)
     camera.aspect = w / h
     const screenScale = Math.max(1, 1.19 / camera.aspect, camera.aspect / 2.5)
     desktop.map!.repeat.setScalar(screenScale)
     desktop.map!.offset.setScalar((1 - screenScale) / 2)
-    renderer.setPixelRatio(
-      quality === 'native'
-        ? devicePixelRatio
-        : Math.min(devicePixelRatio, 1.85, Math.sqrt((quality !== 'low' ? 2550000 : 1000000) / (w * h))),
+    const high = coarse.matches ? 2_550_000 : 4096 * 2160
+    const budget = quality === 'native' ? Infinity : quality === 'low' ? 1_000_000 : high
+    const ratio = Math.min(
+      devicePixelRatio,
+      Math.sqrt(budget / (w * h)),
+      Math.min(targetLimit, maxWidth) / w,
+      Math.min(targetLimit, maxHeight) / h,
     )
-    renderer.setSize(w, h, false)
+    renderer.setDrawingBufferSize(w, h, ratio)
   }
   resize()
   function shoot(eye: T.Vector3, target: T.Vector3, fov: number) {
@@ -120,9 +132,9 @@ export function createVenue(canvas: HTMLCanvasElement) {
     if (t < 1.9) {
       const a = smooth(t, 0, 2.55)
       shoot(
-        new V(-14.67 + a * 0.76, 1.59 + bob, 47.45 - 2.13 * t),
-        new V(-14.32 + a * 0.89, 3.08 - a * 1.36, 34.3),
-        44 + narrow * 44,
+        new V(-14.49 + a * 0.43, 1.63 + bob, 52.48 - 2.13 * t),
+        new V(-14.32 + a * 0.89, 3.03 - a * 1.11, 34.3),
+        33 + narrow * 54,
       )
     } else if (t < 3.34) {
       shoot(
@@ -184,6 +196,9 @@ export function createVenue(canvas: HTMLCanvasElement) {
     mouth = live?.mouth,
     tour = false,
   ) {
+    standScene.root.visible = walking
+    standScene.judge.root.visible = people.visible
+    if (walking && people.visible) standScene.judge.pose(time, {})
     crowd.layer.visible = walking
     const focus = others.find((a) => a.id === speaker)?.root.position ?? position
     for (const person of others) {
@@ -229,15 +244,15 @@ export function createVenue(canvas: HTMLCanvasElement) {
     position.copy(origin)
     player.root.visible = false
     player.root.rotation.y = 0
-    yaw = tilt = stride = 0
+    mount.reset()
     joinAngle = -0.27
     approach = standard
     joinStep = walkDistance
   }
   function join() {
     approach = track(position)
-    joinAngle = Math.atan2(Math.sin(yaw), Math.cos(yaw))
-    joinStep = stride
+    joinAngle = Math.atan2(Math.sin(mount.yaw), Math.cos(mount.yaw))
+    joinStep = mount.distance
   }
   function tour(t: number, time: number, speaker?: Member, mouth?: number) {
     player.root.visible = t >= arrival
@@ -290,7 +305,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
   function stand() {
     reset()
     position.copy(aisle)
-    tilt = -0.12
+    mount.reset(0, -0.12)
   }
   function table(time: number, live?: LiveAction, zoom = 0) {
     const z = seat.z
@@ -339,28 +354,11 @@ export function createVenue(canvas: HTMLCanvasElement) {
     )
     render(quality, 3.57 + portrait * 1.17)
   }
-  function look(dx: number, dy: number) {
-    yaw -= dx * 0.004
-    tilt = clamp(tilt - dy * 0.004, -1.36, 1.33)
-  }
   function walk(dx: number, dz: number, dt: number, time: number, visitor?: Visitor, live?: LiveAction) {
     room(time, people.visible ? 0 : 18, undefined, undefined, true)
-    const v = new V(dx, 0, dz)
-      .clampLength(0, 1)
-      .applyAxisAngle(up, yaw)
-      .multiplyScalar(dt * 2.37)
-    const before = position.clone()
-    if (!blocked(position.x + v.x, position.z)) position.x += v.x
-    if (!blocked(position.x, position.z + v.z)) position.z += v.z
-    const length = position.distanceTo(before)
-    stride += length
+    const { eye, direction, roll, distance } = mount.advance(position, dx, dz, dt)
     player.root.visible = false
-
-    const phase = (stride * Math.PI) / 0.72
-    const eye = position.clone()
-    eye.y = 1.621 + (reduced ? 0 : 0.014 * Math.sin(phase * 2))
     if (people.visible) crowd.move(time, dt, position, visitor, live)
-    const direction = new V(0, 0, -1).applyEuler(new T.Euler(tilt, yaw, 0, 'YXZ'))
     // Ease into eye contact and return to the player's own view after the chat.
     const step = reduced ? 1 : dt / 0.38
     chatBlend = clamp(chatBlend + (visitor ? step : -step), 0, 1)
@@ -376,20 +374,47 @@ export function createVenue(canvas: HTMLCanvasElement) {
       direction.lerp(conversationTarget.clone().sub(eye).normalize(), blend).normalize()
     }
     const narrow = camera.aspect < 1
-    const exterior = T.MathUtils.smootherstep(eye.z, 34.2, 43)
-    const field = lerp(narrow ? 75 : 64, narrow ? 84 : 48, exterior)
+    // Keep a natural walking field at the door, opening out gradually from
+    // the long-lens framing between the cars. Fit very wide and tall screens.
+    const exterior = T.MathUtils.smootherstep(eye.z, 35.4, yard.z + yard.start)
+    const arrivalField = clamp((2 * Math.atan(0.53 / camera.aspect) * 180) / Math.PI, 29, 86)
+    const field = lerp(narrow ? 75 : 64, arrivalField, exterior)
     shoot(eye, eye.clone().add(direction), lerp(field, narrow ? 59 : 49, blend))
+    camera.rotateZ(roll * (1 - blend))
     render(quality, visitor && blend > 0.99 ? eye.distanceTo(conversationTarget) : 0)
     return {
-      distance: stride,
+      distance,
       nearby: visitor || !people.visible ? undefined : crowd.nearby(camera, position),
       near: position.distanceTo(aisle) < 1.42,
     }
   }
+  function pickJudge(x: number, y: number) {
+    const ray = new T.Raycaster()
+    ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera)
+    ray.far = 6
+    return ray.intersectObject(standScene.root).length > 0
+  }
+  function booth(time: number, elapsed: number, replying: boolean) {
+    const { root, judge } = standScene
+    root.visible = judge.root.visible = true
+    crowd.layer.visible = false
+    judge.pose(time, { listening: true, cue: { gesture: replying ? 'nod' : 'wave', elapsed } })
+    const compact = innerWidth < 760
+    const distance = compact
+      ? Math.max(3.24, 1.54 / camera.aspect)
+      : Math.max(2.85, 4.36 / camera.aspect)
+    const eye = root.position.clone().add(new V(0, 1.54, distance))
+    const offset = compact ? -0.36 : 0.115 * distance * camera.aspect
+    shoot(
+      eye,
+      root.position.clone().add(new V(offset, compact ? 1.54 - distance * 0.405 : 1.28, 0)),
+      compact ? 66 : 43,
+    )
+    render(quality, distance)
+  }
   function street() {
     position.set(yard.x, 0, yard.z + yard.start)
-    yaw = -Math.atan2(lobby.tunnel - yard.x, yard.start)
-    tilt = 0.106
+    mount.reset(-Math.atan2(lobby.tunnel - yard.x, yard.start), 0.076)
   }
   reset()
   return {
@@ -402,12 +427,15 @@ export function createVenue(canvas: HTMLCanvasElement) {
     tour,
     title,
     walk,
-    look,
+    look: mount.look,
     bounce,
     table,
     stand,
+    booth,
+    pickJudge,
     shuffle: crowd.reset,
     pickVisitor: crowd.pick,
+    dismissVisitor: crowd.dismiss,
     teammate,
     street,
     camera,

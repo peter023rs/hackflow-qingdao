@@ -1,5 +1,7 @@
 # Scientific analysis
 
+The venue launcher starts this service too. On the [ResearchVault laptop](http://127.0.0.1:8767/?from=venue&tool=science), use **Analyze with Spark** for the fictional example, or **Open CSV / XLSX workspace** for the full workbench below.
+
 Use fictional data. The local workspace has Chinese controls. Follow the [normal setup](README.md) and run `.\start.cmd --scientific` on Windows or `./start.sh --scientific` on macOS. Leave the terminal open. The [workspace](http://127.0.0.1:8768/) uses the shared Spark service on 18088. Close any older standalone rules workspace on 8768 first. Ctrl+C stops the services this command started.
 
 1. Load the built-in hardness example or a fictional CSV or XLSX file. Confirm the measured and predicted columns, excluded identifiers and shared unit.

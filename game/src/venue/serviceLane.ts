@@ -5,6 +5,7 @@ import { alloy, black, graphite, paint, scan, seam, steelRed, trim } from './mat
 import { tower } from './forecourt'
 
 export const concrete = steel(0xe0dfda, 0.04, 0.78)
+concrete.userData.finish = 'stairwell'
 concrete.map = scan('concrete_wall_009', 2, 2)
 concrete.normalMap = scan('concrete_wall_009_nor', 2, 2, true)
 concrete.normalScale.setScalar(0.22)

@@ -62,6 +62,7 @@ class AHackFlowsController : public APlayerController
     void TourFrame(float Dt);
     void CameraFocus(float DistanceCm);
     void LaunchDemo();
+    void LaunchJudge();
     void CycleLanguage();
     void Mute();
     void StageView();

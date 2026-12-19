@@ -7,6 +7,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         vault: fileURLToPath(new URL('index.html', import.meta.url)),
+        guide: fileURLToPath(new URL('guide.html', import.meta.url)),
         venue: fileURLToPath(new URL('venue.html', import.meta.url)),
       },
       output: {

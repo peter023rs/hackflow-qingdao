@@ -2,21 +2,53 @@ import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import panorama from './maps/sunset_jhbcentral_2k.hdr?url'
 import { batch, box, group, plane, steel, type Parent, V } from '../geometry'
+import { solarTime } from './solar'
 import { hall } from './layout'
 import { alloy, paint, plaster, trim, scan } from './materials'
 
 // The enclosed conference room can also be staged with a west-facing
 // clerestory. The sash, posts, sunshades and the room all cast real shadows.
-export const sunDirection = new V(1, 0.208, -0.376).normalize()
-const saved = localStorage.getItem('venue-daylight')
-export const windowsOpen = { value: saved === 'off' ? 0 : 1 }
-export const afterlight = { value: saved === 'on' || saved === 'off' ? 0 : 1 }
+export const lowSun = new V(1, 0.208, -0.376).normalize()
+export const sunDirection = lowSun.clone()
+export const streetSun = new V()
+export const windowsOpen = { value: 1 }
+export const afterlight = { value: 0 }
+export const beam = { value: 1 }
+export const night = { value: 0 }
+export const day = { value: 0 }
+export const automatic = { value: 0 }
+const modes = ['auto', 'golden', 'conference', 'afterlight'] as const
+const saved = localStorage.getItem('venue-lighting')
+export let lightingMode = modes.find((mode) => mode === saved) ?? 'auto'
 export function cycleLighting() {
-  const next = afterlight.value ? 'on' : windowsOpen.value ? 'off' : 'afterlight'
-  windowsOpen.value = Number(next !== 'off')
-  afterlight.value = Number(next === 'afterlight')
-  localStorage.setItem('venue-daylight', next)
+  lightingMode = modes[(modes.indexOf(lightingMode) + 1) % modes.length]
+  localStorage.setItem('venue-lighting', lightingMode)
 }
+
+export function updateDaylight(seconds: number) {
+  const auto = lightingMode === 'auto'
+  const sun = solarTime(seconds)
+  automatic.value = Number(auto)
+  windowsOpen.value = Number(lightingMode !== 'conference')
+  sunDirection.copy(auto ? sun.direction : lowSun)
+  if (auto) streetSun.copy(sunDirection)
+  else streetSun.set(-30.6, 11.5, 18.86).normalize()
+  afterlight.value = auto ? sun.dusk : Number(lightingMode === 'afterlight')
+  night.value = auto ? sun.night : 0
+  day.value = auto ? sun.day : 0
+  beam.value = auto ? sun.beam : 1
+  return sun.minute
+}
+updateDaylight(0)
+
+// A full moon moves opposite the sun. Use the same disc and halo in both views.
+export const moonGLSL = `
+  vec3 moonlight(vec3 dir,vec3 sun){
+    float alignment=max(0.,dot(dir,-sun));
+    float disc=smoothstep(.99991,.99996,alignment);
+    return vec3(.55,.72,1.)*(2.4*disc+.13*pow(alignment,290.)+.06*pow(alignment,18.));
+  }
+`
 
 // Project the far shore by viewing direction so the real mullions and
 // shades slide across the skyline as the camera moves along the wall.
@@ -25,7 +57,7 @@ coast.value.wrapS = T.MirroredRepeatWrapping
 coast.value.wrapT = T.ClampToEdgeWrapping
 export const coastGLSL = `
   uniform sampler2D coast;
-  uniform float afterlight;
+  uniform float afterlight,automatic,night,day,beam;
   vec3 bay(vec3 dir){
     float azimuth=atan(dir.z,dir.x);
     float elevation=asin(clamp(dir.y,-1.,1.));
@@ -33,7 +65,13 @@ export const coastGLSL = `
     vec3 city=texture2D(coast,uv).rgb;
     // Preserve the silhouette and colored cloud detail in the HDR buffer.
     vec3 clouds=mix(vec3(dot(city,vec3(.23,.66,.11))),city,.69);
-    return mix(vec3(.075,.087,.103)+clouds*2.15,vec3(.105,.14,.23),smoothstep(.49,.77,elevation));
+    vec3 twilight=mix(vec3(.075,.087,.103)+clouds*2.15,vec3(.105,.14,.23),smoothstep(.49,.77,elevation));
+    float luma=dot(city,vec3(.23,.66,.11));
+    vec3 daylight=vec3(.18,.34,.59)+vec3(1.8,2.1,2.4)*sqrt(luma);
+    vec3 evening=mix(twilight,daylight,day);
+    vec3 lights=city*4.*smoothstep(.16,.6,luma)*(1.-smoothstep(.12,.2,uv.y));
+    vec3 midnight=vec3(.008,.018,.056)+luma*vec3(.048,.092,.21)+lights;
+    return mix(evening,midnight,night);
   }
 `
 export const sky = { value: null as T.DataTexture | null }
@@ -50,7 +88,17 @@ export const skyReady = new HDRLoader()
   })
 
 const glazing = new T.ShaderMaterial({
-  uniforms: { sky, coast, afterlight, grain: { value: plaster }, sun: { value: sunDirection } },
+  uniforms: {
+    sky,
+    coast,
+    afterlight,
+    automatic,
+    night,
+    day,
+    beam,
+    grain: { value: plaster },
+    sun: { value: sunDirection },
+  },
   vertexShader: `
     varying vec3 point;
     void main(){
@@ -60,6 +108,7 @@ const glazing = new T.ShaderMaterial({
     }`,
   fragmentShader: `
     ${coastGLSL}
+    ${moonGLSL}
     varying vec3 point;
     uniform sampler2D sky,grain;
     uniform vec3 sun;
@@ -73,9 +122,10 @@ const glazing = new T.ShaderMaterial({
       float edge=1.-smoothstep(1.95,2.28,point.y);
       vec3 light=vec3(.8,.92,1.15)*view*1.58;
       light+=vec3(1.,.655,.316)*(.6*pow(a,12.)+3.*pow(a,138.)+82.*pow(a,6200.));
-      if(afterlight>.5){
-        light=bay(d);
-        light+=vec3(1.,.44,.138)*(.24*pow(a,28.)+1.39*pow(a,374.)+28.*pow(a,15800.));
+      if(automatic>.5 || afterlight>.5){
+        light=bay(d)+night*moonlight(d,sun);
+        vec3 tint=mix(vec3(1.,.44,.138),vec3(1.,.93,.78),day);
+        light+=beam*tint*(.24*pow(a,28.)+1.39*pow(a,374.)+28.*pow(a,15800.));
         light+=vec3(.045,.071,.12)*pow(1.-abs(d.x),3.);
       }
       light*=.82+.53*grime-edge*.27;

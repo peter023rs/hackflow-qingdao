@@ -1,6 +1,6 @@
 // Local metres, measured from the pier between the two doorways. +Z points
 // out of the venue and +X follows the service lane toward the bridge.
-export const approach = { x: -14.39, z: 34, start: 13.45, asphalt: -0.042 }
+export const approach = { x: -14.39, z: 34, start: 18.48, asphalt: -0.042 }
 export const asphalt = approach.asphalt
 export const bay = { first: -0.34, width: 2.72, front: 5.62, back: 16.45, length: 5.25 }
 export const tower = { face: 18.8, stair: 14.9, center: 14.1, underpass: 9.06 }
@@ -63,7 +63,7 @@ const back: [Body, number][] = [
   ['ev', white],
 ]
 for (let i = -12; i < 16; i++) {
-  if ([0, -6, 4, 5, 6, 7, 12].includes(i)) continue
+  if ([0, -6, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(i)) continue
   const [model, paint] = back[(i + 15) % back.length]
   park(
     bay.first + bay.width * i + 0.08 * Math.sin(i),
@@ -74,7 +74,7 @@ for (let i = -12; i < 16; i++) {
   )
 }
 for (let i = -11; i < 14; i++) {
-  if (i % 4 === 0 || i === -1 || i === 5 || i === 6) continue
+  if (i % 4 === 0 || i === -1 || i === 5 || i === 6 || i === 8 || i === 9 || i === 10) continue
   const [model, paint] = back[(i + 22) % back.length]
   park(
     -0.64 + 2.74 * i,
@@ -96,6 +96,7 @@ park(-33.9, 7.47, 1.31, 'executive', white)
 
 const { x: cx, z: cz } = approach
 export const yard = [
+  [cx + bay.first, cz + 18.62, bay.width, 5.36], // camera bay across the driving aisle
   [cx + 1, cz + 4.01, 38, 4.23], // lane & sidewalks
   [cx, cz + 1.74, 9.9, 1.17], // flush entrance apron
   [cx - 2.39, cz + 10.96, 33.1, 12.22],
