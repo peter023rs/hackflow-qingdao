@@ -116,6 +116,7 @@ test('reviewing a prompt does not send it, explicit approval sends only the prev
     return route.fulfill({ json: { edit: data.masked } })
   })
   await page.goto('/')
+  await expect(page.locator('[data-action=start]')).toBeVisible()
   await page.keyboard.press('p')
   await page.keyboard.press('1')
   await button(page, 'scan').click()
@@ -132,11 +133,10 @@ test('reviewing a prompt does not send it, explicit approval sends only the prev
   expect(sent).toBe(1)
 })
 
-test('quitting the laptop returns to the aisle and cancelling keeps the current selection', async ({
+test('quitting the game returns to the aisle and cancelling keeps the current selection', async ({
   page,
 }) => {
-  await page.goto('/venue.html')
-  await page.locator('#demo').click()
+  await page.goto('/?station=privacy')
   await page.route('**/mission/scan', (route) => route.fulfill({ json: { matches: [] } }))
   await button(page, 'scan').click()
   await select(page, 'Maya Chen')
@@ -155,13 +155,14 @@ test('quitting the laptop returns to the aisle and cancelling keeps the current 
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'live')
   await expect(page.locator('#conversation')).toBeHidden()
   await page.locator('#demo').click()
+  await page.locator('.services [data-page=writing]').click()
   await expect(button(page, 'scan')).toBeVisible()
   await expect(selected).toHaveCount(0)
 })
 
 test('a mobile presenter can quit in Mandarin', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/?from=venue')
+  await page.goto('/?station=privacy')
   await button(page, 'lang').click()
   await page.getByRole('button', { name: '退出游戏' }).click()
   await page.getByRole('button', { name: '继续游戏' }).click()
@@ -191,7 +192,7 @@ test('quitting revokes an unused preview without sending the edit', async ({ pag
     sent = true
     return route.abort()
   })
-  await page.goto('/?from=venue')
+  await page.goto('/?station=privacy')
   await button(page, 'scan').click()
   await choose(page)
   await button(page, 'cloud-preview').click()
@@ -202,4 +203,66 @@ test('quitting revokes an unused preview without sending the edit', async ({ pag
   expect((await cancelled).postDataJSON()).toMatchObject({ ticket: 'quit-preview' })
   await expect(page.locator('#assist')).toContainText('LocalMind', { timeout: 15000 })
   expect(sent).toBe(false)
+})
+
+test('the laptop supports either service first, with a single revised draft', async ({ page }) => {
+  const requests: string[] = []
+  await page.route('**/mission/*', (route) => {
+    const path = new URL(route.request().url()).pathname
+    requests.push(path)
+    if (['/mission/scan', '/mission/audit'].includes(path) && !route.request().postDataJSON().replay)
+      return route.fulfill({ status: 503, body: '{}' })
+    return route.continue()
+  })
+  await page.goto('/?from=venue')
+  await page.getByRole('textbox').fill('fatigue')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('main mark').first()).toHaveText(/fatigue/i)
+  await expect(page.locator('main a').first()).toHaveAttribute('href', /Lin-2025.pdf#page=1/)
+  await page.getByRole('button', { name: 'Citation analysis' }).click()
+  await button(page, 'audit').click()
+  await button(page, 'replay').click()
+  await button(page, 'keep').click()
+  await expect(page.locator('blockquote')).toContainText('13%')
+  await button(page, 'correct').click()
+  await button(page, 'writing').click()
+  await button(page, 'scan').click()
+  await button(page, 'replay').click()
+  await choose(page)
+  await button(page, 'simulate').click()
+  await button(page, 'restore').click()
+  await button(page, 'draft').click()
+  await expect(page.locator('main')).toContainText('13% (Lin, 2025)')
+  await expect(page.locator('main')).toContainText('She reported less fatigue')
+  await expect(page.locator('main')).not.toContainText('30%')
+  expect(requests.filter((path) => path.includes('cloud'))).toEqual([])
+  await button(page, 'venue').click()
+  await expect(page.locator('#assist')).toContainText('Join LocalMind', { timeout: 15000 })
+})
+
+test('switching services cancels a laptop approval and preserves the masked copy', async ({ page }) => {
+  await page.route('**/mission/scan', (route) => route.fulfill({ json: { matches: [] } }))
+  await page.route('**/mission/cloud-preview', (route) =>
+    route.fulfill({
+      json: {
+        ticket: 'laptop',
+        prompt: route.request().postDataJSON().masked,
+        provider: 'Mock',
+        model: 'Test',
+      },
+    }),
+  )
+  await page.route('**/mission/cloud-cancel', (route) => route.fulfill({ json: { cancelled: true } }))
+  await page.goto('/?from=venue')
+  await page.locator('.services [data-page=writing]').click()
+  await button(page, 'scan').click()
+  await choose(page)
+  await button(page, 'cloud-preview').click()
+  await expect(button(page, 'cloud-send')).toBeDisabled()
+  const cancelled = page.waitForRequest('**/mission/cloud-cancel')
+  await page.getByRole('button', { name: 'Citation analysis' }).click()
+  expect((await cancelled).postDataJSON().ticket).toBe('laptop')
+  await page.getByRole('button', { name: 'Paper processing' }).click()
+  await expect(button(page, 'simulate')).toBeVisible()
+  await expect(button(page, 'cloud-send')).toHaveCount(0)
 })

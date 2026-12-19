@@ -10,9 +10,9 @@ The launcher builds the TypeScript app, reuses compatible running services and s
 
 ## Meet LocalMind
 
-Open [the HackFlows entrance](http://127.0.0.1:8767/venue.html) or select **Meet LocalMind** on the Protocol Zero title screen. Explore the Qingdao Industrial Internet Convention and Exhibition Center. The opening follows the filmed route from the street, through registration and into the auditorium. The people are anonymous 3D stand-ins. The camera moves into the laptop and opens the live privacy station in the same tab. **Skip to demo** takes the shorter laptop transition. The opening works without Spark or a network connection once built.
+Open [the HackFlows entrance](http://127.0.0.1:8767/venue.html) or select **Meet LocalMind** on the Protocol Zero title screen. Explore the Qingdao Industrial Internet Convention and Exhibition Center. The opening follows the filmed route from the street, through registration and into the auditorium. The people are anonymous 3D stand-ins. The camera moves into the laptop and opens the [research workspace](http://127.0.0.1:8767/?from=venue) in the same tab. **Skip to demo** takes the shorter laptop transition. The opening works without Spark or a network connection once built.
 
-- **On stage** choose the language, press **F** for full screen, choose **Play intro** and press **H** to hide the controls. Captions remain visible. The 20.5-second sequence goes straight into Protocol Zero. Pause and scrub to the final frame to hold it during rehearsal.
+- **On stage** choose the language, press **F** for full screen, choose **Play intro** and press **H** to hide the controls. Captions remain visible. The 20.5-second sequence opens the research workspace. Pause and scrub to the final frame to hold it during rehearsal.
 - **For a live walk** choose **Walk in**. You start at the hall entrance. Walk with WASD or the arrow keys, drag to look, or double-click for mouse look. Touchscreens have a thumbstick. Find the navy LocalMind sign on the right side of the center aisle. Press **E** or tap **Sit down**. **Play route** restarts the guided sequence.
 - **For the full approach** choose **Walk in** and then **Start outside**. Enter through the right doors, follow the white light strips and turn right at the sunset banner. Turn left at the end of the signature wall. **Hall entrance** takes you back to the auditorium doorway.
 - **For lighting** press **L** or choose the sunset icon. Golden hour adds high west windows and low-angle sunlight for the cinematic. Conference lighting restores the enclosed, LED-lit hall from the footage. The choice persists on this device.
@@ -21,11 +21,15 @@ Open [the HackFlows entrance](http://127.0.0.1:8767/venue.html) or select **Meet
 
 For a lightweight local preview, run `npm ci` once in `game/`, then `npm run build`. From the project root run `.venv/bin/python -m researchvault.game` and use the entrance link above. On Windows use `.venv\Scripts\python.exe`. Rebuild and reload after changing art, voices or scene files.
 
+### Laptop workspace
+
+The interface adapts [MIya131’s research platform](https://github.com/peter023rs/hackflow-qingdao/tree/d19910f909298c3bd017ec5ec3057c60683796da/ai-research-platform) to the local ResearchVault services. Search the two PDFs by English phrase, author or number, or select **Paper processing** or **Citation analysis**. Both services use the same fictional case. Switching tools preserves progress and cancels any unused cloud approval. **Return to venue** clears the review and opens the browser aisle.
+
 ### Living venue
 
 Choose **Living venue** to start in the aisle beside LocalMind. Twelve individual visitors walk through the hall, with starting positions and walking speeds randomized for each visit. Approach a passerby and click their name, tap them or press **T**. They stop and turn toward you. Type a message in English or Chinese and press Enter. Choose **End chat & start demo** to enter the laptop, or **Keep walking** or **Esc** to continue exploring. You can also meet visitors in **Walk in**.
 
-**LocalMind is the only interactive team.** In Living venue, press **E** or choose **Join LocalMind** to sit down. Click one of the four teammates or select a role to ask a question. When the seven-turn discussion ends, the laptop opens the live privacy station. A pending reply or unsent question keeps the conversation open. Use the source link to check the fictional Lin paper. Choose **Walk around** to get back up.
+**LocalMind is the only interactive team.** In Living venue, press **E** or choose **Join LocalMind** to sit down. Click one of the four teammates or select a role to ask a question. When the seven-turn discussion ends, the laptop opens the research workspace. A pending reply or unsent question keeps the conversation open. Use the source link to check the fictional Lin paper. Choose **Walk around** to get back up.
 
 Start with `./start.sh --game` to run one shared Spark X2.6-4B model. Walking uses the venue simulation. Spark generates captioned replies and gestures for the current conversation only. Each visitor and the LocalMind table have separate eight-message histories that clear on exit. Only LocalMind gets the fictional paper excerpt. **Scripted fallback** means Spark was slow or unavailable for that turn. Edit [visitors.json](src/venue/visitors.json) for individual interests, names, colors and offline greetings.
 
@@ -79,16 +83,16 @@ For an 18:30 cutoff, prioritize the entrance, route and team table before indivi
 
 ## Rehearse the three-minute pitch
 
-- **0:00 to 0:20**. Play the venue intro or choose **Skip to demo**. The laptop takes you directly to the privacy station. From the standalone game title, start the mission and move with WASD or the arrow keys. Move the mouse over the scene to look around, or swipe on a touchscreen. Double-click for unlimited turning and press Escape to release the cursor. Press **E** to travel to the current objective, then **E** again to interact. The button at the bottom works by touch too.
-- **0:20 to 1:20**. Run the privacy scan. Mark Maya Chen, RV-481, Cedar Clinic and 8 March 2026. Leave the finding and program visible. Review the masked paragraph. Choose **Simulate edit locally** to rehearse. Restore the private values on this device and return to the facility.
+- **0:00 to 0:20**. Play the venue intro or choose **Skip to demo**. On the laptop, select **Paper processing**. From the standalone game title, start the mission and move with WASD or the arrow keys. Move the mouse over the scene to look around, or swipe on a touchscreen. Double-click for unlimited turning and press Escape to release the cursor. Press **E** to travel to the current objective, then **E** again to interact. The button at the bottom works by touch too.
+- **0:20 to 1:20**. Run the privacy scan. Mark Maya Chen, RV-481, Cedar Clinic and 8 March 2026. Leave the finding and program visible. Review the masked paragraph. Choose **Simulate edit locally** to rehearse. Restore the private values on this device and choose **Citation analysis**.
 - **1:20 to 2:35**. Check both claims in the archive. Keep Reed's enrollment of 80 outpatients. Open Lin's PDF to show the original result on page 1. Correct the 30% figure to 13%. A wrong choice gives a hint and allows another attempt.
-- **2:35 to 3:00**. Return to the vault, unlock it and inspect the revised local copy. Clearance is fictional. No document is published.
+- **2:35 to 3:00**. Open **Revised draft** to inspect the local copy. In the standalone game, unlock the vault to see the copy. No document is published.
 
 **Live editing is optional.** Follow [the cloud setup instructions](../MEDICAL_DEMO.md) before presenting. Only **Send once to OpenAI** sends the previewed prompt using the signed-in account and consumes quota. Review the entire prompt and confirm it contains fictional data. Closing or resetting after a send cannot retract it. A failed edit never retries automatically. Local masking can miss sensitive details. The fixed answer key and manual review are specific to this fictional exercise.
 
 ## Show how the services work
 
-Click **Systems** or press **G** from the title screen, either station or the facility. **B** opens the database directly. The panel pauses movement and cinematics. A request already in flight can still finish. **Esc** returns you to the same point in the mission.
+In the standalone game, click **Systems** or press **G** from the title screen, either station or the facility. **B** opens the database directly. The panel pauses movement and cinematics. A request already in flight can still finish. **Esc** returns you to the same point in the mission.
 
 Inside Systems, press **1** for Privacy, **2** for Citations, **3** for Database or **4** for Run log. Use the left and right arrows or click any diagram stage to inspect it. **Play flow** starts ARIA's narrated tour from the selected step. Each full tour takes about 30 seconds. You can pause, mute or change languages. Playing a diagram never submits an edit or launches a Spark check.
 

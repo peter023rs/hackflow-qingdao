@@ -6,13 +6,13 @@ Three local workspaces share Spark X2.6-4B.
 - [Privacy review](MEDICAL_DEMO.md) masks fictional notes for editing. Masking can miss sensitive details. Use fictional notes only.
 - [Scientific analysis](SCIENTIFIC_DEMO.md) checks reported errors against CSV or XLSX measurements and plots local results. Run `.\start.cmd --scientific` on Windows or `./start.sh --scientific` on macOS.
 
-## Play Protocol Zero
+## Open the LocalMind demo
 
 Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts privacy and citation review and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
 
-Choose **Play intro**, finish the LocalMind conversation or select **Skip to demo**. The camera moves into the laptop and opens the live privacy station, followed by citation review. See the [rehearsal guide](game/README.md#meet-localmind) or open the [standalone game](http://127.0.0.1:8767/) directly.
+Choose **Play intro**, finish the LocalMind conversation or select **Skip to demo**. The laptop opens the [research workspace](http://127.0.0.1:8767/?from=venue). Select **Paper processing** to mask and edit the fictional note, or **Citation analysis** to check the two claims against the original PDFs. Complete both in either order to read the revised draft. See the [rehearsal guide](game/README.md#meet-localmind).
 
-Press **E** to travel to the next objective and **E** again to interact. Press **G** for narrated architecture diagrams, **B** to inspect the demo database, or **P** for presenter controls. Choose **Simulate edit locally** for a rehearsal without a cloud call. The mission uses a fictional case and two synthetic studies. No document is published.
+In the [standalone Protocol Zero game](http://127.0.0.1:8767/), press **E** to travel to the next objective and **E** again to interact. Press **G** for narrated architecture diagrams, **B** to inspect the demo database, or **P** for presenter controls. Choose **Simulate edit locally** for a rehearsal without a cloud call. The mission uses a fictional case and two synthetic studies. No document is published.
 
 ## Start the demo
 

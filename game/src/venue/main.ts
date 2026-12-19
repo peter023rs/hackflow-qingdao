@@ -57,7 +57,7 @@ function load() {
     loading.innerHTML =
       '<p>' +
       tr('Enable WebGL 2 and reload.', '请启用 WebGL 2 并重新加载。') +
-      ' <a href="/">ResearchVault</a></p>'
+      ' <a href="/?from=venue">ResearchVault</a></p>'
     throw error
   }
 }
@@ -206,9 +206,9 @@ function enter(next: typeof mode, fromWalk = false) {
   controls()
   draw(0)
 }
-// All entry paths end on the same laptop frame. Only the game handles the case.
+// All entry paths end on the same laptop frame. The research workspace handles the case.
 let opening = false
-function openGame() {
+function openWorkspace() {
   if (opening) return
   opening = true
   sound.play(false)
@@ -232,7 +232,7 @@ function draw(dt: number) {
   else if (mode === 'laptop') {
     playhead = Math.min(1, playhead + dt / (reduced ? 0.12 : 1.85))
     scene.table(time, undefined, playhead)
-    if (playhead === 1) openGame()
+    if (playhead === 1) openWorkspace()
   } else if (seated) {
     const point = scene.table(time, living.update(dt))
     if (living.complete) return laptop()
@@ -275,7 +275,7 @@ function draw(dt: number) {
     if (playhead < 12.15) footstep(distance, dt)
     if (dt > 0 && previous < 13.4 && playhead >= 13.4) sound.chair()
     if (dt > 0 && previous < 17.94 && playhead >= 17.94) sound.open()
-    if (dt > 0 && playhead === duration) openGame()
+    if (dt > 0 && playhead === duration) openWorkspace()
   }
 }
 function footstep(distance: number, dt: number) {
