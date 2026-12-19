@@ -36,6 +36,8 @@ const analysisText = () => tr('Literature review', '文献综述')
 export async function post<T>(path: string, data: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch('/mission/' + path, {
     method: 'POST',
+    // Allow a pending approval to be revoked even when the game is unloading.
+    keepalive: path === 'cloud-cancel',
     signal,
     headers: { 'content-type': 'application/json', 'x-rv': 'local' },
     body: JSON.stringify(data),

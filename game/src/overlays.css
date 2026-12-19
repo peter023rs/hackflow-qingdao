@@ -498,6 +498,13 @@ dialog h2 {
 dialog > * + * {
   margin-top: 20px;
 }
+#settings .actions:has([data-action='quit']) {
+  gap: 8px;
+}
+#settings .actions:has([data-action='quit']) button {
+  flex: 1 0 auto;
+  padding-inline: 11px;
+}
 dialog .sheet {
   padding: 18px;
 }

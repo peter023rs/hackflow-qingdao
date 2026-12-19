@@ -10,8 +10,54 @@
   font-size: 11px;
   padding: 2px 5px;
 }
+[data-view='title'] .quitGame {
+  display: none;
+}
+.quitGame {
+  width: auto;
+  padding: 0 12px;
+  gap: 7px;
+}
 [data-view='terminal'] #caption:not(:empty) {
-  max-width: calc(100% - 2 * var(--pad) - 384px);
+  max-width: calc(100% - 2 * var(--pad) - 475px);
+}
+@media (max-width: 1050px) {
+  .quitGame span,
+  .systemsBtn kbd {
+    display: none;
+  }
+  .quitGame {
+    width: 42px;
+    padding: 0;
+  }
+  [data-view='terminal'] #caption:not(:empty) {
+    max-width: calc(100% - 2 * var(--pad) - 392px);
+  }
+}
+@media (min-width: 801px) and (max-width: 960px) {
+  .systemsBtn span {
+    display: none;
+  }
+  .systemsBtn {
+    width: 42px;
+    padding: 0;
+  }
+  [data-view='terminal'] #caption:not(:empty) {
+    max-width: calc(100% - 2 * var(--pad) - 316px);
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 680px), (max-aspect-ratio: 1/1) {
+  .quitGame {
+    width: 36px;
+  }
+}
+@media (max-width: 460px) {
+  [data-view='end'] .brand {
+    font-size: 0;
+    gap: 0;
+  }
 }
 #systems {
   width: min(1440px, 95vw);
@@ -649,9 +695,6 @@
   }
 }
 @media (max-width: 960px) {
-  .systemsBtn kbd {
-    display: none;
-  }
   .systemHeader > div b {
     display: none;
   }

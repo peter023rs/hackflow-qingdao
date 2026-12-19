@@ -9,7 +9,7 @@ import { Systems } from './systems'
 
 const sound = new Sound()
 let mission = new Mission()
-let panel: 'guide' | 'settings' | 'presenter' | 'copy' | 'reset' = 'settings'
+let panel: 'guide' | 'settings' | 'presenter' | 'copy' | 'reset' | 'quit' = 'settings'
 let sceneTitle: () => string = () => ''
 const loader = document.getElementById('loading')!
 function createWorld() {
@@ -261,6 +261,7 @@ function show(name: typeof panel) {
   world.release()
   let heading = '',
     content = ''
+  const quit = world.view === 'title' ? '' : action('quit', tr('Quit game', '退出游戏'))
   switch (name) {
     case 'guide':
       heading = tr('How to play', '操作说明')
@@ -317,7 +318,7 @@ function show(name: typeof panel) {
           .map(([key, id, value]) => '<div><span>' + key + '</span>' + action(id, value) + '</div>')
           .join('')}
       </div>${workspaces()}
-      <div class="actions">${action('guide', tr('How to play', '操作说明'))}${world.view !== 'title' ? action('reset', tr('Reset mission', '重置任务')) : ''}${action('close', tr('Done', '完成'), true)}</div>`
+      <div class="actions">${action('guide', tr('How to play', '操作说明'))}${world.view !== 'title' ? action('reset', tr('Reset mission', '重置任务')) : ''}${quit}${action('close', tr('Done', '完成'), true)}</div>`
       break
     case 'presenter':
       heading = tr('Presenter controls', '演示控制')
@@ -327,7 +328,12 @@ function show(name: typeof panel) {
         <div class="options"><div><span>${tr('New scans and checks', '新扫描和核验')}</span>
         ${action('mode', mission.replay ? labelReplay() : tr('Live Spark', '实时 Spark'))}</div></div>
         <p>${tr('P opens this panel. Use 1 / 2 to jump, R to reset and Space to skip.', '按 P 打开面板，1 / 2 跳转，R 重置，空格跳过。')}</p>
-        ${workspaces()}<div class="actions">${action('restart', tr('Reset now', '立即重置'))}${action('close', tr('Resume', '继续'), true)}</div>`
+        ${workspaces()}<div class="actions">${action('restart', tr('Reset now', '立即重置'))}${quit}${action('close', tr('Resume', '继续'), true)}</div>`
+      break
+    case 'quit':
+      heading = tr('Return to the venue?', '返回会场？')
+      content = `<p>${tr('You’ll leave Protocol Zero and lose this mission’s progress. Any request already sent cannot be recalled.', '退出游戏后，本次任务进度将丢失。已发送的请求无法撤回。')}</p>
+        <div class="actions">${action('close', tr('Keep playing', '继续游戏'))}${action('return-venue', tr('Return to venue', '返回会场'), true)}</div>`
       break
     case 'reset':
       heading = tr('Reset the mission?', '重置任务？')
@@ -338,7 +344,9 @@ function show(name: typeof panel) {
       content = mission.manuscript() + action('close', tr('Close', '关闭'), true)
   }
   settings.innerHTML = `<div class="dialogHead"><h2>${heading}</h2><button class="icon" data-action="close" aria-label="${tr('Close panel', '关闭面板')}">${icon('close')}</button></div>${content}`
+  settings.setAttribute('aria-label', heading)
   if (!settings.open) settings.showModal()
+  if (name === 'quit') settings.querySelector<HTMLButtonElement>('.actions [data-action=close]')!.focus()
 }
 settings.onchange = (event) => {
   if (event.target instanceof HTMLSelectElement && event.target.id === 'narrator')
@@ -378,6 +386,7 @@ function handle(id: string, element: HTMLElement) {
     case 'guide':
     case 'copy':
     case 'reset':
+    case 'quit':
       show(id)
       return
     case 'close':
@@ -408,6 +417,12 @@ function handle(id: string, element: HTMLElement) {
       mission.cancel()
       mission.replay = !mission.replay
       break
+    case 'return-venue':
+      mission.cancel()
+      sound.silence()
+      sound.ambient(false)
+      location.replace('/venue.html?from=game')
+      return
     case 'restart':
       close()
       reset()

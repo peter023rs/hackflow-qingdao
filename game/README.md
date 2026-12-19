@@ -29,6 +29,8 @@ Choose **Living venue** to start in the aisle beside LocalMind. Twelve individua
 
 Start with `./start.sh --game` to run one shared Spark X2.6-4B model. Walking uses the venue simulation. Spark generates captioned replies and gestures for the current conversation only. Each visitor and the LocalMind table have separate eight-message histories that clear on exit. Only LocalMind gets the fictional paper excerpt. **Scripted fallback** means Spark was slow or unavailable for that turn. Edit [visitors.json](src/venue/visitors.json) for individual interests, names, colors and offline greetings.
 
+In Protocol Zero, choose **Quit** in the toolbar or **Quit game** in Settings or Presenter controls. **Return to venue** clears this mission and puts you back in the aisle beside LocalMind. **Keep playing** or **Esc** cancels the exit.
+
 ### Visitor movement
 
 [Navcat](https://github.com/isaac-mason/navcat) builds the hall's navigation mesh from the floor and obstacle rectangles in [layout.ts](src/venue/layout.ts). It handles route planning and local avoidance. [visitors.ts](src/venue/visitors.ts) chooses destinations and manages stops for conversations. The player participates in avoidance while walking through the hall.

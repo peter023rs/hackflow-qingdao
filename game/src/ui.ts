@@ -31,6 +31,7 @@ const icons = {
   fullscreen: '<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>',
   arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
+  exit: '<path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   play: '<path d="m6 4 13 8-13 8z" fill="currentColor"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>',
@@ -55,11 +56,13 @@ const control = (name: keyof typeof icons, title: string, action: string) =>
   icon(name) +
   '</button>'
 export function toolbar(muted: boolean) {
+  const quit = tr('Quit game', '退出游戏')
   tools.innerHTML = `<button class="systemsBtn" data-action="systems" aria-label="${tr('Systems', '系统架构')}" title="${tr('System diagrams and database', '架构图与数据库')} (G)">${icon('systems')}<span>${tr('Systems', '系统架构')}</span><kbd>G</kbd></button>
   <button class="language" data-action="lang" title="English / 简体中文">${tr('中文', 'EN')}</button>
   ${control(muted ? 'muted' : 'volume', muted ? tr('Unmute', '打开声音') : tr('Mute', '静音'), 'sound')}
   ${control('fullscreen', tr('Full screen', '全屏'), 'fullscreen')}
-  ${control('settings', tr('Settings', '设置'), 'settings')}`
+  ${control('settings', tr('Settings', '设置'), 'settings')}
+  <button class="icon quitGame" data-action="quit" aria-label="${quit}" title="${quit}">${icon('exit')}<span>${tr('Quit', '退出')}</span></button>`
 }
 export const brand = '<div class="brand"><img src="/vault.svg" alt="">ResearchVault</div>'
 export function title() {

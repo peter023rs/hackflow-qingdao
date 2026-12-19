@@ -505,7 +505,7 @@ addEventListener('resize', () => {
   draw(0)
 })
 await Promise.all([surfacesReady(), skyReady])
-enter('title')
+enter(new URLSearchParams(location.search).get('from') === 'game' ? 'live' : 'title')
 loading.remove()
 last = performance.now()
 requestAnimationFrame(tick)

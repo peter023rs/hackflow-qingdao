@@ -131,3 +131,75 @@ test('reviewing a prompt does not send it, explicit approval sends only the prev
   await expect(page.locator('main h2')).toContainText('restored')
   expect(sent).toBe(1)
 })
+
+test('quitting the laptop returns to the aisle and cancelling keeps the current selection', async ({
+  page,
+}) => {
+  await page.goto('/venue.html')
+  await page.locator('#demo').click()
+  await page.route('**/mission/scan', (route) => route.fulfill({ json: { matches: [] } }))
+  await button(page, 'scan').click()
+  await select(page, 'Maya Chen')
+  const selected = page.getByRole('button', { name: /^Maya Chen/ })
+  await expect(selected).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Quit game' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Keep playing' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(selected).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'settings').click()
+  await dialog.getByRole('button', { name: 'Quit game' }).click()
+  await dialog.getByRole('button', { name: 'Return to venue' }).click()
+  await expect(page.locator('#assist')).toContainText('Join LocalMind', { timeout: 15000 })
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'live')
+  await expect(page.locator('#conversation')).toBeHidden()
+  await page.locator('#demo').click()
+  await expect(button(page, 'scan')).toBeVisible()
+  await expect(selected).toHaveCount(0)
+})
+
+test('a mobile presenter can quit in Mandarin', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?from=venue')
+  await button(page, 'lang').click()
+  await page.getByRole('button', { name: '退出游戏' }).click()
+  await page.getByRole('button', { name: '继续游戏' }).click()
+  await expect(button(page, 'scan')).toBeVisible()
+  await page.keyboard.press('p')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '退出游戏' }).click()
+  await dialog.getByRole('button', { name: '返回会场' }).click()
+  await expect(page.locator('#assist')).toContainText('加入 LocalMind', { timeout: 15000 })
+})
+
+test('quitting revokes an unused preview without sending the edit', async ({ page }) => {
+  let sent = false
+  await page.route('**/mission/scan', (route) => route.fulfill({ json: { matches: [] } }))
+  await page.route('**/mission/cloud-preview', (route) =>
+    route.fulfill({
+      json: {
+        ticket: 'quit-preview',
+        provider: 'Demo',
+        model: 'Mock',
+        prompt: route.request().postDataJSON().masked,
+      },
+    }),
+  )
+  await page.route('**/mission/cloud-cancel', (route) => route.fulfill({ json: { cancelled: true } }))
+  await page.route('**/mission/cloud-send', (route) => {
+    sent = true
+    return route.abort()
+  })
+  await page.goto('/?from=venue')
+  await button(page, 'scan').click()
+  await choose(page)
+  await button(page, 'cloud-preview').click()
+  await expect(button(page, 'cloud-send')).toBeDisabled()
+  await button(page, 'quit').click()
+  const cancelled = page.waitForRequest('**/mission/cloud-cancel')
+  await button(page, 'return-venue').click()
+  expect((await cancelled).postDataJSON()).toMatchObject({ ticket: 'quit-preview' })
+  await expect(page.locator('#assist')).toContainText('LocalMind', { timeout: 15000 })
+  expect(sent).toBe(false)
+})
