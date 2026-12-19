@@ -342,19 +342,36 @@ def _is_model_download_error(exc: Exception) -> bool:
     return any(word in text for word in keywords)
 
 
-def retrieve(query: str, top_k: int = 5) -> list[dict]:
-    """检索最相关的段落，返回文本、页码、章节和相似度分数。"""
-    # 先检查问题和数量，避免把空问题交给嵌入模型处理
+def retrieve(query: str, top_k: int = 5, threshold: float = 0.60) -> list[dict]:
+    """返回相关段落列表，最高相似度低于 threshold 时返回空列表。"""
+    # 检查问题、数量和余弦相似度阈值
     if not isinstance(query, str) or not query.strip():
         raise ValueError("query 不能为空，请输入一个问题")
     if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
         raise ValueError("top_k 必须是大于 0 的整数")
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not -1 <= threshold <= 1
+    ):
+        raise ValueError("threshold 必须是 -1 到 1 之间的数字")
 
     # 索引阶段会记录使用的方式。没有记录时，按现有 Chroma 索引处理
     mode_file = STORE_DIR / "mode.txt"
     mode = mode_file.read_text(encoding="utf-8").strip() if mode_file.exists() else "embedding"
     if mode == "tfidf":
-        return _retrieve_tfidf(query, top_k)
+        results = _retrieve_tfidf(query, top_k)
+    else:
+        results = _retrieve_chroma(query, top_k)
+
+    # 结果已按相似度降序排列，用第一条的原始分数决定是否返回结果
+    if not results or results[0]["similarity"] < threshold:
+        return []
+    return results
+
+
+def _retrieve_chroma(query: str, top_k: int) -> list[dict]:
+    """从已有 Chroma 索引取回段落，并计算余弦相似度。"""
 
     # 查询必须使用和建索引完全相同的模型，这里只从本地缓存加载
     import chromadb
@@ -393,12 +410,14 @@ def retrieve(query: str, top_k: int = 5) -> list[dict]:
         matches["distances"][0],
     ):
         metadata = metadata or {}
+        similarity = 1.0 - float(distance)
         results.append(
             {
                 "text": text,
                 "page_number": metadata.get("page_number"),
                 "section_title": metadata.get("section_title", "正文"),
-                "score": round(1.0 - float(distance), 4),
+                "score": round(similarity, 4),
+                "similarity": similarity,
             }
         )
     return results
@@ -476,6 +495,7 @@ def _retrieve_tfidf(query: str, top_k: int) -> list[dict]:
             "page_number": item.get("page_number"),
             "section_title": item.get("section_title", "正文"),
             "score": round(score, 4),
+            "similarity": score,
         }
         for score, _index, item in ranked[:top_k]
     ]
@@ -494,13 +514,15 @@ if __name__ == "__main__":
         # 按相似度顺序打印检索到的段落和出处
         found_chunks = retrieve(query_text, top_k=5)
         if not found_chunks:
-            print("没有找到匹配段落，请先索引 PDF，或检查本地备用索引。")
-        for rank, chunk in enumerate(found_chunks, start=1):
-            print(
-                f"\n结果 {rank} | 第 {chunk['page_number']} 页 | "
-                f"章节：{chunk['section_title']} | 相似度：{chunk['score']:.4f}"
-            )
-            print(chunk["text"])
+            # 证据不足时，命令行也显示空列表
+            print("[]")
+        else:
+            for rank, chunk in enumerate(found_chunks, start=1):
+                print(
+                    f"\n结果 {rank} | 第 {chunk['page_number']} 页 | "
+                    f"章节：{chunk['section_title']} | 相似度：{chunk['similarity']:.4f}"
+                )
+                print(chunk["text"])
     elif len(sys.argv) == 2:
         # 传入 PDF 路径时，沿用原来的索引入口
         total = index_pdf(sys.argv[1])
