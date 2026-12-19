@@ -22,7 +22,24 @@ export class Soundscape {
   private level = 0
   private pan = 0
 
-  start() {
+  private meter?: AnalyserNode
+  private waveform = new Float32Array(1024)
+  private opening = 0
+
+  // Measure only dialogue, before it is mixed with footsteps and chatter.
+  // A fast attack and slower release keep the jaw still between words.
+  get mouth() {
+    if (!this.meter || this.muted || !this.active) return undefined
+    this.meter.getFloatTimeDomainData(this.waveform)
+    let energy = 0
+    for (const sample of this.waveform) energy += sample * sample
+    const rms = Math.sqrt(energy / this.waveform.length)
+    const target = Math.min(1, Math.max(0, (rms - 0.007) * 5.6))
+    this.opening += (target - this.opening) * (target > this.opening ? 0.8 : 0.43)
+    return this.opening
+  }
+
+  start(...voices: HTMLAudioElement[]) {
     if (this.context) {
       void this.context.resume()
       return
@@ -31,6 +48,10 @@ export class Soundscape {
     const master = (this.master = c.createGain())
     master.gain.value = 0
     master.connect(c.destination)
+    const meter = (this.meter = c.createAnalyser())
+    meter.fftSize = this.waveform.length
+    for (const voice of voices) c.createMediaElementSource(voice).connect(meter)
+    meter.connect(master)
     this.crowd = c.createGain()
     this.filter = c.createBiquadFilter()
     this.filter.type = 'lowpass'

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const endpoint = '**/mission/venue'
@@ -162,4 +162,69 @@ for (const language of ['en', 'zh'] as const) {
     )
     expect(liveRequests).toEqual([])
   })
+}
+
+test('all 48 ElevenLabs cues decode and the intro takes fit their slots', async ({ page }) => {
+  const [{ default: visitors }, { default: lines }, { default: team }] = await Promise.all([
+    import('../src/venue/visitors.json', { with: { type: 'json' } }),
+    import('../src/venue/lines.json', { with: { type: 'json' } }),
+    import('../src/venue/teams.json', { with: { type: 'json' } }),
+  ])
+  const cues = [
+    ...Object.keys(lines),
+    ...Object.keys(visitors).map((id) => 'hello-' + id),
+    ...team.lines.map((_, i) => 'team-' + i),
+  ]
+  const durations = await page.evaluate(
+    async (files) => {
+      const context = new AudioContext()
+      try {
+        return await Promise.all(
+          files.map(async ([name, data]) => {
+            const audio = await context.decodeAudioData(
+              Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer,
+            )
+            return { name, duration: audio.duration }
+          }),
+        )
+      } finally {
+        await context.close()
+      }
+    },
+    ['en', 'zh'].flatMap((lang) =>
+      cues.map((cue) => [
+        cue,
+        readFileSync(
+          new URL('../src/venue/cast/' + lang + '-' + cue + '.mp3', import.meta.url),
+          'base64',
+        ),
+      ]),
+    ),
+  )
+  expect(durations.length).toBe(48)
+  for (const { name, duration } of durations) {
+    expect(duration, name).toBeGreaterThan(0.35)
+    if (Object.hasOwn(lines, name)) expect(duration, name).toBeLessThanOrEqual(2.8)
+  }
+})
+
+for (const lang of ['en', 'zh']) {
+  test(
+    'intro plays the five ' + lang + ' recordings in order and survives a pause',
+    async ({ page }) => {
+      await page.goto('/venue.html')
+      await expect(page.locator('#loading')).toHaveCount(0)
+      if (lang === 'zh') await page.locator('#language').click()
+      await page.locator('#play').click()
+      await expect.poll(() => playing(page)).toBe(true)
+      await page.keyboard.press('Space')
+      await expect.poll(() => playing(page)).toBe(false)
+      await page.keyboard.press('Space')
+      await expect
+        .poll(() => heard(page), { timeout: 21000 })
+        .toContainEqual(expect.stringContaining(lang + '-far-'))
+      const files = (await heard(page)).map((url) => url.split('/').pop()!.split('-')[1])
+      expect([...new Set(files)]).toEqual(['player', 'aisle', 'near', 'window', 'far'])
+    },
+  )
 }

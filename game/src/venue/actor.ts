@@ -19,6 +19,7 @@ export type Pose = {
   nod?: number
   look?: number
   talking?: boolean
+  mouth?: number
   reach?: { point: T.Vector3; weight: number }
 }
 
@@ -372,7 +373,7 @@ export function actor(
     if (face.morphTargetInfluences) {
       const blink = (time + phase + 0.3) % (3.1 + 0.24 * phase)
       face.morphTargetInfluences[0] = talking
-        ? Math.abs(Math.sin(time * 13.1 + phase)) * (0.68 + 0.27 * Math.cos(time * 5.4))
+        ? (opts.mouth ?? Math.abs(Math.sin(time * 13.1 + phase)) * (0.68 + 0.27 * Math.cos(time * 5.4)))
         : 0
       face.morphTargetInfluences[2] = Math.min(
         1,

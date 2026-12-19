@@ -18,7 +18,7 @@ export function replyAudio(token: unknown) {
 
 // One shared channel keeps the table, visitors and their replies mutually exclusive.
 export class NpcSpeech {
-  private audio = new Audio()
+  readonly audio = new Audio()
   private hidden = document.hidden
   private current?: { url: string; lastTime: number; stalled: number }
 

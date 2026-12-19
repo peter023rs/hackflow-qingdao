@@ -200,7 +200,7 @@ function enter(next: typeof mode, fromWalk = false) {
   if (next === 'live' || next === 'walk') scene.shuffle()
   if (next === 'live') scene.stand()
   if (next === 'tour' || next === 'walk' || next === 'live') {
-    sound.start()
+    sound.start(voice, living.audio)
   }
   line(true)
   controls()
@@ -234,7 +234,7 @@ function draw(dt: number) {
     scene.table(time, undefined, playhead)
     if (playhead === 1) openGame()
   } else if (seated) {
-    const point = scene.table(time, living.update(dt))
+    const point = scene.table(time, living.update(dt, sound.mouth))
     if (living.complete) return laptop()
     living.pin.hidden = !point
     if (point) {
@@ -250,7 +250,7 @@ function draw(dt: number) {
       dt,
       time,
       chatting,
-      chatting ? living.update(dt) : undefined,
+      chatting ? living.update(dt, sound.mouth) : undefined,
     )
     if (result.nearby) {
       const { x, y } = result.nearby
@@ -271,7 +271,8 @@ function draw(dt: number) {
     playhead = Math.min(duration, playhead + dt)
     timeline.value = String(playhead)
     line()
-    const distance = scene.tour(playhead, playhead, speaker)
+    const mouth = voice.ended ? 0 : voice.paused ? undefined : sound.mouth
+    const distance = scene.tour(playhead, playhead, speaker, mouth)
     if (playhead < 12.15) footstep(distance, dt)
     if (dt > 0 && previous < 13.4 && playhead >= 13.4) sound.chair()
     if (dt > 0 && previous < 17.94 && playhead >= 17.94) sound.open()

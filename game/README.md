@@ -45,13 +45,23 @@ The three walkthroughs and seven reference thumbnails show an enclosed auditoriu
 
 [irradiance.ts](src/venue/irradiance.ts) estimates two diffuse bounces between simplified surface patches at startup. For golden hour, [sunlight.ts](src/venue/sunlight.ts) also renders the geometry from the sun, then gathers the light reflected by those surfaces into a grid of probes. [light.ts](src/venue/light.ts) combines those estimates with live shadows and a mirrored camera for the polished floor. [contact.ts](src/venue/contact.ts) captures the height of the laptop, moving hands and nearby objects to shade small gaps. [camera.ts](src/venue/camera.ts) samples the sun shadow map along each sightline for light shafts, then applies depth-based occlusion, selective focus and highlight diffusion. High and Native render in linear HDR before mapping to the display. **G** toggles bounced light at fixed exposure.
 
-The people use six fictional portraits fitted to animated 3D faces. [Asset notes](src/venue/people/README.md) describe their creation and the Apache-licensed MediaPipe geometry. The crowd reuses these faces. Lip movements approximate speaking.
+The people use six fictional portraits fitted to animated 3D faces. [Asset notes](src/venue/people/README.md) describe their creation and the Apache-licensed MediaPipe geometry. The crowd reuses these faces. Jaw movement follows speech amplitude and falls back to animation when audio is unavailable.
 
 The raw videos stay outside the web build. Only two small façade plaque crops and a background sound resynthesized from randomized frequency samples were derived from the footage. [soundscape.ts](src/venue/soundscape.ts) adds spatial keyboard sounds, footfalls, chair and lid cues. Keep raw references in the ignored `game/recordings/` folder if working from a local copy. To replace the drawn artwork, put approved JPGs in `game/src/venue/art/`. Match names and proportions in [graphics.ts](src/venue/graphics.ts).
 
 The bundled [Poly Haven assets](https://polyhaven.com/license) are CC0. The paving is [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) by Charlotte Baglioni. The floors use [Granite Tile 04](https://polyhaven.com/a/granite_tile_04) and [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) by Amal Kumar. [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [White Plaster 02](https://polyhaven.com/a/white_plaster_02) are by Rob Tuytel. [Canary Wharf](https://polyhaven.com/a/canary_wharf) by Andreas Mischok supplies an urban reflection environment for exterior glass and metal.
 
 Additional [Poly Haven](https://polyhaven.com/license) maps include [Plywood](https://polyhaven.com/a/plywood) and [Leather White](https://polyhaven.com/a/leather_white) by Rob Tuytel, [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) by Greg Zaal and Rico Cilliers, and [Wood Floor](https://polyhaven.com/a/wood_floor) and [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) by Dimitrios Savva. Dimitrios Savva and Rico Cilliers created [Wood Table 001](https://polyhaven.com/a/wood_table_001) and [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001). The sunset panorama is [Sunset JHB Central](https://polyhaven.com/a/sunset_jhbcentral) by Dimitrios Savva and Greg Zaal.
+
+### Venue voices
+
+The venue includes 48 locally playable ElevenLabs recordings under [cast](src/venue/cast). Each language has five intro lines, seven scripted team turns, and one greeting for each of the twelve visitors. Choose English or 中文 at the entrance. Press **M** to mute speech and room sound together. Each talker’s jaw uses the audio level during playback. Captions stay visible if playback fails.
+
+The five ElevenLabs v4 stock voices are Jarnathan (player, Yue, Lin), Yating Lin (host, Kai, Chen), Grace (writer, Mei, Jin, Ning), Jack John (reviewer, Bo, Mo, Tao) and Mark (researcher, An, Rui). The recordings use 44.1 kHz mono MP3, 128 kbps, approximately -18 LUFS. Keep each language's recordings aligned with [lines.json](src/venue/lines.json), [teams.json](src/venue/teams.json), and [visitors.json](src/venue/visitors.json). Team takes are named by zero-based turn number, for example `zh-team-2.mp3`. Visitor takes use the visitor ID, for example `en-hello-mei.mp3`.
+
+**Live questions** still go to the local Spark model. Replies are captioned by default. To opt in to ElevenLabs for unscripted replies, set `RV_VENUE_LIVE_SPEECH=1`, `ELEVENLABS_API_KEY`, and `RV_VENUE_VOICES` on the game server before starting it. The last variable is a JSON object mapping role names or visitor IDs to authorized voice IDs, for example `{"aisle":"VOICE_ID","mei":{"en":"EN_ID","zh":"ZH_ID"}}`. Only configured voices use this option. Keep the key out of browser code and version control. Restart with the flag unset to return to local-only playback.
+
+When enabled, playback sends the generated reply and language to [ElevenLabs speech synthesis](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) and uses generation credits. A reply may repeat details from the player's question. The game never includes the full conversation in that request. The server keeps up to 32 short-lived audio entries in memory for 90 seconds. If the service is unavailable, captions continue.
 
 ### Team dialogue
 
@@ -63,7 +73,7 @@ Use [team.json](src/venue/team.json) for coat, hair, skin, haircut and glasses. 
 - **window**, ochre hoodie, replies “I thought the paper said thirteen.”
 - **far**, cream hoodie, says “Let’s check it in ResearchVault.”
 
-One direct phone recording per speaker is enough. Save only approved final takes in `game/src/venue/voices/`, for example `zh-player.m4a` or `en-aisle.mp3`. Use lowercase `en` or `zh`, the role above and one of `.mp3`, `.m4a` or `.wav`. Missing files fall back to captions. Git ignores this folder. Rebuild on the presentation computer with the final clips in place. The build includes them, so check permission before sharing it.
+One direct phone recording per speaker is enough. Save only approved final takes in `game/src/venue/voices/`, for example `zh-player.m4a` or `en-aisle.mp3`. Use lowercase `en` or `zh`, the role above and one of `.mp3`, `.m4a` or `.wav`. These takes override the bundled intro recordings. Git ignores this folder. Rebuild on the presentation computer with the final clips in place. The build includes them, so check permission before sharing it.
 
 For optional [ElevenLabs Instant Voice Cloning](https://elevenlabs.io/docs/eleven-creative/voices/voice-cloning/instant-voice-cloning), use 1-2 minutes of quiet, single-speaker audio per person. Get explicit permission for cloning, uploading and demo playback. Each teammate can create their own voice and export just their line. If an approved voice is available in the account used for generation, set `ELEVENLABS_API_KEY` in the environment and run the following from the repository root, substituting that person's voice ID.
 
@@ -71,7 +81,7 @@ For optional [ElevenLabs Instant Voice Cloning](https://elevenlabs.io/docs/eleve
 .venv/bin/python game/voices.py zh VOICE_ID --member aisle
 ```
 
-The command sends only the selected script line to [ElevenLabs speech generation](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) using that voice ID. It consumes credits, never uploads raw recordings, and skips an existing MP3 unless `--replace` is passed. Listen to each export before rehearsal. Keep the already tested caption-only version available.
+The command sends only the selected script line to [ElevenLabs speech generation](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) using that voice ID. It consumes credits, never uploads raw recordings, and skips an existing MP3 unless `--replace` is passed. Listen to each export before rehearsal. Keep the bundled recordings available for rehearsal.
 
 ### Submission rehearsal
 

@@ -10,7 +10,7 @@ type Gesture = 'wave' | 'talk' | 'nod' | 'point'
 type Speaker = Teammate | 'visitor'
 type Message = { speaker: Speaker | 'player'; line: string }
 type Decision = { local: true; speech?: string; gesture: Gesture; line: string; next_speaker?: Teammate }
-export type LiveAction = { speaker: Speaker; gesture: Gesture; elapsed: number }
+export type LiveAction = { speaker: Speaker; gesture: Gesture; elapsed: number; mouth?: number }
 
 const topics = [
   ['arrival', 'aisle'],
@@ -288,7 +288,12 @@ export function livingRoom() {
     },
     reset,
     open,
-    update: (dt: number) => current?.update(dt),
+    audio: voice.audio,
+    update(dt: number, mouth?: number) {
+      const action = current?.update(dt)
+      if (action) action.mouth = voice.speaking ? mouth : undefined
+      return action
+    },
     pin,
     address,
   }

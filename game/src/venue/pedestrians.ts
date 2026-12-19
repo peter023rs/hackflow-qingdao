@@ -36,6 +36,7 @@ export function pedestrians(parent: Parent) {
         gait: pose,
         look: pose.look,
         talking: speaking && !!action,
+        mouth: action?.mouth,
         wave: action?.gesture === 'wave' ? weight : 0,
         point: action?.gesture === 'point' ? weight : 0,
         nod: action?.gesture === 'nod' ? weight * Math.sin(age * 8) * 0.15 : 0,

@@ -171,7 +171,14 @@ export function createVenue(canvas: HTMLCanvasElement) {
     }
   }
 
-  function room(time: number, t: number, speaker?: Member, live?: LiveAction, walking = false) {
+  function room(
+    time: number,
+    t: number,
+    speaker?: Member,
+    live?: LiveAction,
+    walking = false,
+    mouth = live?.mouth,
+  ) {
     crowd.layer.visible = walking
     const focus = others.find((a) => a.id === speaker)?.root.position ?? position
     for (const person of others) {
@@ -190,6 +197,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
         nod: acting?.gesture === 'nod' ? weight * Math.sin(age * 8) * 0.17 : 0,
         sit: 1,
         talking: person.id === speaker,
+        mouth,
         look: live ? gaze : person.id === 'near' ? 0.71 * turn : -0.32 * turn,
       })
     }
@@ -216,7 +224,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
     joinAngle = Math.atan2(Math.sin(yaw), Math.cos(yaw))
     joinStep = stride
   }
-  function tour(t: number, time: number, speaker?: Member) {
+  function tour(t: number, time: number, speaker?: Member, mouth?: number) {
     player.root.visible = t >= arrival
     let distance: number
     if (t < arrival) {
@@ -231,7 +239,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
       player.root.rotation.y = lerp(joinAngle, -1.38, turn) * (1 - smooth(t, 11.13, 12.28))
       distance = joinStep + approach.getLength() * p
     }
-    room(time, t, speaker)
+    room(time, t, speaker, undefined, false, mouth)
     const sit = smooth(t, 12.14, 13.4)
     position.z += sit * (chairAtDesk.position.z - atDesk.z)
     const reach = smooth(t, 15.64, 16.47) * (1 - smooth(t, 18.01, 18.58))
@@ -244,6 +252,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
       reach: { point, weight: reach },
       look: -0.38 * smooth(t, 5.7, 6.9) * (1 - smooth(t, 9.34, 10.28)),
       talking: speaker === 'player',
+      mouth,
     })
     cameraAt(t)
     const focus =
