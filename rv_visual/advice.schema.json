@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "Conclusion": {
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "enum": [
+            "first_higher",
+            "second_higher",
+            "equal"
+          ],
+          "title": "Template",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "enum": [
+              "G1.mean",
+              "G2.mean"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "template",
+        "evidence"
+      ],
+      "title": "Conclusion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "2",
+      "title": "Version",
+      "type": "string"
+    },
+    "task": {
+      "enum": [
+        "paired_error",
+        "describe",
+        "compare"
+      ],
+      "title": "Task",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "enum": [
+          "pair_metrics",
+          "residuals",
+          "frequency",
+          "describe",
+          "group_summary"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    },
+    "charts": {
+      "items": {
+        "enum": [
+          "scatter",
+          "histogram",
+          "residual",
+          "distribution",
+          "groups"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Charts",
+      "type": "array"
+    },
+    "conclusions": {
+      "items": {
+        "$ref": "#/$defs/Conclusion"
+      },
+      "maxItems": 1,
+      "title": "Conclusions",
+      "type": "array"
+    },
+    "guidance": {
+      "enum": [
+        "check_reference",
+        "inspect_residual",
+        "read_frequency",
+        "compare_spread"
+      ],
+      "title": "Guidance",
+      "type": "string"
+    },
+    "limitation": {
+      "enum": [
+        "no_causality",
+        "check_sampling"
+      ],
+      "title": "Limitation",
+      "type": "string"
+    },
+    "review": {
+      "title": "Review",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "version",
+    "task",
+    "steps",
+    "charts",
+    "conclusions",
+    "guidance",
+    "limitation",
+    "review"
+  ],
+  "title": "Advice",
+  "type": "object"
+}

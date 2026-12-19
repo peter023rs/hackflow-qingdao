@@ -1,0 +1,311 @@
+{
+  "description": "Illustrative contract fixtures only. No live verification.",
+  "requests": [
+    {
+      "case_id": "hardness-v1",
+      "replay": false
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession"
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "decision": "accept_correction"
+    }
+  ],
+  "responses": [
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "18088",
+      "status": "running",
+      "completed": false,
+      "result": null,
+      "error": null,
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "18088",
+      "status": "awaiting_confirmation",
+      "completed": false,
+      "result": {
+        "fields": [
+          "drop",
+          "drop",
+          "local_measurement",
+          "local_prediction"
+        ],
+        "metrics": {
+          "n": 3,
+          "missing": 0,
+          "invalid": 0,
+          "mae": 2.0,
+          "rmse": 2.160246899469287,
+          "bias": 0.6666666666666666,
+          "r2": 0.9299999999999999,
+          "unit": "HV"
+        },
+        "claim_check": {
+          "claimed": 0.15,
+          "actual": 2.0,
+          "unit": "HV",
+          "matches": false
+        },
+        "chart_spec": {
+          "kind": "scatter",
+          "unit": "HV",
+          "points": [
+            {
+              "measured": 100.0,
+              "predicted": 101.0
+            },
+            {
+              "measured": 110.0,
+              "predicted": 108.0
+            },
+            {
+              "measured": 120.0,
+              "predicted": 123.0
+            }
+          ]
+        }
+      },
+      "error": null,
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "18088",
+      "status": "completed",
+      "completed": true,
+      "result": {
+        "fields": [
+          "drop",
+          "drop",
+          "local_measurement",
+          "local_prediction"
+        ],
+        "metrics": {
+          "n": 3,
+          "missing": 0,
+          "invalid": 0,
+          "mae": 2.0,
+          "rmse": 2.160246899469287,
+          "bias": 0.6666666666666666,
+          "r2": 0.9299999999999999,
+          "unit": "HV"
+        },
+        "claim_check": {
+          "claimed": 0.15,
+          "actual": 2.0,
+          "unit": "HV",
+          "matches": false
+        },
+        "chart_spec": {
+          "kind": "scatter",
+          "unit": "HV",
+          "points": [
+            {
+              "measured": 100.0,
+              "predicted": 101.0
+            },
+            {
+              "measured": 110.0,
+              "predicted": 108.0
+            },
+            {
+              "measured": 120.0,
+              "predicted": 123.0
+            }
+          ]
+        }
+      },
+      "error": null,
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "8080",
+      "status": "needs_review",
+      "completed": false,
+      "result": null,
+      "error": "review",
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "8080",
+      "status": "failed",
+      "completed": false,
+      "result": null,
+      "error": "timeout",
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "replay",
+      "status": "awaiting_confirmation",
+      "completed": false,
+      "result": {
+        "fields": [
+          "drop",
+          "drop",
+          "local_measurement",
+          "local_prediction"
+        ],
+        "metrics": {
+          "n": 3,
+          "missing": 0,
+          "invalid": 0,
+          "mae": 2.0,
+          "rmse": 2.160246899469287,
+          "bias": 0.6666666666666666,
+          "r2": 0.9299999999999999,
+          "unit": "HV"
+        },
+        "claim_check": {
+          "claimed": 0.15,
+          "actual": 2.0,
+          "unit": "HV",
+          "matches": false
+        },
+        "chart_spec": {
+          "kind": "scatter",
+          "unit": "HV",
+          "points": [
+            {
+              "measured": 100.0,
+              "predicted": 101.0
+            },
+            {
+              "measured": 110.0,
+              "predicted": 108.0
+            },
+            {
+              "measured": 120.0,
+              "predicted": 123.0
+            }
+          ]
+        }
+      },
+      "error": null,
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "rules",
+      "status": "awaiting_confirmation",
+      "completed": false,
+      "result": {
+        "fields": [
+          "drop",
+          "drop",
+          "local_measurement",
+          "local_prediction"
+        ],
+        "metrics": {
+          "n": 3,
+          "missing": 0,
+          "invalid": 0,
+          "mae": 2.0,
+          "rmse": 2.160246899469287,
+          "bias": 0.6666666666666666,
+          "r2": 0.9299999999999999,
+          "unit": "HV"
+        },
+        "claim_check": {
+          "claimed": 0.15,
+          "actual": 2.0,
+          "unit": "HV",
+          "matches": false
+        },
+        "chart_spec": {
+          "kind": "scatter",
+          "unit": "HV",
+          "points": [
+            {
+              "measured": 100.0,
+              "predicted": 101.0
+            },
+            {
+              "measured": 110.0,
+              "predicted": 108.0
+            },
+            {
+              "measured": 120.0,
+              "predicted": 123.0
+            }
+          ]
+        }
+      },
+      "error": null,
+      "queue_ms": 0,
+      "inference_ms": 0
+    },
+    {
+      "run_id": "v1ExampleOnlyNoActualGameSession",
+      "version": "1",
+      "mode": "mock",
+      "status": "awaiting_confirmation",
+      "completed": false,
+      "result": {
+        "fields": [
+          "drop",
+          "drop",
+          "local_measurement",
+          "local_prediction"
+        ],
+        "metrics": {
+          "n": 3,
+          "missing": 0,
+          "invalid": 0,
+          "mae": 2.0,
+          "rmse": 2.160246899469287,
+          "bias": 0.6666666666666666,
+          "r2": 0.9299999999999999,
+          "unit": "HV"
+        },
+        "claim_check": {
+          "claimed": 0.15,
+          "actual": 2.0,
+          "unit": "HV",
+          "matches": false
+        },
+        "chart_spec": {
+          "kind": "scatter",
+          "unit": "HV",
+          "points": [
+            {
+              "measured": 100.0,
+              "predicted": 101.0
+            },
+            {
+              "measured": 110.0,
+              "predicted": 108.0
+            },
+            {
+              "measured": 120.0,
+              "predicted": 123.0
+            }
+          ]
+        }
+      },
+      "error": null,
+      "queue_ms": 0,
+      "inference_ms": 0
+    }
+  ]
+}
