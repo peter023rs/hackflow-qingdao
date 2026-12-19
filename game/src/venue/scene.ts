@@ -12,6 +12,7 @@ import type { Visitor } from './projects'
 import { pedestrians } from './pedestrians'
 import type { LiveAction } from './living'
 import { cameraPipeline } from './camera'
+import { firstPerson } from './firstPerson'
 import { bodyCamera } from './bodyCamera'
 import { judgeStand } from './judgeStand'
 import { desktop } from './graphics'
@@ -65,6 +66,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
     a.root.rotation.y = side < 0 ? Math.PI : 0
     return { id, ...a }
   })
+  const body = firstPerson(scene)
   const { bounce, update, key } = lighting(scene, renderer)
   const render = cameraPipeline(renderer, scene, camera, key)
   function setQuality(value: string) {
@@ -108,7 +110,11 @@ export function createVenue(canvas: HTMLCanvasElement) {
   resize()
   function shoot(eye: T.Vector3, target: T.Vector3, fov: number) {
     visibility(eye.x, eye.z)
+    // Keep the local body out of cached lighting and environment captures.
+    const walking = body.root.visible
+    body.root.visible = false
     update(eye, quality)
+    body.root.visible = walking
     camera.position.copy(eye)
     camera.lookAt(target)
     camera.fov = fov
@@ -196,6 +202,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
     mouth = live?.mouth,
     tour = false,
   ) {
+    body.root.visible = walking
     standScene.root.visible = walking
     standScene.judge.root.visible = people.visible
     if (walking && people.visible) standScene.judge.pose(time, {})
@@ -245,6 +252,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
     player.root.visible = false
     player.root.rotation.y = 0
     mount.reset()
+    body.reset()
     joinAngle = -0.27
     approach = standard
     joinStep = walkDistance
@@ -356,7 +364,8 @@ export function createVenue(canvas: HTMLCanvasElement) {
   }
   function walk(dx: number, dz: number, dt: number, time: number, visitor?: Visitor, live?: LiveAction) {
     room(time, people.visible ? 0 : 18, undefined, undefined, true)
-    const { eye, direction, roll, distance } = mount.advance(position, dx, dz, dt)
+    const { eye, stance, direction, roll, distance } = mount.advance(position, dx, dz, dt)
+    body.update(stance, mount.yaw, dt)
     player.root.visible = false
     if (people.visible) crowd.move(time, dt, position, visitor, live)
     // Ease into eye contact and return to the player's own view after the chat.
@@ -374,11 +383,9 @@ export function createVenue(canvas: HTMLCanvasElement) {
       direction.lerp(conversationTarget.clone().sub(eye).normalize(), blend).normalize()
     }
     const narrow = camera.aspect < 1
-    // Keep a natural walking field at the door, opening out gradually from
-    // the long-lens framing between the cars. Fit very wide and tall screens.
-    const exterior = T.MathUtils.smootherstep(eye.z, 35.4, yard.z + yard.start)
-    const arrivalField = clamp((2 * Math.atan(0.53 / camera.aspect) * 180) / Math.PI, 29, 86)
-    const field = lerp(narrow ? 75 : 64, arrivalField, exterior)
+    // Keep a fixed wide lens when walking in either direction. Cinematic
+    // focal lengths belong to the intro. Moving down the aisle must not zoom.
+    const field = narrow ? 78 : 57.5
     shoot(eye, eye.clone().add(direction), lerp(field, narrow ? 59 : 49, blend))
     camera.rotateZ(roll * (1 - blend))
     render(quality, visitor && blend > 0.99 ? eye.distanceTo(conversationTarget) : 0)
@@ -395,6 +402,7 @@ export function createVenue(canvas: HTMLCanvasElement) {
     return ray.intersectObject(standScene.root).length > 0
   }
   function booth(time: number, elapsed: number, replying: boolean) {
+    body.root.visible = false
     const { root, judge } = standScene
     root.visible = judge.root.visible = true
     crowd.layer.visible = false

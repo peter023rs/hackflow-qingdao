@@ -1,3 +1,4 @@
+import { parallax, probes } from './courtyardLight'
 import { utilities } from './laneDetails'
 import * as T from 'three'
 import { mesh, type Parent } from '../geometry'
@@ -78,8 +79,7 @@ export const glass = new T.ShaderMaterial({
   uniforms: {
     ...skyUniforms,
     grain: { value: plaster },
-    courtyard: { value: null },
-    hasProbe: { value: 0 },
+    ...probes,
   },
   vertexShader: `
  varying vec3 point,axis;
@@ -96,8 +96,7 @@ export const glass = new T.ShaderMaterial({
  varying vec3 axis;
  varying vec2 coord;
  uniform sampler2D grain;
- uniform samplerCube courtyard;
- uniform float hasProbe;
+ ${parallax}
  void main(){
   vec3 ray=normalize(point-cameraPosition);
   vec3 n=normalize(axis);
@@ -107,19 +106,20 @@ export const glass = new T.ShaderMaterial({
   dir.y+=.009*dust;
   vec3 c=skyAt(normalize(dir))*vec3(.24,.295,.35);
   c=mix(vec3(.053,.066,.071)*(1.-.75*night),c,smoothstep(-.07,.27,dir.y));
-  // Distant apartments and the actual lot, projected on a finite box.
-  vec3 probeRay=dir*max(4.,14./max(.39,dir.z))+point-vec3(-14.39,1.82,47.1);
-  vec3 capture=textureCube(courtyard,normalize(probeRay)).rgb;
-  c=mix(c,capture*.78,hasProbe*.73);
+  if (captureReady>.5){
+    vec3 view=reflectedCourt(point,dir,.043+.04*dust);
+    c=mix(c,view*vec3(.837,.906,.951),.89);
+  }
   vec2 edge=min(coord,1.-coord);
   float rim=1.-smoothstep(.0,.034,min(edge.x,edge.y*2.1));
-  gl_FragColor=vec4(c*(.911+dust*.24-.61*rim),.32+.56*f+.113*rim);
+  gl_FragColor=vec4(c*(.911+dust*.24-.61*rim),.253+.62*f+.119*rim);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`,
 })
 glass.userData.finish = 'glass'
 export function streetDetails(p: Parent) {
+  p.parent!.name = 'Courtyard'
   const dome = mesh(p, new T.SphereGeometry(135, 48, 24), skyMaterial)
   dome.renderOrder = -10
   dome.frustumCulled = false
@@ -133,42 +133,60 @@ export function streetDetails(p: Parent) {
   outdoorReflections(galvanized, ...carPark(p))
 }
 
-// A cube capture costs six renders. Refresh the parked cars and entrance
-// only after a visible change in daylight, never on every animation frame.
+// Position the captures between real occluders. Only a material change to
+// illumination requires new probes. Surface reflection directions still change
+// per fragment, on every frame. Never bind a probe while rendering into it.
 export function courtyardReflections(scene: T.Scene, renderer: T.WebGLRenderer) {
   const capturedSun = new T.Vector3()
-  let exposure = -1
-  const materials = new Set<T.MeshStandardMaterial>()
-  scene.traverse((o) => {
-    if (
-      o instanceof T.Mesh &&
-      ['coachwork', 'Detail_laminated', 'Detail_nickel'].includes(o.material.userData.finish)
-    )
-      materials.add(o.material)
-  })
-  let target: T.WebGLCubeRenderTarget | undefined
-  return () => {
-    const level = day.value - afterlight.value - night.value
-    if (Math.abs(level - exposure) < 0.25 && capturedSun.dot(streetSun) > 0.96) return
-    exposure = level
-    capturedSun.copy(streetSun)
-    target ??= new T.WebGLCubeRenderTarget(256, {
-      type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
+  const hidden: T.Object3D[] = []
+  let exposure = -11,
+    capturedMode = -1
+  const supportsFloat = renderer.extensions.has('EXT_color_buffer_float')
+  let street: T.CubeCamera | undefined, entry: T.CubeCamera | undefined
+  function create(x: number, y: number, z: number) {
+    const target = new T.WebGLCubeRenderTarget(matchMedia('(pointer: coarse)').matches ? 256 : 512, {
+      type: supportsFloat ? T.HalfFloatType : T.UnsignedByteType,
       generateMipmaps: true,
       minFilter: T.LinearMipmapLinearFilter,
     })
-    const camera = new T.CubeCamera(0.1, 213, target)
-    camera.position.set(-14.39, 1.82, 47.1)
-    glass.uniforms.courtyard.value = null
-    glass.uniforms.hasProbe.value = 0
-    for (const m of materials) m.envMap = null
-    camera.update(renderer, scene)
-    glass.uniforms.courtyard.value = target.texture
-    glass.uniforms.hasProbe.value = 1
-    for (const m of materials) {
-      m.envMap = target.texture
-      m.envMapIntensity = 0.94
-      m.needsUpdate = true
+    const view = new T.CubeCamera(0.087, 218, target)
+    view.position.set(x, y, z)
+    return view
+  }
+  return () => {
+    const level = day.value - afterlight.value - night.value
+    if (
+      automatic.value === capturedMode &&
+      Math.abs(exposure - level) < 0.205 &&
+      capturedSun.dot(streetSun) > 0.968
+    )
+      return
+    capturedMode = automatic.value
+    capturedSun.copy(streetSun)
+    exposure = level
+    street ??= create(-14.39, 1.93, 46.23)
+    entry ??= create(-13.03, 1.48, 35.59)
+    probes.streetProbe.value = probes.doorProbe.value = null
+    probes.captureReady.value = 0
+    scene.traverseVisible((o) => {
+      if (o.userData.firstPerson) {
+        hidden.push(o)
+        o.visible = false
+      }
+    })
+    const updating = renderer.shadowMap.autoUpdate
+    renderer.shadowMap.autoUpdate = false
+    renderer.shadowMap.needsUpdate = true
+    try {
+      street.update(renderer, scene)
+      entry.update(renderer, scene)
+      probes.streetProbe.value = street.renderTarget.texture
+      probes.doorProbe.value = entry.renderTarget.texture
+      probes.captureReady.value = 1
+    } finally {
+      for (const part of hidden) part.visible = true
+      hidden.length = 0
+      renderer.shadowMap.autoUpdate = updating
     }
   }
 }

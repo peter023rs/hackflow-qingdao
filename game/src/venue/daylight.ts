@@ -18,7 +18,7 @@ export const night = { value: 0 }
 export const day = { value: 0 }
 export const automatic = { value: 0 }
 const modes = ['auto', 'golden', 'conference', 'afterlight'] as const
-const saved = localStorage.getItem('venue-lighting')
+const saved = new URLSearchParams(location.search).get('light') ?? localStorage.getItem('venue-lighting')
 export let lightingMode = modes.find((mode) => mode === saved) ?? 'auto'
 export function cycleLighting() {
   lightingMode = modes[(modes.indexOf(lightingMode) + 1) % modes.length]

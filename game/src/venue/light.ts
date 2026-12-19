@@ -1,3 +1,4 @@
+import { observationGlass } from './glazing'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -6,6 +7,7 @@ import { hall } from './layout'
 import wallMap from './maps/wall-contact.png?url'
 import courtyardMap from './maps/court-contact.png?url'
 import { courtyardReflections } from './street'
+import { exteriorMaterials } from './courtyardLight'
 import floorMap from './maps/floor-contact.png?url'
 import { plaster, scan, diode } from './materials'
 import { afterlight, beam, day, lowSun, night, streetSun, windowsOpen, sunDirection } from './daylight'
@@ -154,9 +156,12 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
        directLight.color *= max(hallMask,exterior);
      #endif`,
   )
+  const court = scene.getObjectByName('Courtyard')!
+  const outsideMaterials = exteriorMaterials(court, renderer, uniform)
   const materials = new Set<T.MeshStandardMaterial>()
   scene.traverse((o) => {
     if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return
+    if (outsideMaterials.has(o.material)) return
     o.receiveShadow = true
     o.castShadow = !o.userData.noShadow && !o.material.userData.distant && !o.material.transparent
     materials.add(o.material)
@@ -173,7 +178,7 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         `
         ${occlusionGLSL}
         uniform highp sampler3D volume;
-        uniform sampler2D floorAO,courtAO,wallAO,grain,wear,scuffs,sparkle,sunBounce;
+        uniform sampler2D floorAO,grain,wear,scuffs,sparkle,sunBounce;
         uniform float sunlight,afterlight,day,night,lowBounce;
         uniform vec3 dimensions;
         vec4 sampleSun(vec3 p){
@@ -198,36 +203,8 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         float dusk=hallMask*afterlight;
         ${finishes[finish] ? 'diffuseColor.rgb=' + finishes[finish] + ';' : ''}
         ${
-          finish === 'cladding'
+          finish === 'enamel'
             ? `
-          // The atlas contains the projected entrance, the return wall and
-          // the stair elevation. Limit each projection to its actual plane.
-          vec2 frontUV=vec2((wp.x+20.87)/24.,1.-(7.12-wp.y)/24.);
-          float head=1.-smoothstep(.012,.06,abs(wp.z-35.096));
-          diffuseColor.rgb*=mix(1.,texture2D(wallAO,frontUV).r,head);
-          float streaks=texture2D(grain,wp.xy*vec2(.63,.053)).g;
-          float stain=texture2D(grain,wp.xy*.237).r;
-          float seam=mod(wp.y,1.0527);
-          diffuseColor.rgb*=(.77+.39*streaks+.21*stain)*(.91+.09*smoothstep(0.,.33,seam));
-        `
-            : finish === 'stucco'
-              ? `
-          vec2 wingUV=vec2((wp.x+40.11)/48.,.5-(11.862-wp.y)/48.);
-          float gate=(1.-smoothstep(.016,.061,abs(wp.z-34.018)))*(1.-smoothstep(7.77,7.87,wp.x));
-          diffuseColor.rgb*=mix(1.,texture2D(wallAO,wingUV).r,gate);
-          vec2 f=vec2(wp.x+wp.z,wp.y);
-          float residue=texture2D(grain,f*vec2(.43,.076)).g;
-          float weathering=texture2D(scuffs,f*.192).r;
-          diffuseColor.rgb*=.79+.41*residue+.45*weathering;
-          diffuseColor.rgb*=.73+.27*smoothstep(.04,.84+residue,wp.y);`
-              : finish === 'stairwell'
-                ? `
-          vec2 wallUV=vec2(.5+(wp.z-42.1)/24.,1.-(11.78-wp.y)/24.);
-          float gate=(1.-smoothstep(.014,.061,abs(wp.x-4.4)))*(1.-smoothstep(5.,5.06,abs(wp.z-48.1)));
-          diffuseColor.rgb*=mix(1.,texture2D(wallAO,wallUV).r,gate);
-          `
-                : finish === 'enamel'
-                  ? `
           vec2 st=vec2(wp.x+wp.z,wp.y);
           float mottling=texture2D(grain,st*vec2(.127,.39)).g;
           float streak=texture2D(grain,st*vec2(1.71,.15)).g;
@@ -235,9 +212,9 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
           diffuseColor.rgb*=.89+.23*mottling+.075*streak-.38*scuff;
           diffuseColor.rgb*=1.-dusk*.27;
         `
-                  : finish
-                    ? 'diffuseColor.rgb*=.945+.135*texture2D(grain,wp.xz*.183).r;'
-                    : ''
+            : finish
+              ? 'diffuseColor.rgb*=.945+.135*texture2D(grain,wp.xz*.183).r;'
+              : ''
         }
       `,
           )
@@ -335,16 +312,6 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         float recess=1.-.47*(1.-smoothstep(.0,.18,wp.y))*(1.-smoothstep(0.,.2,abs(1.37-abs(wp.x+13.))));
         cavity*=mix(1.,recess,step(23.,wp.z)*(1.-step(34.,wp.z)));
         float contactLight=tableShadow(wp,N);
-        if(exterior>.5){
-          float h=1.-smoothstep(.03,1.28,wp.y);
-          vec2 courtUV=vec2((wp.x+46.39)/64.,1.-(wp.z-34.)/32.);
-          vec2 limits=min(courtUV,1.-courtUV);
-          float mask=smoothstep(0.,.009,min(limits.x,limits.y));
-          float visibility=texture2D(courtAO,courtUV).r;
-          cavity*=mix(1.,visibility,(1.-smoothstep(.04,.26,wp.y))*mask);
-          cavity*=1.-.36*h*(1.-smoothstep(.04,.5,abs(wp.z-35.1)));
-          cavity*=1.-.49*h*(1.-smoothstep(.1,.93,abs(wp.z-34.12)));
-        }
         reflectedLight.indirectDiffuse*=cavity*contactLight;
         reflectedLight.indirectSpecular*=contactLight;
         reflectedLight.directDiffuse*=contactLight;
@@ -357,6 +324,7 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
   const { lerp, smoothstep } = T.MathUtils
   const capture = courtyardReflections(scene, renderer)
   const mirror = renderer.extensions.has('EXT_color_buffer_float') ? polish(scene) : undefined
+  const booth = mirror ? observationGlass(scene, mirror) : undefined
   return {
     key,
     bounce: (enabled: boolean) => {
@@ -387,6 +355,7 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
       const street = !hallView
       renderer.toneMappingExposure = 1.04 - 0.09 * outside
       if (mirror) mirror.visible = false
+      if (booth) booth.visible = false
       if (sunset) solar?.bake()
       detail.update(eye, quality)
       if (mirror) mirror.visible = quality !== 'low' && eye.z < 34
@@ -416,7 +385,7 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
         key.target.position.set(-14.4, 0, 43)
         key.position.copy(key.target.position).addScaledVector(streetSun, 40)
         key.color.setRGB(1, 0.76, 0.52).lerp(tint.setRGB(1, 0.578, 0.267), dusk)
-        key.intensity = beam.value * lerp(4.05, 3.04, dusk)
+        key.intensity = beam.value * lerp(4.42, 3.47, dusk)
       } else {
         key.target.position.set(0, 0, 0)
         key.position.set(-4, 23, 6)
@@ -432,7 +401,12 @@ export function lighting(scene: T.Scene, renderer: T.WebGLRenderer) {
       }
       direct.color.setHex(0xfff4e7).lerp(tint.setHex(0xaccdff), dusk)
       direct.intensity = lerp(0.18 + 0.24 * outside, 0.28, dusk) + 0.32 * noon - 0.17 * dark * outside
-      if (eye.z > 23 && quality !== 'low') capture()
+      if (booth) booth.visible = quality !== 'low' && eye.z < 15.05
+      if (eye.z > 23 && quality !== 'low') {
+        if (mirror) mirror.visible = false
+        capture()
+        if (mirror) mirror.visible = eye.z < 34
+      }
     },
   }
 }

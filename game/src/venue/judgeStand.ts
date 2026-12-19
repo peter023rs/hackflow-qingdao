@@ -3,7 +3,7 @@ import { attendee } from './attendee'
 import { station, table } from './furniture'
 import { print } from './graphics'
 import { judgeDesk } from './layout'
-import { shadow, trim } from './materials'
+import { shadow, trim, alloy, graphite } from './materials'
 
 export function judgeStand(parent: Parent) {
   const root = group(parent, judgeDesk.x, 0, judgeDesk.z)
@@ -40,6 +40,18 @@ export function judgeStand(parent: Parent) {
   })
   box(root, trim, -0.77, 1.12, -0.25, 0.89, 2.24, 0.06)
   plane(root, banner, -0.77, 1.12, -0.215, 0.88, 2.22)
+  // Same print on the reverse, with a brushed cassette, rails and short
+  // stabilizers visible when walking up from the auditorium.
+  plane(root, banner, -0.77, 1.12, -0.285, 0.88, 2.22).rotation.y = Math.PI
+  for (const side of [-1, 1]) {
+    box(root, graphite, -0.77 + side * 0.448, 1.119, -0.25, 0.015, 2.232, 0.072)
+    box(root, alloy, -0.77 + side * 0.31, 0.019, -0.25, 0.042, 0.036, 0.456, true)
+    box(root, trim, -0.77 + side * 0.31, 0.013, -0.457, 0.05, 0.026, 0.045, true)
+    shadow(root, -0.77 + side * 0.31, -0.25, 0.41, 0.694)
+  }
+  box(root, alloy, -0.77, 0.064, -0.25, 0.956, 0.104, 0.144, true)
+  box(root, alloy, -0.77, 2.23, -0.25, 0.91, 0.026, 0.083, true)
+  shadow(root, -0.77, -0.25, 1.42, 0.53)
   box(root, lit(0xffcf94), -0.77, 2.24, -0.25, 0.89, 0.013, 0.065)
   box(counter, trim, 0, 0.39, 0.29, 1.91, 0.67, 0.025)
   plane(

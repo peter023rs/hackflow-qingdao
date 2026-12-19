@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, group, mesh, plane, steel, texture, type Parent, V } from '../geometry'
 import { rod } from './architecture'
+import { scan } from './materials'
 import { line } from './serviceLane'
 import { tower, asphalt } from './forecourt'
 
@@ -58,6 +59,11 @@ function wrappedStack(p: Parent) {
   box(stand, blue, 0, 0.662, 0, 2.21, 1.31, 1.316, true)
   const vinyl = steel(0x3b554d, 0.097, 0.54)
   vinyl.userData.finish = 'tarp'
+  vinyl.map = scan('white_plaster_02', 1.4, 0.86)
+  vinyl.color.setRGB(0.157, 0.272, 0.217)
+  vinyl.normalMap = scan('hangar_concrete_floor_nor', 3.142, 1.387, true)
+  vinyl.normalScale.setScalar(0.294)
+  vinyl.side = T.DoubleSide
   // Drape over a narrower top than the stack. The hem hangs unevenly on all sides.
   const w = 46,
     h = 31,
@@ -169,6 +175,35 @@ function serviceDoor(p: Parent) {
     for (const dx of [-0.23, 0.23]) box(side, black, x + dx, 0.64, 1.533, 0.047, 1.32, 0.02)
   }
 }
+function fallenLeaf() {
+  // A curled ginkgo fan catches light on a few distinct folds.
+  const g = new T.BufferGeometry(),
+    v: number[] = [],
+    colors: number[] = [],
+    faces: number[] = []
+  const steps = 12
+  for (let i = 0; i <= steps; i++) {
+    const a = 2.267 * (i / steps - 0.5)
+    for (const r of [0.064, 0.57, 1]) {
+      const edge = r === 1 ? 1 - 0.031 * (i % 2) - 0.204 * Number(i === steps / 2) : r
+      v.push(
+        Math.sin(a) * edge,
+        r * (0.214 * Math.sin(a * 9.26) + a * a * 0.227),
+        Math.cos(a) * edge - 0.43,
+      )
+      const tint = 0.71 + 0.32 * r - 0.121 * (i % 2)
+      colors.push(tint, 0.94 * tint, 0.76 * tint)
+    }
+    if (!i) continue
+    const n = i * 3
+    faces.push(n - 3, n - 2, n, n - 2, n + 1, n, n - 2, n - 1, n + 1, n - 1, n + 2, n + 1)
+  }
+  g.setAttribute('position', new T.Float32BufferAttribute(v, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.setIndex(faces)
+  g.computeVertexNormals()
+  return g
+}
 function gutters(p: Parent) {
   // Concentrate grit at the drains, joints and curb rather than covering every surface.
   let seed = 128
@@ -177,7 +212,10 @@ function gutters(p: Parent) {
     return seed / 4294967296
   }
   const fleck = new T.IcosahedronGeometry(1, 0)
-  const ginkgo = steel(0xaf8c49, 0.01, 0.93)
+  const fan = fallenLeaf()
+  const ginkgo = steel(0xb38e52, 0.01, 0.93)
+  ginkgo.side = T.DoubleSide
+  ginkgo.vertexColors = true
   for (const [x, z] of [
     [-19.75, 2.49],
     [-7.28, 2.49],
@@ -193,14 +231,14 @@ function gutters(p: Parent) {
       const leaf = i % 9 === 1
       const piece = mesh(
         p,
-        fleck,
+        leaf ? fan : fleck,
         leaf ? ginkgo : i % 2 ? earth : chipped,
         x + (rand() - 0.5) * 3.86,
         asphalt + 0.005,
         z + (z > 3 ? -1 : 1) * rand() ** 3 * 0.37,
       )
       const size = leaf ? 0.026 : 0.003 + rand() ** 2 * 0.013
-      piece.scale.set(size * 1.6, leaf ? 0.003 : 0.005, size)
+      piece.scale.set(size * 1.327, leaf ? 0.012 : 0.004, size * 1.24)
       piece.rotation.set(0.06, rand() * 5, 0.029)
     }
   }

@@ -3,6 +3,7 @@ import { batch, box, disk, group, mesh, plane, steel, type Parent } from '../geo
 import { stagePrint } from './program'
 import { exit, exhibit, standee } from './graphics'
 import { westWall } from './daylight'
+import { controlWall, columnDetails, technicalCeiling } from './controlWall'
 import { frontRows, walnut as wood, powerRuns } from './stage'
 import { hall, columns, ribs } from './layout'
 import { alloy, black, ceiling, diode, floor, graphite, paint, seam, steelRed, trim } from './materials'
@@ -70,22 +71,6 @@ function auditorium(p: Parent) {
       for (let i = 0; i < ribs.length; i += 2)
         speaker(p, s * (w - 0.22), 3.22, ribs[i] + 0.31, (-s * Math.PI) / 2)
     door(p, s * (w - 0.052), -14.22, 1.68, (-s * Math.PI) / 2)
-    // Rear wall, observation windows, double doors and the rounded entrance surround.
-    const width = w - hall.gate
-    box(p, paint, s * (w - width / 2), 3.08, entry + 0.11, width, 6.16, 0.22)
-    box(p, alloy, s * (w - width / 2), 0.103, entry - 0.02, width, 0.206, 0.04)
-    for (let i = 1; i <= 9; i++)
-      box(p, seam, s * (1.25 + i * 1.29), 2.78, entry - 0.003, 0.008, 5.56, 0.006)
-    box(p, graphite, s * 1.68, 1.49, entry - 0.15, 0.88, 2.98, 0.33)
-    box(p, alloy, s * 2.13, 1.48, entry - 0.2, 0.11, 2.96, 0.37)
-    door(p, s * 10.7, entry - 0.04, 1.16, Math.PI)
-    for (let i = 0; i < 2; i++) {
-      const x = s * (4.56 + i * 2.82)
-      box(p, alloy, x, 1.64, entry - 0.027, 2.44, 1.31, 0.086)
-      box(p, trim, x, 1.64, entry - 0.078, 2.37, 1.24, 0.04)
-      box(p, steel(0x34414b, 0.52, 0.15), x, 1.65, entry - 0.102, 2.3, 1.16, 0.012)
-      box(p, alloy, x, 1.64, entry - 0.116, 0.034, 1.24, 0.017)
-    }
     for (let n = 0; n < 3; n++) {
       const poster = group(p, s * 13.36, 0, 9.81 + n * 1.01)
       poster.rotation.y = (-s * Math.PI) / 2
@@ -94,15 +79,7 @@ function auditorium(p: Parent) {
       plane(poster, n === 1 ? standee : exhibit, 0, 1.03, 0.016, 0.83, 1.93)
     }
   }
-  box(p, paint, 0, 4.43, entry + 0.11, 2.48, 3.46, 0.22)
-  box(p, graphite, 0, 3.11, entry - 0.15, 3.12, 0.82, 0.33)
-  box(p, alloy, 0, 3.57, entry - 0.2, 3.12, 0.1, 0.37)
-  for (const s of [-1, 1]) {
-    const arc = new T.TorusGeometry(0.57, 0.056, 10, 16, Math.PI / 2)
-    mesh(p, arc, alloy, s * 1.56, 2.99, entry - 0.33).rotation.z = s === 1 ? 0 : Math.PI / 2
-    disk(p, graphite, s * 1.56, 2.99, entry - 0.15, 0.575, 0.33).rotation.x = Math.PI / 2
-  }
-  plane(p, exit, 0, 2.99, entry - 0.33, 0.43, 0.155).rotation.y = Math.PI
+  controlWall(p)
   for (const { x, z } of columns) {
     const post = group(p, x, 0, z)
     box(post, paint, 0, 3.1, 0, 0.87, 6.2, 0.94)
@@ -112,7 +89,7 @@ function auditorium(p: Parent) {
     strut.rotation.z = -Math.sign(x) * 0.205
     box(strut, paint, 0, 0, 0, 0.159, 4.77, 0.89)
     speaker(post, 0, 3.23, 0.58, 0)
-    box(post, paint, -Math.sign(x) * 0.458, 2.86, 0, 0.079, 0.146, 0.18)
+    columnDetails(post, Math.sign(x), z > 0)
   }
 }
 export function ducts(p: Parent, width: number, deep: number) {
@@ -199,6 +176,7 @@ export function architecture(scene: Parent) {
   batch(shell)
   const top = group(scene)
   roof(top)
+  technicalCeiling(top)
   batch(top)
   top.traverse((o) => (o.userData.noShadow = true))
   // The thin roof is the upper limit of the sun aperture. A single opaque

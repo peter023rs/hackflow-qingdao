@@ -1,4 +1,5 @@
 import { Euler, MathUtils, Vector3 } from 'three'
+import { yardElevation } from './forecourt'
 import { blocked } from './layout'
 
 const { clamp, damp } = MathUtils
@@ -10,6 +11,7 @@ const eyeHeight = 1.59
 // relative to it and never contributes distance to navigation or sound.
 export function bodyCamera(reduced: boolean) {
   const eye = new Vector3()
+  const stance = new Vector3()
   const direction = new Vector3()
   const orientation = new Euler(0, 0, 0, 'YXZ')
   let yaw = 0,
@@ -30,7 +32,7 @@ export function bodyCamera(reduced: boolean) {
 
   function look(dx: number, dy: number) {
     targetYaw -= dx * 0.004
-    targetTilt = clamp(targetTilt - dy * 0.004, -1.36, 1.33)
+    targetTilt = clamp(targetTilt - dy * 0.004, -Math.PI * 0.495, 1.33)
   }
 
   function advance(position: Vector3, dx: number, dz: number, dt: number) {
@@ -76,11 +78,20 @@ export function bodyCamera(reduced: boolean) {
     eye.x += Math.cos(yaw) * sway * 0.019
     eye.z -= Math.sin(yaw) * sway * 0.019
     eye.y = eyeHeight + 0.012 * lift + 0.002 * sway
+    // The feet trail the eyes by 14 cm. Leaning forward stays within the
+    // walking radius, even at the asphalt curb or close to a parked car.
+    stance.copy(position)
+    stance.x += Math.sin(yaw) * 0.14
+    stance.z += Math.cos(yaw) * 0.14
+    const leanIn = MathUtils.smootherstep(-tilt, 0.48, 1.55)
+    eye.x -= Math.sin(yaw) * leanIn * 0.144
+    eye.z -= Math.cos(yaw) * leanIn * 0.144
+    eye.y += yardElevation(position.x, position.z) - leanIn * 0.041
     const nod = weight * (0.0019 * Math.sin(2 * phase - 0.6) - 0.004)
     const roll = lean + 0.0052 * sway
     orientation.set(tilt + nod, yaw + 0.0023 * sway, 0)
     direction.set(0, 0, -1).applyEuler(orientation)
-    return { eye, direction, roll, distance }
+    return { eye, stance, direction, roll, distance }
   }
   return {
     reset,

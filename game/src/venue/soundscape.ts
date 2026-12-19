@@ -16,6 +16,7 @@ export class Soundscape {
   private nextClick = 0
   private nextShift = 0
   private side = 1
+  private outdoors = false
   private active = false
   private tableIndex = 0
   private right = new Vector3()
@@ -140,7 +141,14 @@ export class Soundscape {
   step() {
     this.side *= -1
     this.noiseBurst(122 + Math.random() * 31, 0.38, 0.176, this.side * 0.115)
-    this.noiseBurst(1760 + Math.random() * 370, 0.049, 0.12, this.side * 0.135, 0.021)
+    this.noiseBurst(
+      1760 + Math.random() * 370,
+      this.outdoors ? 0.071 : 0.049,
+      0.12,
+      this.side * 0.135,
+      0.021,
+    )
+    if (this.outdoors) this.noiseBurst(3150 + Math.random() * 460, 0.029, 0.124, this.side * 0.11, 0.054)
   }
   chair() {
     this.noiseBurst(378, 0.094, 0.52, -0.28)
@@ -155,6 +163,7 @@ export class Soundscape {
     if (!c || !this.active || this.muted) return
     const at = c.currentTime,
       { x, z } = camera.position
+    this.outdoors = z > 36.46
     const hall = Math.max(0, Math.min(1, (18.5 - z) / 4.6))
     this.filter!.frequency.setTargetAtTime(410 + hall * 4070, at, 0.1)
     this.crowd!.gain.setTargetAtTime((0.016 + hall * 0.15) * (dialogue ? 0.47 : 1), at, 0.14)

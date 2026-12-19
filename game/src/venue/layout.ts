@@ -1,4 +1,4 @@
-import { approach, parkedBarriers, yard } from './forecourt'
+import { approach, parked, streetFurniture, yard } from './forecourt'
 import localMind from './teams.json' with { type: 'json' }
 // Metres, +Y up, facing -Z at the hall entrance. Estimated from video,
 // using the paired folding desks as a scale reference.
@@ -57,14 +57,15 @@ export const obstacles = [
   [2.72, 22, 2.6, 1.8],
   [1.38, 18.4, 0.62, 0.65],
   [-15.07, 35.28, 0.73, 0.81],
-  ...parkedBarriers,
+  ...streetFurniture,
 ]
 export function blocked(x: number, z: number) {
   // The rectangles overlap at doors so the radius does not close a portal.
   const inside = (px: number, pz: number) =>
     floorPlan.some(([cx, cz, w, d]) => Math.abs(px - cx) < w / 2 && Math.abs(pz - cz) < d / 2)
-  const r = 0.23
+  const r = z >= lobby.street ? 0.199 : 0.23
   return (
+    (z >= lobby.street && parked(x, z, r)) ||
     !inside(x - r, z - r) ||
     !inside(x + r, z - r) ||
     !inside(x - r, z + r) ||

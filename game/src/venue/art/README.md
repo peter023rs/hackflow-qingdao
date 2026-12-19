@@ -18,7 +18,7 @@ The browser workbench mesh and contact map are `../maps/workbench.glb` and `../m
 
 The 39-second exterior pan supplied with the project informed the entrance, open bays, stair flights, bridge, industrial wings, parking lot and perimeter wall. Dimensions were inferred from door heights, standard vehicles and implied perspective. Surrounding buildings and the arrangement beyond the visible lane are approximate. The small blue and green plates use fictional HackFlows identifiers. No original footage or attendee data is loaded by this scene.
 
-The five parked body styles come from Mint's CC0 releases. Each is rescaled and reused with local materials, event plates and additional fitted geometry. The distribution uses separate texture files so the browser can keep its existing same-origin policy.
+The browser uses the [original parametric vehicles](../vehicles/README.md) in `parked.glb`. The earlier five body styles retained in the Unreal scene are based on Mint's CC0 releases. Each is rescaled and fitted with local material maps and fictional plates. The files below identify those sources. The browser excludes their previous paint maps from the bundle.
 
 | Model | Geometry in `../vehicles/` |
 | --- | --- |
@@ -29,6 +29,8 @@ The five parked body styles come from Mint's CC0 releases. Each is rescaled and 
 | [Black Coupe SUV](https://mint.gg/free-3d-models/black-coupe-suv) | `fastback.glb` |
 
 CC0 surface scans from Poly Haven include [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Short Bricks Floor](https://polyhaven.com/a/short_bricks_floor), [Concrete Wall 009](https://polyhaven.com/a/concrete_wall_009) and the display panorama [Qwantani Dusk 2 (Pure Sky)](https://polyhaven.com/a/qwantani_dusk_2_puresky) by Greg Zaal and Jarod Guest. The sky and warm lighting interpret the overcast reference at sunset. The outdoor contact map in `../maps/court-contact.png` covers 64 × 32 metres and uses ray intersections against the static scene. Its origin is 32 m left of the door pier.
+
+The entrance has raised bilingual lettering. The gold plaque crops are limited by the original footage. The easel title is visible in the video, while smaller copy, the interiors of the adjacent rooms and details beyond the camera path are inferred.
 
 A secondary façade texture for the distant residential towers was generated with the built-in ImageGen tool. Doorways and other event-facing signs remain modeled or based on the supplied references. The texture is saved at `game/src/venue/maps/balconies.jpg` and `/Game/HackFlows/Courtyard/Textures/T_balconies`. Individual UV regions are assigned per floor to vary the windows. The final prompt was
 

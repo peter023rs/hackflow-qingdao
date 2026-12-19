@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import reflectionUrl from './maps/canary_wharf_1k.hdr?url'
 import { mesh, plane, steel, texture, type Parent } from '../geometry'
 
-const files = import.meta.glob<string>(['./maps/*.jpg', './art/*.jpg'], {
+const files = import.meta.glob<string>(['./maps/*.jpg', '!./maps/park_*.jpg', './art/*.jpg'], {
   query: '?url&no-inline',
   import: 'default',
   eager: true,

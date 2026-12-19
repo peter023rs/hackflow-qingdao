@@ -610,8 +610,22 @@ if (params.get('judge') === '1') {
   if (params.has('lang')) changeLanguage(params.get('lang') === 'zh' ? 'zh' : 'en')
   enter('title')
   showJudge()
-} else if (params.get('start') === 'outside') enter('walk', false, true)
-else enter(params.get('from') === 'game' ? 'live' : 'title')
+} else if (params.get('start') === 'outside' || params.get('start') === 'hall') {
+  enter('walk', false, params.get('start') === 'outside')
+  if (params.get('hud') === 'off') {
+    hidden = true
+    controls()
+  }
+  // Deep links enter without a menu gesture. Resume the browser audio
+  // context only on the first actual interaction, including touch devices.
+  const resume = () => {
+    removeEventListener('pointerdown', resume)
+    removeEventListener('keydown', resume)
+    if (!sound.muted) sound.start(voice, living.audio)
+  }
+  addEventListener('pointerdown', resume)
+  addEventListener('keydown', resume)
+} else enter(params.get('from') === 'game' ? 'live' : 'title')
 loading.remove()
 last = performance.now()
 requestAnimationFrame(tick)

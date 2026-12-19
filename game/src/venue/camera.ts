@@ -1,3 +1,4 @@
+import { hdrDisplay } from './hdrDisplay'
 import * as T from 'three'
 import { sunDirection, windowsOpen, afterlight, beam } from './daylight'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
@@ -15,7 +16,9 @@ const projection = `
   uniform mat4 inverseProjection;
   uniform vec2 pixel;
   vec3 point(vec2 uv){
-    uv=(floor(uv/pixel)+.5)*pixel;
+    // A half-size AO tap can lie exactly on a full-size pixel boundary.
+    // The bias keeps adjacent depth gradients on consistent texel centres.
+    uv=(floor(uv/pixel+.0625)+.5)*pixel;
     vec4 p=inverseProjection*vec4(uv*2.-1.,texture2D(depths,uv).r*2.-1.,1.);
     return p.xyz/p.w;
   }
@@ -29,7 +32,8 @@ const ambient =
   }
   void main(){
     vec3 p=point(vUv);
-    vec3 n=normalize(cross(tangentAt(p,vec2(pixel.x,0.)),tangentAt(p,vec2(0.,pixel.y))));
+    vec3 slope=cross(tangentAt(p,vec2(pixel.x,0.)),tangentAt(p,vec2(0.,pixel.y)));
+    vec3 n=slope*inversesqrt(max(1e-23,dot(slope,slope)));
     float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
     float phase=6.283*noise;
     vec2 dir=vec2(cos(phase),sin(phase));
@@ -94,12 +98,26 @@ const develop =
     vec3 x=max(c-.002,vec3(0.));
     return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
   }
-  uniform float focus;
+  uniform float focus,extended,aoStep;
+  // Contrast-adaptive sharpening is bounded by the local neighbourhood. It
+  // restores fine panel seams and specular edges without ringing bright LEDs.
+  vec3 detail(vec2 uv,vec3 c){
+    vec3 dx=texture2D(image,uv-vec2(pixel.x,0.)).rgb;
+    vec3 ex=texture2D(image,uv+vec2(pixel.x,0.)).rgb;
+    vec3 dy=texture2D(image,uv-vec2(0.,pixel.y)).rgb;
+    vec3 ey=texture2D(image,uv+vec2(0.,pixel.y)).rgb;
+    vec3 lo=min(min(dx,ex),min(dy,ey));
+    vec3 hi=max(max(dx,ex),max(dy,ey));
+    float ratio=dot(hi-lo,vec3(.21,.72,.07))/(.065+dot(hi+c,vec3(.21,.72,.07)));
+    vec3 residual=c-(dx+ex+dy+ey)*.25;
+    float gain=mix(.39,.086,smoothstep(.14,.81,ratio));
+    return clamp(c+residual*gain,min(c,lo)*.97,max(c,hi)*1.035);
+  }
   void main(){
     vec3 p=point(vUv);
     float occ=0., total=0.;
     for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
-      vec2 st=vUv+vec2(float(x),float(y))*pixel*1.15;
+      vec2 st=vUv+vec2(float(x),float(y))*pixel*aoStep;
       float w=1./(1.+abs(point(st).z-p.z)*55./max(.5,-p.z));
       occ+=texture2D(occlusion,st).r*w;
       total+=w;
@@ -134,7 +152,8 @@ const develop =
       }
       rgb/=weight;
     }
-    rgb*=pow(occ/total,1.55);
+    if(blur<=.02)rgb=detail(vUv,rgb);
+    rgb*=pow(occ/max(.0001,total),1.55);
     vec2 delta=vUv-.5;
     vec3 softness=texture2D(diffusion,vUv).rgb;
     vec3 veil=texture2D(distantGlow,vUv).rgb;
@@ -144,18 +163,26 @@ const develop =
     rgb+=softness*.071+veil*.115;
     float grade=afterlight*smoothstep(.32,1.3,-p.z);
     rgb*=mix(vec3(1.),vec3(1.09,1.025,1.14),grade);
-    rgb*=1.-dot(delta,delta)*.53;
-    vec3 printColor=compress(rgb*toneMappingExposure*.82);
+    rgb*=1.-dot(delta,delta)*.39;
+    vec3 sensor=max(rgb*toneMappingExposure*.82,vec3(0.));
+    vec3 printColor=compress(sensor);
     float lum=dot(printColor,vec3(.2126,.7152,.0722));
     printColor=mix(vec3(lum),printColor,mix(.91,.89,grade));
     // Roll hot practicals toward a neutral white without clipping the reds.
     printColor=mix(printColor,vec3(lum),grade*.32*smoothstep(.68,1.,lum));
     printColor*=mix(vec3(1.),vec3(.85,.981,1.085),grade*(1.-smoothstep(.03,.34,lum)));
     printColor+=vec3(.003,.007,.012)*pow(1.-min(lum,1.),3.)*amount;
+    if(extended>.5){
+      // Save the upper shoulder for physical highlights above paper white.
+      float peak=max(sensor.r,max(sensor.g,sensor.b));
+      float headroom=2.7*(1.-exp(-.19*max(0.,peak-.88)));
+      gl_FragColor=vec4(printColor+headroom*sensor/max(peak,.001),1.);
+      return;
+    }
     gl_FragColor=vec4(printColor,1.);
     #include <colorspace_fragment>
     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-    gl_FragColor.rgb+=(grain-.5)*.014*smoothstep(.28,1.1,-p.z);
+    gl_FragColor.rgb+=(grain-.5)*.005*smoothstep(.28,1.1,-p.z);
   }
 `
 
@@ -165,6 +192,7 @@ export function cameraPipeline(
   camera: T.PerspectiveCamera,
   key: T.DirectionalLight,
 ) {
+  const display = hdrDisplay(renderer)
   const hdr = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
     type: T.HalfFloatType,
@@ -177,6 +205,8 @@ export function cameraPipeline(
   const pixel = new T.Vector2()
   const uniforms = {
     afterlight,
+    extended: { value: 0 },
+    aoStep: { value: 1 },
     image: { value: hdr.texture },
     depths: { value: hdr.depthTexture },
     occlusion: { value: ao.texture },
@@ -212,10 +242,10 @@ export function cameraPipeline(
     void main(){
       vec3 glow=vec3(0.);
       float weight=0.;
-      for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){
+      for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
         vec2 off=vec2(float(i),float(j));
-        float f=exp(-dot(off,off)*.151);
-        glow+=f*texture2D(diffusion,vUv+off*pixel*11.).rgb;
+        float f=exp(-dot(off,off)*.57);
+        glow+=f*texture2D(diffusion,vUv+off*pixel*21.).rgb;
         weight+=f;
       }
       gl_FragColor=vec4(glow/weight,1.);
@@ -228,10 +258,10 @@ export function cameraPipeline(
     void main(){
       vec3 value=vec3(0.);
       float weights=0.;
-      for(int i=-4;i<=4;i++)for(int j=-4;j<=4;j++){
+      for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
         vec2 v=vec2(float(i),float(j));
-        float w=exp(-dot(v,v)*.102);
-        value+=w*clamp(texture2D(image,vUv+v*pixel*3.23).rgb-1.04,vec3(0.),vec3(14.));
+        float w=exp(-dot(v,v)*.40);
+        value+=w*clamp(texture2D(image,vUv+v*pixel*5.47).rgb-1.04,vec3(0.),vec3(14.));
         weights+=w;
       }
       gl_FragColor=vec4(value/weights,1.);
@@ -239,15 +269,27 @@ export function cameraPipeline(
   const finish = pass(develop)
   return (quality: string, focus = 0) => {
     if (quality === 'low' || !renderer.extensions.has('EXT_color_buffer_float')) {
+      display.enable(false)
       renderer.render(scene, camera)
       return
     }
     const { width, height } = renderer.domElement
+    uniforms.extended.value = Number(display.enable(true))
+    // Full-resolution colour and depth even when filtering the diffuse
+    // occlusion and light shafts on a smaller grid at UHD.
+    const large = width * height > 3_700_000
+    const samples = large && quality !== 'native' ? 2 : 4
+    if (hdr.samples !== samples) {
+      hdr.dispose()
+      hdr.samples = samples
+    }
     hdr.setSize(width, height)
-    ao.setSize(width, height)
+    const ratio = large ? 2 : 1
+    uniforms.aoStep.value = ratio
+    ao.setSize(Math.ceil(width / ratio), Math.ceil(height / ratio))
     halo.setSize(Math.ceil(width / 5), Math.ceil(height / 5))
     haloWide.setSize(Math.ceil(width / 10), Math.ceil(height / 10))
-    rays.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
+    rays.setSize(Math.ceil(width / (large ? 3 : 2)), Math.ceil(height / (large ? 3 : 2)))
     pixel.set(1 / width, 1 / height)
     uniforms.focus.value = focus
     renderer.setRenderTarget(hdr)
@@ -255,8 +297,10 @@ export function cameraPipeline(
     uniforms.sunDepth.value = key.shadow.map!.depthTexture
     uniforms.amount.value =
       windowsOpen.value * beam.value * (1 - T.MathUtils.smoothstep(camera.position.z, 16, 17.7))
-    renderer.setRenderTarget(rays)
-    godrays.render(renderer)
+    if (uniforms.amount.value > 0) {
+      renderer.setRenderTarget(rays)
+      godrays.render(renderer)
+    }
     renderer.setRenderTarget(ao)
     contact.render(renderer)
     renderer.setRenderTarget(halo)
@@ -265,5 +309,6 @@ export function cameraPipeline(
     spread.render(renderer)
     renderer.setRenderTarget(null)
     finish.render(renderer)
+    display.present()
   }
 }

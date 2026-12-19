@@ -168,12 +168,28 @@ function bridge(parent: Parent) {
       }
     }
   }
+  // Flanged joints hold the cross beams clear of the service pipes.
+  for (const z of [0.33, 9.09])
+    for (const x of [-1.24, 1.24]) {
+      box(g, beam, x, 4.224, z, 0.384, 0.106, 0.374)
+      box(g, beam, x, 5.612, z, 0.279, 0.138, 0.338)
+      for (const dy of [-0.167, 0.167])
+        for (const dz of [-0.098, 0.098]) {
+          rod(g, galvanized, x - 0.169, 4.51 + dy, z + dz, 0.019, 0.027).rotation.z = Math.PI / 2
+        }
+    }
+  for (let i = 0; i < 7; i++) {
+    const z = 0.318 + i * 1.48
+    box(g, beam, 0, 5.652, z, 2.463, 0.071, 0.076)
+    box(g, beam, 0, 4.257, z, 2.461, 0.083, 0.094)
+  }
   for (const i of [-1, 1]) box(g, duct, 0.335 * i, 4.935, 4.75, 0.51, 0.314, 9.45)
   for (let k = 0; k < 8; k++) box(g, galvanized, 0, 5.102, 0.39 + 1.16 * k, 1.28, 0.042, 0.066)
   for (let k = 0; k < 4; k++)
     line(g, duct, [-1.221, 5.22 + k * 0.105, 0.544], [-14, 5.22 + k * 0.105, 0.544], 0.042)
   for (const a of [-1, 1]) box(g, beam, 1.169 * a, 5.788, 8.412, 0.085, 0.064, 1.622)
   box(g, duct, 0, 5.851, 8.362, 2.89, 0.079, 1.762)
+  for (let k = 0; k < 20; k++) box(g, beam, 0, 5.891, 7.524 + k * 0.086, 2.894, 0.036, 0.046)
 }
 
 function compressor(p: Parent, x: number, z: number) {
@@ -229,22 +245,146 @@ const sideSign = new T.MeshBasicMaterial({
     c.fillText('智能制造实训基地', 708, 72)
   }),
 })
+const returns = steel(0x615f5b, 0.16, 0.67)
+const windowBar = steel(0x878983, 0.57, 0.31)
+const tint = steel(0x2a3735, 0.08, 0.78)
+const blind = steel(0x536463, 0.075, 0.67)
+const shade = steel(0x393e3e, 0.07, 0.8)
+const neon = new T.MeshBasicMaterial({ color: new T.Color(0.78, 0.754, 0.616) })
+windowBar.userData.finish = 'Detail_nickel'
+galvanized.userData.finish = 'Detail_nickel'
+const units = [
+  [-23.07, 1.84, 0.562, 3.132],
+  [-19.73, 1.84, 0.562, 3.132],
+  [-16.04, 1.84, 0.562, 3.132],
+  [-12.49, 1.84, 0.562, 3.132],
+  [-9.08, 1.84, 0.562, 3.132],
+  [6.16, 1.84, 0.562, 3.132],
+  [9.13, 2.259, 0.213, 3.078],
+  [11.94, 1.84, 1.354, 3.132],
+  [15.24, 1.84, 0.562, 3.132],
+  [17.43, 1.84, 0.562, 3.132],
+  [20.05, 1.49, 1.225, 3.067],
+]
+function wallSection(parent: Parent, x: number, w: number) {
+  const left = x - w / 2,
+    right = x + w / 2
+  const piece = (a: number, b: number, low: number, high: number) => {
+    if (b <= a) return
+    box(parent, render, (a + b) / 2, (low + high) / 2, -0.227, b - a, high - low, 0.49)
+  }
+  let edge = left
+  for (const [center, width, bottom, top] of units) {
+    if (center < left || center > right) continue
+    const a = center - width / 2,
+      b = center + width / 2
+    piece(edge, a, -0.042, 6.018)
+    piece(a, b, -0.042, bottom)
+    piece(a, b, top, 6.018)
+    edge = b
+  }
+  piece(edge, right, -0.042, 6.018)
+}
+export function wingWindows(parent: Parent, glass: T.Material) {
+  units.forEach(([x, w, low, top], i) => {
+    const height = top - low
+    const bay = group(parent, x, low, 0)
+    const portal = x === 9.13
+    // The wing is a row of inset bays. Each reveal has a real return, a sill,
+    // a dark room behind the pane, and a second plane of blinds or furniture.
+    box(bay, tint, 0, height / 2, -2.213, w + 0.03, height, 0.058)
+    box(bay, shade, 0, 0.02, -1.128, w, 0.041, 2.12)
+    box(bay, shade, 0, height - 0.023, -1.12, w, 0.046, 2.08)
+    for (const side of [-1, 1]) {
+      box(bay, shade, side * (w / 2 + 0.023), height / 2, -1.167, 0.05, height, 2.089)
+      box(bay, returns, side * (w / 2 - 0.012), height / 2, -0.05, 0.024, height, 0.13)
+      box(bay, windowBar, side * (w / 2 - 0.031), height / 2, -0.051, 0.044, height, 0.052)
+      box(bay, trim, side * (w / 2 - 0.056), height / 2, -0.066, 0.009, height, 0.019)
+    }
+    for (const y of [0.034, height - 0.034]) {
+      box(bay, windowBar, 0, y, -0.05, w - 0.073, 0.065, 0.081)
+      box(bay, trim, 0, y, -0.083, w - 0.03, 0.008, 0.048)
+    }
+    plane(bay, glass, 0, height / 2, -0.064, w - 0.083, height - 0.074)
+    if (portal) {
+      box(bay, trim, 0, height / 2, -0.048, 0.081, height - 0.063, 0.101)
+      for (const side of [-1, 1]) {
+        rod(bay, galvanized, side * 0.096, 1.121, 0.024, 0.017, 0.687)
+        for (const h of [0.859, 1.371])
+          rod(bay, windowBar, side * 0.096, h, 0.001, 0.013, 0.102).rotation.x = Math.PI / 2
+      }
+      bayInterior(bay, w, height)
+      return
+    }
+    box(bay, weather, 0, -0.021, 0.002, w + 0.048, 0.042, 0.143)
+    box(bay, windowBar, 0, 0.011, -0.016, w + 0.016, 0.017, 0.106)
+    box(bay, returns, 0, -0.053, 0.044, w - 0.012, 0.017, 0.042)
+    if ([1, 4, 7, 9].includes(i)) {
+      for (let j = 0; j < 23; j++) {
+        const pos = -w / 2 + ((j + 0.5) * w) / 23
+        box(
+          bay,
+          j % 4 ? blind : shade,
+          pos,
+          height / 2,
+          -0.172,
+          0.086,
+          height - 0.067,
+          0.012,
+        ).rotation.y = 0.31 + Math.sin(j * 0.23) * 0.126
+      }
+      for (const side of [-0.51, 0.51])
+        box(bay, tint, side, height * 0.55, -0.087, 0.007, height * 0.82, 0.011)
+    } else {
+      bayInterior(bay, w, height)
+    }
+    if (i === 10 || i === 7) {
+      box(bay, windowBar, 0.069, height * 0.5, -0.043, 0.049, height, 0.081)
+      box(bay, windowBar, 0, height * 0.676, -0.041, w, 0.051, 0.075)
+    } else {
+      const ventH = 0.58
+      box(bay, windowBar, 0, ventH, -0.043, w, 0.069, 0.084)
+      for (const s of [-1, 1]) box(bay, windowBar, s * w * 0.307, ventH / 2, -0.044, 0.048, ventH, 0.088)
+      for (const y of [0.067, 0.507]) {
+        box(bay, windowBar, 0, y, -0.012, w * 0.603, 0.047, 0.041)
+        box(bay, trim, 0, y + 0.016, 0.009, w * 0.546, 0.006, 0.005)
+      }
+      box(bay, seam, 0.112, 0.509, 0.022, 0.137, 0.019, 0.024, true)
+    }
+  })
+}
+// A desk and suspended luminaires are just visible through the reflected sky.
+function bayInterior(p: Parent, width: number, h: number) {
+  for (const s of [-1, 1]) {
+    box(p, shade, s * width * 0.249, h - 0.219, -1.241, 0.404, 0.051, 1.133)
+    box(p, neon, s * width * 0.249, h - 0.25, -1.241, 0.316, 0.018, 0.961)
+  }
+  box(p, blind, 0, 0.35, -1.56, width - 0.16, 0.062, 0.693)
+  for (let i = 0; i < 6; i++) box(p, shade, -0.45 + i * 0.028, 0.461, -1.482, 0.024, 0.186, 0.141)
+  for (const k of [-1, 1]) {
+    box(p, shade, k * (width * 0.42), h * 0.472, -0.92, 0.021, h * 0.932, 0.042)
+    box(p, windowBar, k * (width * 0.392), h * 0.324, -1.056, 0.027, h * 0.62, 0.046)
+  }
+  box(p, returns, -0.112, h * 0.678, -2.17, width * 0.39, h * 0.423, 0.032)
+  box(p, trim, 0.13, 0.611, -1.77, 0.464, 0.321, 0.044)
+  box(p, shade, 0.13, 0.413, -1.77, 0.056, 0.117, 0.048)
+  for (const k of [-1, 1]) box(p, shade, k * (width * 0.5 - 0.176), 0.165, -1.487, 0.068, 0.33, 0.334)
+}
 function wings(p: Parent) {
   for (const [x, w] of [
     [-15.67, 19.03],
     [13.58, 17.38],
   ]) {
-    box(p, render, x, 2.988, -0.227, w, 6.06, 0.49)
+    wallSection(p, x, w)
     box(p, seam, x, 5.983, -0.191, w + 0.052, 0.108, 0.638)
-    box(p, weather, x, 0.158, 0.031, w, 0.312, 0.057)
+    if (x < 0) box(p, weather, x, 0.158, 0.031, w, 0.312, 0.057)
+    else {
+      box(p, weather, 6.36, 0.158, 0.031, 2.92, 0.312, 0.057)
+      box(p, weather, 16.36, 0.158, 0.031, 11.82, 0.312, 0.057)
+    }
     box(p, trim, x, 4.197, 0.074, w, 1.27, 0.074)
     for (let k = 0; k <= 17; k++)
       box(p, graphite, x, 3.602 + k * 0.067, 0.161, w, 0.022, 0.126).rotation.x = -0.24
-  }
-  for (const [i, x] of [
-    6.16, 11.94, 15.24, 17.43, 20.05, -9.08, -12.49, -16.04, -19.73, -23.07,
-  ].entries()) {
-    factoryWindow(p, x, 1.847, i === 4 ? 1.49 : 1.84, i === 4 ? 1.48 : 2.57, i + 1)
   }
   for (const x of [-7.01, -14.59, -21.34, 13.53, 18.9]) {
     box(p, weather, x, 1.935, 0.101, 0.321, 3.93, 0.274)
@@ -260,11 +400,21 @@ function wings(p: Parent) {
   box(p, graphite, 9.13, 3.253, 0.53, 2.77, 0.322, 0.896)
   plane(p, sideSign, 9.13, 3.246, 0.988, 2.699, 0.278)
   box(p, duct, 9.13, 0.097, 0.512, 2.63, 0.195, 1.06)
-  factoryWindow(p, 9.13, 1.641, 2.259, 2.849, 0)
-  for (const offset of [-0.09, 0.09]) rod(p, galvanized, 9.13 + offset, 1.31, 0.254, 0.021, 0.6)
+  box(p, trim, 9.13, 0.201, 0.527, 2.32, 0.023, 1.079)
+  for (let i = 0; i < 4; i++) box(p, seam, 9.13, 0.214, 1.032 - i * 0.03, 2.225, 0.004, 0.007)
+  for (const side of [-1, 1]) {
+    box(p, graphite, 9.13 + side * 1.332, 1.597, 0.279, 0.038, 3.206, 0.495)
+    box(p, seam, 9.13 + side * 1.144, 1.567, 0.942, 0.024, 3.119, 0.041)
+  }
   for (let x = 7.78; x < 10.61; x += 0.69) rod(p, trim, x, 3.552, 0.676, 0.018, 0.318)
   box(p, trim, 9.135, 3.701, 0.676, 2.79, 0.026, 0.033)
-  for (const x of [13.21, 17.98, -17.84, 24.31]) compressor(p, x, 0.31)
+  for (const x of [13.41, 17.98, -17.84, 24.31]) {
+    compressor(p, x, 0.386)
+    for (const y of [0.408, 0.563]) {
+      line(p, duct, [x + 0.492, y, 0.316], [x + 0.733, y, 0.316], 0.023)
+      line(p, duct, [x + 0.733, y, 0.316], [x + 0.733, y - 0.076, 0.051], 0.021)
+    }
+  }
   for (const x of [-11.779, -10.53]) {
     box(p, trim, x, 1.884, 0.157, 1.213, 3.289, 0.109)
     for (let j = 0; j < 43; j++)
@@ -280,6 +430,20 @@ export function lane(p: Parent) {
   bridge(p)
   box(p, concrete, 33, 3.01, -3.52, 21.42, 6.1, 7.07)
   box(p, concrete, 36.3, 3.422, 12.6, 18.411, 6.86, 7.11)
+  for (const x of [21.04, 23.85, 26.78]) {
+    box(p, trim, x, 8.16, 9.042, 1.48, 1.92, 0.123)
+    box(p, pale, x, 8.16, 8.96, 1.393, 1.841, 0.075)
+    box(p, duct, x, 8.16, 8.893, 0.057, 1.84, 0.078)
+  }
+  for (let k = 0; k < 8; k++) {
+    box(p, shade, 18.894 + k * 0.91, 3.54, 9.036, 0.524, 0.41, 0.129)
+    for (let j = -2; j <= 2; j++)
+      box(p, duct, 18.894 + k * 0.91, 3.54 + j * 0.078, 8.968, 0.52, 0.019, 0.074)
+  }
+  for (const x of [23.479, 26.485]) {
+    rod(p, galvanized, x, 5.19, 8.93, 0.055, 10.38)
+    for (let j = 0; j < 6; j++) box(p, galvanized, x, 0.426 + j * 1.784, 8.971, 0.133, 0.046, 0.168)
+  }
   for (let k = 0; k < 6; k++) {
     factoryWindow(p, 23.9 + 3.36 * k, 2.1, 1.36, 2.39, 7 + k)
     box(p, weather, 22.735 + 3.36 * k, 3, 0.253, 0.275, 6, 0.463)
@@ -294,5 +458,14 @@ export function lane(p: Parent) {
   box(back, trim, 0, 1.53, 0.079, 3.453, 3.06, 0.132)
   for (let j = 0; j < 34; j++) box(back, seam, 0, j * 0.083 + 0.094, 0.162, 3.17, 0.073, 0.051)
   box(back, duct, 0, 3.366, 0.433, 4.05, 0.237, 1.197)
-  compressor(back, 4.135, 0.41)
+  for (const x of [-2.783, 5.745]) {
+    rod(back, duct, x, 3.32, 0.207, 0.062, 6.631)
+    for (const y of [0.23, 1.64, 3.44, 5.17]) box(back, beam, x, y, 0.179, 0.164, 0.039, 0.323)
+  }
+  for (let n = 0; n < 53; n++) box(back, enamel, -9.57 + n * 0.374, 6.729, 1.704, 0.045, 1.482, 0.051)
+  box(back, shade, 0.622, 5.931, 1.737, 19.18, 0.151, 0.249)
+  box(back, glazing, 5.49, 2.542, 0.091, 2.913, 4.971, 0.168)
+  for (let n = 0; n < 20; n++)
+    box(back, weather, 5.49, n * 0.219 + 0.13, 0.187, 2.901, 0.226, 0.094).rotation.x = 0.086
+  compressor(back, 3.182, 0.41)
 }

@@ -63,3 +63,21 @@ test('reduced motion removes sway, roll and inertia without disabling aiming', (
   expect(mount.distance).toBe(0)
   expect(mount.yaw).toBe(0)
 })
+
+test('looking down keeps the eyes clear of the floor and leaves the shoes planted', () => {
+  const mount = bodyCamera(false)
+  const position = new Vector3(approach.x, 0, approach.z + approach.start)
+  const view = mount.advance(position, 0, 0, 0)
+  const ground = view.stance.clone()
+  const standing = view.eye.y
+  mount.look(0, 600)
+  for (let i = 0; i < 30; i++) mount.advance(position, 0, 0, 1 / 60)
+  expect(view.direction.y).toBeLessThan(-0.999)
+  expect(view.stance.equals(ground)).toBe(true)
+  expect(view.eye.y).toBeLessThan(standing)
+  expect(standing - view.eye.y).toBeLessThan(0.06)
+  expect(Math.hypot(view.eye.x - position.x, view.eye.z - position.z)).toBeLessThan(0.16)
+  mount.reset()
+  const inside = mount.advance(new Vector3(0, 0, startZ), 0, 0, 0)
+  expect(inside.eye.y - standing).toBeCloseTo(-approach.asphalt, 4)
+})

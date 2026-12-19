@@ -95,18 +95,63 @@ park(-27.8, 8.08, -1.95, 'tourer', 0x858790)
 park(-33.9, 7.47, 1.31, 'executive', white)
 
 const { x: cx, z: cz } = approach
+// Use the same stepped strip heights for the eyes, shoes and contact shadows.
+export function yardElevation(x: number, z: number) {
+  const a = x - cx,
+    b = z - cz
+  if (b < 0) return 0
+  if (b < 2.46) return a < -6.14 || a > 6.1 ? 0.026 : 0
+  if (a >= 14.48 && b > 5.66 && b < 9.1) return 0.026
+  if (a > 15.46 && b >= 9.1 && b < 19.15) return 0
+  return asphalt
+}
 export const yard = [
-  [cx + bay.first, cz + 18.62, bay.width, 5.36], // camera bay across the driving aisle
-  [cx + 1, cz + 4.01, 38, 4.23], // lane & sidewalks
-  [cx, cz + 1.74, 9.9, 1.17], // flush entrance apron
-  [cx - 2.39, cz + 10.96, 33.1, 12.22],
-  [cx + 22.1, cz + 4.18, 10.4, 3.48],
+  // Both driving aisles, the gaps between vehicle rows and the brick shoulders.
+  [cx - 4.1, cz + 13.8, 36.24, 17.12],
+  [cx + 0.63, cz + 4.04, 45.75, 3.86],
+  [cx - 0.65, cz + 1.82, 11.22, 1.38],
+  [cx - 14.13, cz + 1.42, 15.9, 2.47],
+  [cx + 14.1, cz + 1.42, 18.21, 2.47],
+  [cx + 23.43, cz + 4.22, 11.61, 3.34],
+  [cx + 16.73, cz + 7.52, 6.39, 4.04],
+  [cx + 14.32, cz + 13.68, 2.22, 8.08],
 ]
-export const parkedBarriers = vehicles
-  .filter(({ x, z }) => x > -20 && x < 18.7 && z < 22)
-  .map(({ x, z, model, yaw }) => {
-    const [w, , d] = sizes[model],
-      a = Math.abs(Math.sin(yaw)),
-      b = Math.abs(Math.cos(yaw))
-    return [cx + x, cz + z, (w - 0.17) * b + d * a, d * b + (w - 0.17) * a]
+// Use the actual vehicle angle and a rounded silhouette when walking close to
+// a fender. Keep the heavy vehicle meshes out of the indoor navigation grid.
+const parkingShapes = vehicles.map(({ x, z, yaw, model }) => {
+  const [width, , length] = sizes[model]
+  return {
+    x: x + cx,
+    z: z + cz,
+    s: Math.sin(yaw),
+    c: Math.cos(yaw),
+    w: (width - 0.16) * 0.5,
+    d: length * 0.5,
+  }
+})
+export function parked(x: number, z: number, r: number) {
+  return parkingShapes.some((car) => {
+    const dx = x - car.x,
+      dz = z - car.z
+    if (Math.abs(dx) > 3 || Math.abs(dz) > 3) return false
+    const a = dx * car.c - dz * car.s,
+      b = dx * car.s + dz * car.c
+    const bevel = 0.305
+    const u = Math.max(0, Math.abs(a) - car.w + bevel)
+    const v = Math.max(0, Math.abs(b) - car.d + bevel)
+    return u * u + v * v < (r + bevel) ** 2
   })
+}
+export const streetFurniture = [
+  [9.13, 0.48, 2.79, 1.16],
+  [-13.28, 1.28, 1.69, 0.41],
+  [-10.98, 0.698, 1.98, 1.13],
+  [13.21, 0.34, 0.98, 0.49],
+  [17.98, 0.34, 0.98, 0.49],
+  [-17.84, 0.34, 0.98, 0.49],
+  ...[-7.01, -14.59, -21.34, 13.53, 18.9].map((x) => [x, 0.19, 0.46, 0.32]),
+  ...[9.4, 19.3].map((z) => [15.24, z, 0.21, 0.21]),
+  ...[10.5, 13.07, 15.64, 18.21].flatMap((z) =>
+    [-0.708, 0.708].map((o) => [12.952, z + o, 0.211, 0.677]),
+  ),
+].map(([x, z, w, d]) => [x + cx, z + cz, w, d])

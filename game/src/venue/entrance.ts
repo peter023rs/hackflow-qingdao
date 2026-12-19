@@ -2,6 +2,8 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import typeUrl from './maps/entrance-type.glb?url&no-inline'
 import { approach } from './forecourt'
+import { doorFrame, doorLeaf, entranceEasel } from './arrivalHardware'
+import { wingWindows } from './serviceLane'
 import { batch, box, group, plane, steel, texture, type Parent } from '../geometry'
 import { ducts, rod, door } from './architecture'
 import { wayfinding, receptionArrow, signature, standee, messageWall, exit } from './graphics'
@@ -36,8 +38,15 @@ const lettering = steel(0xefebe2, 0.42, 0.34)
 lettering.emissive.setRGB(0.051, 0.047, 0.04)
 const join = steel(0x303039, 0.22, 0.82)
 const panelEdge = steel(0x898d93, 0.73, 0.37)
-const slats = steel(0xc7c4b7, 0.57, 0.32)
-outdoorReflections(bronze, blueGrey, lettering, panelEdge, slats)
+const slats = steel(0xd4d1c7, 0.38, 0.412)
+const cap = steel(0xaaa89f, 0.56, 0.36)
+const screws = steel(0x605f5a, 0.49, 0.43)
+const stays = steel(0x92979a, 0.41, 0.42)
+const sill = steel(0x565355, 0.36, 0.56)
+cap.userData.finish = 'Detail_nickel'
+lettering.userData.finish = 'Detail_nickel'
+slats.roughnessMap = scan('white_plaster_02', 0.25, 2, true)
+outdoorReflections(bronze, blueGrey, lettering, panelEdge, slats, cap)
 // A shared scan controls the small-scale stipple. Larger run marks emerge from
 // the panel head, fixings and dirt caught along the lower return.
 function cladding(index: number) {
@@ -48,7 +57,7 @@ function cladding(index: number) {
   }
   const m = blueGrey.clone()
   m.color.set([0x9ea3a3, 0x999fa2, 0x979c9e, 0x9ea1a0][index])
-  m.map = texture(768, 512, (c) => {
+  m.map = texture(1024, 512, (c) => {
     const wash = c.createLinearGradient(0, 0, 0, 512)
     for (const [k, color] of [
       [0, '#bcbcbc'],
@@ -60,9 +69,9 @@ function cladding(index: number) {
     ] as const)
       wash.addColorStop(k, color)
     c.fillStyle = wash
-    c.fillRect(0, 0, 768, 512)
+    c.fillRect(0, 0, 1024, 512)
     for (let i = 0; i < 330; i++) {
-      const x = rand() * 768
+      const x = rand() * 1024
       const run = c.createLinearGradient(0, 0, 0, 48 + rand() ** 4 * 310)
       run.addColorStop(0, rand() > 0.32 ? '#464c530b' : '#ffffff29')
       run.addColorStop(1, '#81838000')
@@ -71,14 +80,17 @@ function cladding(index: number) {
     }
     for (let i = 0; i < 1024; i++) {
       c.fillStyle = rand() > 0.35 ? '#43352720' : '#ffffff29'
-      c.fillRect(rand() * 768, 512 - 53 * rand() ** 3, rand() * 3, rand() * 1.47)
+      c.fillRect(rand() * 1024, 512 - 53 * rand() ** 3, rand() * 3, rand() * 1.47)
     }
   })
-  m.roughness = 0.7
+  m.normalMap = scan('concrete_floor_worn_001_nor', 1, 0.48, true)
+  m.normalScale.setScalar(0.057)
+  m.roughness = 0.68
   m.roughnessMap = scan('white_plaster_02', 1, 1, true)
   return m
 }
 const panels = [0, 1, 2, 3].map(cladding)
+outdoorReflections(...panels)
 const sandPaper = scan('white_plaster_02', 1, 1, true)
 blueGrey.roughnessMap = sandPaper
 sand.map = scan('desk_ply', 0.19, 1)
@@ -160,6 +172,7 @@ function easel(p: Parent, x: number, z: number, yaw: number) {
 function facade(p: Parent) {
   const front = group(p, approach.x, 0, street)
   streetDetails(front)
+  wingWindows(front, glass)
   // The pier is offset from the centre of the five-panel frontage.
   const seams = [-6.186, -3.967, -1.723, 0.51, 2.754, 4.949]
   const height = 6.316,
@@ -181,10 +194,13 @@ function facade(p: Parent) {
         x,
         (level + 0.5) * row,
         0.977,
-        w - 0.013,
-        row - 0.012,
+        w - 0.01,
+        row - 0.01,
         0.238,
       )
+      // Folded stainless returns catch a very narrow strip of skylight.
+      box(front, panelEdge, x, (level + 1) * row - 0.0065, 1.096, w - 0.013, 0.003, 0.006).rotation.x =
+        0.21
       for (const side of [-1, 1]) {
         box(
           front,
@@ -196,8 +212,12 @@ function facade(p: Parent) {
           row - 0.013,
           0.005,
         )
-        if (level > 0)
-          box(front, join, x + side * (w / 2 - 0.041), level * row + 0.032, 1.097, 0.01, 0.01, 0.005)
+        if (level > 0) {
+          const px = x + side * (w / 2 - 0.032)
+          rod(front, screws, px, level * row + 0.027, 1.098, 0.005, 0.004).rotation.x = Math.PI / 2
+          box(front, join, px, level * row + 0.027, 1.1, 0.0046, 0.001, 0.0007).rotation.z =
+            (x + level) * 0.63
+        }
       }
     }
   }
@@ -211,8 +231,7 @@ function facade(p: Parent) {
   for (const s of [-1, 1]) {
     box(front, blueGrey, s * 2.616, 1.575, 0.505, 0.096, 3.15, 1.182)
     box(front, blueGrey, s * 2.497, 1.489, 0.011, 0.238, 2.976, 0.18)
-    box(front, trim, s * 1.39, 2.937, 0.036, 2.1, 0.123, 0.17)
-    box(front, seam, s * 1.39, 0.008, 0.006, 2.1, 0.016, 0.146)
+
     for (let k = 1; k <= 2; k++) {
       box(front, join, s * 2.566, k * row, 0.51, 0.012, 0.011, 1.164)
       if (s === 1) box(front, join, 0, k * row, 0.098, 0.78, 0.009, 0.008)
@@ -221,19 +240,26 @@ function facade(p: Parent) {
   const name = address.clone()
   name.material = lettering
   front.add(name)
-  for (const s of [-1, 1]) {
-    box(front, trim, s * 2.438, 1.46, 0.09, 0.024, 2.92, 0.043)
-    box(front, alloy, s * 1.39, 0.007, 0.164, 2.13, 0.013, 0.062)
-    for (let i = -2; i <= 2; i++)
-      box(front, graphite, s * 1.39, 0.015, 0.156 + i * 0.009, 2.12, 0.002, 0.003)
+  for (const x of [-1.723, 0.51]) box(front, join, x, 2.947, 0.541, 0.01, 0.006, 1.031)
+  for (const side of [-1, 1]) {
+    box(front, sill, side * 2.567, 0.027, 0.539, 0.012, 0.054, 1.102)
+    box(front, panelEdge, side * 2.607, 1.579, 1.106, 0.089, 3.157, 0.034)
+    box(front, join, side * 2.655, 1.571, 1.103, 0.009, 3.132, 0.009)
+    for (let k = 1; k <= 2; k++) box(front, join, side * 2.607, k * row, 1.124, 0.083, 0.009, 0.004)
   }
   // Both plaque textures are isolated crops of the supplied façade footage.
   for (const [i, name] of ['lower', 'upper'].entries()) {
     const y = 1.59 + i * 0.689
-    box(front, bronze, -3.45, y, 1.115, 0.778, 0.587, 0.061, true)
-    for (const dx of [-0.362, 0.362])
-      for (const dy of [-0.269, 0.269])
-        rod(front, bronze, -3.45 + dx, y + dy, 1.153, 0.008, 0.014).rotation.x = Math.PI / 2
+    box(front, bronze, -3.45, y, 1.115, 0.774, 0.587, 0.061)
+    for (const side of [-1, 1]) {
+      box(front, bronze, -3.45 + side * 0.379, y, 1.148, 0.014, 0.584, 0.007)
+      box(front, bronze, -3.45, y + side * 0.288, 1.148, 0.771, 0.011, 0.007)
+      for (const dy of [-0.269, 0.269]) {
+        rod(front, bronze, -3.45 + side * 0.362, y + dy, 1.152, 0.007, 0.007).rotation.x = Math.PI / 2
+        box(front, screws, -3.45 + side * 0.362, y + dy, 1.156, 0.007, 0.0013, 0.001).rotation.z =
+          side * dy
+      }
+    }
     const inscription = new T.MeshStandardMaterial({ map: scan(name), roughness: 0.33, metalness: 0.21 })
     plane(front, inscription, -3.45, y, 1.149, 0.752, 0.566)
   }
@@ -242,63 +268,75 @@ function facade(p: Parent) {
     const x = i * 0.354
     const main = x > seams[0] && x < seams[5]
     const bottom = main ? 6.262 : 3.578
-    const h = 9.318 - bottom
+    const top = main ? 9.318 : 8.846
+    const h = top - bottom
     box(front, slats, x, bottom + h / 2, 0.536, 0.079, h, 0.43)
-    box(front, panelEdge, x, bottom + h / 2, 0.755, 0.084, h, 0.016)
-    for (const y of [6.38, 9.066]) box(front, panelEdge, x, y, 0.241, 0.063, 0.071, 0.182)
+    box(front, cap, x, bottom + h / 2, 0.755, 0.082, h, 0.013)
+    box(front, cap, x, bottom + 0.006, 0.543, 0.082, 0.012, 0.439)
+    for (const y of [6.38, top - 0.397]) {
+      box(front, stays, x, y, 0.241, 0.063, 0.071, 0.182)
+      rod(front, screws, x, y, 0.318, 0.014, 0.121).rotation.z = Math.PI / 2
+    }
+    if (!main) box(front, stays, x, 3.919, 0.31, 0.066, 0.061, 0.193)
     if (i % 3 === 0)
-      box(front, slats, x, 7.64, 0.177, 0.047, 3.086, 0.064).rotation.z = i % 2 ? 0.383 : -0.383
+      box(front, slats, x, main ? 7.546 : 7.31, 0.119, 0.047, main ? 3.18 : 2.656, 0.064).rotation.z =
+        i % 2 ? 0.534 : -0.534
   }
-  for (const y of [6.131, 9.127]) box(front, slats, -1.58, y, 0.181, 46.91, 0.079, 0.124)
+  // The middle screen is taller than the screens over the side bays.
+  for (const [x, w, y] of [
+    [-15.66, 18.42, 8.45],
+    [-0.617, 11.27, 8.921],
+    [13.22, 16.38, 8.45],
+  ]) {
+    box(front, slats, x, y, 0.181, w, 0.079, 0.124)
+    box(front, stays, x, 6.131, 0.181, w, 0.094, 0.138)
+    for (const side of [-1, 1])
+      box(
+        front,
+        stays,
+        x,
+        6.16 + (y - 6.16) * 0.5,
+        0.171,
+        0.014,
+        Math.hypot(w * 0.64, y - 6.16),
+        0.016,
+      ).rotation.z = side * Math.atan2(w * 0.64, y - 6.16)
+  }
   for (const x of [-15.66, 13.22])
     box(front, panelEdge, x, 3.904, 0.263, x < 0 ? 18.42 : 16.38, 0.113, 0.118)
   box(front, blueGrey, 0, 1.49, 0, 0.772, 2.98, 0.19)
   const hinges: T.Group[] = []
   for (const s of [-1, 1]) {
     const frame = group(front, s * 1.39, 0, 0.037)
-    box(frame, trim, 0, 2.87, 0, 2.13, 0.096, 0.19)
-    box(frame, trim, 0, 2.4, 0, 2.13, 0.121, 0.19)
-    plane(frame, glass, 0, 2.636, 0, 2.1, 0.404)
+    doorFrame(frame, glass)
     for (const side of [-1, 1]) {
-      box(frame, trim, side * 1.038, 1.49, 0, 0.095, 2.98, 0.166)
       const door =
         s === 1 ? group(p, tunnel + side * 0.998, 0, street + 0.037) : group(frame, side * 0.998, 0, 0)
       if (s === 1) {
         door.name = side < 0 ? 'ArrivalLeft' : 'ArrivalRight'
         hinges.push(door)
       }
-      plane(door, glass, -side * 0.5, 1.17, 0, 0.929, 2.24)
-      for (const x of [0.084, 0.916]) box(door, black, -side * x, 1.17, 0, 0.02, 2.258, 0.026)
-      for (const y of [0.292, 1.153, 2.13]) {
-        rod(door, panelEdge, side * 0.003, y, 0.031, 0.012, 0.142)
-        box(door, graphite, -side * 0.031, y, 0.042, 0.051, 0.083, 0.008)
-      }
-      for (const y of [0.878, 1.412])
-        rod(door, panelEdge, -side * 0.858, y, 0.066, 0.016, 0.112).rotation.x = Math.PI / 2
-      box(door, panelEdge, -side * 0.218, 2.263, 0.062, 0.316, 0.063, 0.051, true)
-      box(door, trim, -side * 0.5, 2.296, 0.091, 0.33, 0.02, 0.015)
-      box(door, steelRed, -side * 0.957, 1.032, 0.043, 0.06, 0.12, 0.004)
-      for (const x of [0.04, 0.96]) box(door, trim, -side * x, 1.17, 0, 0.071, 2.34, 0.084)
-      for (const y of [0.051, 2.285]) box(door, trim, -side * 0.5, y, 0, 1, 0.102, 0.084)
-      box(door, alloy, -side * 0.858, 1.15, 0.077, 0.024, 0.64, 0.034)
+      doorLeaf(door, side, glass)
     }
   }
   // The second pair of doors looks down the neighboring vestibule.
   const reflected = group(front, -1.39, 0, -3.97)
   box(reflected, graphite, 0, 1.51, -3.96, 2.32, 3.1, 0.15)
-  box(reflected, seam, 0, 0.004, 0, 2.26, 0.012, 8.02)
+  box(reflected, blueGrey, 0, 1.22, -3.865, 1.48, 2.44, 0.062)
+  for (const side of [-1, 1]) {
+    box(reflected, trim, side * 0.742, 1.234, -3.82, 0.065, 2.468, 0.084)
+    box(reflected, trim, side * 0.19, 1.142, -3.827, 0.03, 0.36, 0.035)
+    box(reflected, trim, side * 0.349, 1.65, -3.811, 0.19, 0.432, 0.018)
+  }
+  box(reflected, trim, 0, 1.196, -3.818, 0.012, 2.392, 0.025)
+  floor(reflected, 0, 0, 2.26, 8.02, 'granite_tile_04', 4.5, 0.0005)
   box(reflected, graphite, 0, 3.046, 0, 2.28, 0.14, 8.05)
   for (const side of [-1, 1]) {
     box(reflected, visiblePaint, side * 1.09, 1.52, 0, 0.055, 3.08, 7.94)
     for (let i = -3; i < 4; i++) box(reflected, diode, side * 1.058, 1.534, i * 1.19, 0.026, 2.91, 0.023)
   }
   for (let i = -3; i < 4; i++) box(reflected, diode, 0, 2.958, i * 1.19, 2.111, 0.021, 0.026)
-  easel(front, -0.68, 1.274, 0.34)
-  const stone = steel(0xc8c0ba, 0.02, 0.83)
-  stone.map = scan('concrete_pavement_02', 0.36, 0.22)
-  stone.bumpMap = stone.map
-  stone.bumpScale = 0.019
-  box(front, stone, -0.69, 0.096, 1.098, 0.56, 0.19, 0.25, true).rotation.y = 0.074
+  entranceEasel(front)
   return hinges
 }
 function passage(p: Parent) {
