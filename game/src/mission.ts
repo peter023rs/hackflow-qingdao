@@ -381,7 +381,7 @@ export class Mission {
               '私密原件保持不变。仅文献综述部分进入档案库。',
             ),
           ),
-          action('leave', tr('Return to the vault', '返回金库'), true),
+          '',
         ]
     }
   }
@@ -414,7 +414,7 @@ export class Mission {
             '已核对两个来源，并在工作副本中更正了一处数值错误。',
           ),
         ),
-        action('leave', tr('Return to the vault', '返回金库'), true),
+        '',
       ]
     }
     const audit = this.review!,
@@ -459,7 +459,7 @@ export class Mission {
   manuscript() {
     return group(reviewText(), passage(this.restored)) + group(analysisText(), this.literature())
   }
-  render() {
+  reviewContent(finish: string) {
     const [title, body, help, buttons] = this.station === 0 ? this.privacy() : this.evidence()
     const two = (body.match(/class="sheet"/g) || []).length === 2
     const waiting = this.pending
@@ -500,16 +500,23 @@ export class Mission {
         waiting === 'audit' ||
         (!!message && (this.stage === 'scan' || this.stage === 'audit'))) &&
       !replay
+    const decision = `<div class="decision">${waiting ? '' : help}
+          ${message ? '<p class="alert" role="alert">' + message + '</p>' : ''}
+          ${waiting ? `<p role="status" class="busy"><i></i>${waiting === 'cloud-send' ? tr('Waiting for OpenAI. Leaving cannot recall a sent request.', '等待 OpenAI 回复。离开无法撤回已发送的请求。') : waiting === 'audit' ? tr('Checking PDF passages with Spark…', '正在使用 Spark 核对 PDF 原文…') : waiting === 'scan' ? tr('Scanning locally with Spark…', 'Spark 正在本机扫描…') : tr('Processing locally…', '正在本机处理…')}</p>` : ''}
+          <div class="actions">${waiting ? '' : buttons || finish}${retryReplay ? action('replay', tr('Use recorded results', '使用录制结果')) : ''}</div>
+        </div>`
+    return { title, body, two, replay, decision }
+  }
+  render() {
+    const { title, body, two, replay, decision } = this.reviewContent(
+      action('leave', tr('Return to the vault', '返回金库'), true),
+    )
     return `<section class="terminal scroll" data-step="${this.stage}">
       <div class="workspace">
         <div class="eyebrow">${icon(this.station ? 'book' : 'lock')} 0${this.station + 1} / ${stationName(this.station)}</div>
         <div class="terminalHeading"><h2>${title}</h2><span class="tag ${replay ? 'replay' : ''}">${replay ? labelReplay() : tr('Fictional case', '虚构病例')} · RV-481</span></div>
         <div class="panels ${two ? 'pair' : ''}">${body}</div>
-        <div class="decision">${waiting ? '' : help}
-          ${message ? '<p class="alert" role="alert">' + message + '</p>' : ''}
-          ${waiting ? `<p role="status" class="busy"><i></i>${waiting === 'cloud-send' ? tr('Waiting for OpenAI. Leaving cannot recall a sent request.', '等待 OpenAI 回复。离开无法撤回已发送的请求。') : waiting === 'audit' ? tr('Checking PDF passages with Spark…', '正在使用 Spark 核对 PDF 原文…') : waiting === 'scan' ? tr('Scanning locally with Spark…', 'Spark 正在本机扫描…') : tr('Processing locally…', '正在本机处理…')}</p>` : ''}
-          <div class="actions">${waiting ? '' : buttons}${retryReplay ? action('replay', tr('Use recorded results', '使用录制结果')) : ''}</div>
-        </div>
+        ${decision}
         ${!['restored', 'corrected'].includes(this.stage) ? action('leave', tr('Back to facility', '返回研究中心')) : ''}
       </div>
     </section>`

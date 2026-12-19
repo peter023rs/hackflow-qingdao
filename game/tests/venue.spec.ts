@@ -20,7 +20,9 @@ async function open(page: Page) {
 
 async function expectDemo(page: Page) {
   await expect(page).toHaveURL(/\/\?from=venue$/, { timeout: 15000 })
-  await expect(page.locator('[data-action=scan]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('.services [data-page=writing]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('.services [data-page=literature]')).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.locator('[data-action=start]')).toHaveCount(0)
 }
 
@@ -47,6 +49,7 @@ test('the five voices share one timeline, even when recordings are absent', asyn
   await expect(page.locator('#speech')).toBeEmpty()
   await page.keyboard.press('Space')
   await expectDemo(page)
+  await page.locator('.services [data-page=writing]').click()
   await expect(page.locator('[data-action=scan]')).toContainText('使用 Spark 扫描')
   expect(await page.evaluate(() => localStorage.getItem('vault-sound'))).toBe('off')
   expect(problems).toEqual([])
@@ -102,12 +105,16 @@ test.describe('phone rehearsal', () => {
     await expect(page.locator('#pause')).toHaveAccessibleName(/Resume/)
     await page.locator('#skip').tap()
     await expectDemo(page)
+    await page.locator('.services [data-page=literature]').tap()
+    await expect(page.locator('[data-action=audit]')).toBeVisible()
     expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
     expect(problems).toEqual([])
   })
 })
 
-test('the final LocalMind turn opens the live station after the last caption', async ({ page }) => {
+test('the final LocalMind turn opens the research workspace after the last caption', async ({
+  page,
+}) => {
   test.setTimeout(95000)
   const topics: string[] = []
   await page.route('**/mission/venue', (route) => {

@@ -88,6 +88,7 @@ test('the vault waits for the guide, follows language changes and has a separate
   })
   await page.goto('/')
   const action = (id: string) => page.locator('[data-action="' + id + '"]')
+  await expect(action('start')).toBeVisible()
   await page.keyboard.press('p')
   await action('mode').click()
   await page.keyboard.press('1')

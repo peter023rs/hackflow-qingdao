@@ -51,6 +51,7 @@ test('systems explains both services and inspects only the isolated data by defa
 test('a narrated tour advances and pauses in Mandarin on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await expect(page.locator('[data-action=start]')).toBeVisible()
   await page.keyboard.press('g')
   await pick(page, 'translate').click()
   await pick(page, 'play').click()
@@ -72,6 +73,7 @@ test('the inspector preserves player progress, displays current masks and clears
   page,
 }) => {
   await page.goto('/')
+  await expect(page.locator('[data-action=start]')).toBeVisible()
   await page.keyboard.press('p')
   await game(page, 'mode').click()
   await page.keyboard.press('1')
