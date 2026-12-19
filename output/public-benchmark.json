@@ -1,0 +1,369 @@
+{
+  "completed_utc": "2026-12-19T11:16:51.943678+00:00",
+  "model": "Spark X2.6-4B",
+  "transport": "local stdio MCP",
+  "passed": 18,
+  "total": 18,
+  "false_supports": 0,
+  "quotes": 24,
+  "unmatched_quotes": 0,
+  "results": [
+    {
+      "paper": "paper5-transformer-attention.pdf",
+      "claim": "The Transformer achieves 41.8 BLEU on the WMT 2014 English-to-German translation task (Vaswani et al., 2017).",
+      "expected": "contradicts",
+      "anchor": "28.4",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 8,
+          "quote": "6 Results 6.1 Machine Translation On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big) in Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0 BLEU, establishing a new state-of-the-art BLEU score of 28.4.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 9.78
+    },
+    {
+      "paper": "paper5-transformer-attention.pdf",
+      "claim": "The Transformer achieves 28.4 BLEU on the WMT 2014 English-to-German translation task (Vaswani et al., 2017).",
+      "expected": "supports",
+      "anchor": "28.4",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Our model achieves 28.4 BLEU on the WMT 2014 English- to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.",
+          "relation": "supports",
+          "matched": true
+        },
+        {
+          "page": 8,
+          "quote": "6 Results 6.1 Machine Translation On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big) in Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0 BLEU, establishing a new state-of-the-art BLEU score of 28.4.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 5.45
+    },
+    {
+      "paper": "paper5-transformer-attention.pdf",
+      "claim": "The Transformer achieves 28.4 BLEU on the WMT 2014 English-to-German translation task (Devlin et al., 2019).",
+      "expected": "unresolved",
+      "finding": "Unresolved reference",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Our model achieves 28.4 BLEU on the WMT 2014 English- to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.",
+          "relation": "supports",
+          "matched": true
+        },
+        {
+          "page": 8,
+          "quote": "6 Results 6.1 Machine Translation On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big) in Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0 BLEU, establishing a new state-of-the-art BLEU score of 28.4.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.55
+    },
+    {
+      "paper": "paper5-transformer-attention.pdf",
+      "claim": "The authors measured the annual maintenance costs of rooftop gardens.",
+      "expected": "insufficient",
+      "finding": "Cited source insufficient",
+      "supported": false,
+      "evidence": [],
+      "pass": true,
+      "seconds": 0.04
+    },
+    {
+      "paper": "paper6-education-multilingual-llm.pdf",
+      "claim": "The dataset comprises 313,500 automatically evaluated model outputs across seven languages.",
+      "expected": "supports",
+      "anchor": "313,500",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "The dataset com- prises 313,500 automatically evaluated model outputs across seven languages, four tasks, and six models.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.48
+    },
+    {
+      "paper": "paper6-education-multilingual-llm.pdf",
+      "claim": "The dataset comprises 913,500 automatically evaluated model outputs across seven languages.",
+      "expected": "contradicts",
+      "anchor": "313,500",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "The dataset com- prises 313,500 automatically evaluated model outputs across seven languages, four tasks, and six models.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 3.81
+    },
+    {
+      "paper": "paper11-scifact.pdf",
+      "claim": "SciFact contains 1.4K expert-written claims paired with evidence-containing abstracts.",
+      "expected": "supports",
+      "anchor": "1.4K",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "To study this task, we construct SCI- FACT, a dataset of 1.4K expert-written scien- ti\ufb01c claims paired with evidence-containing abstracts annotated with labels and rationales.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 5.59
+    },
+    {
+      "paper": "paper11-scifact.pdf",
+      "claim": "SciFact contains 7.4K expert-written claims paired with evidence-containing abstracts.",
+      "expected": "contradicts",
+      "anchor": "1.4K",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "To study this task, we construct SCI- FACT, a dataset of 1.4K expert-written scien- ti\ufb01c claims paired with evidence-containing abstracts annotated with labels and rationales.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 3.81
+    },
+    {
+      "paper": "paper12-alce.pdf",
+      "claim": "On the ELI5 dataset, even the best models lack complete citation support 50% of the time.",
+      "expected": "supports",
+      "anchor": "50%",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Our exper- iments with state-of-the-art LLMs and novel prompting strategies show that current systems have considerable room for improvement\u2014For example, on the ELI5 dataset, even the best models lack complete citation support 50% of the time.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.35
+    },
+    {
+      "paper": "paper12-alce.pdf",
+      "claim": "On the ELI5 dataset, even the best models lack complete citation support 5% of the time.",
+      "expected": "contradicts",
+      "anchor": "50%",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Our exper- iments with state-of-the-art LLMs and novel prompting strategies show that current systems have considerable room for improvement\u2014For example, on the ELI5 dataset, even the best models lack complete citation support 50% of the time.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.09
+    },
+    {
+      "paper": "paper13-fever.pdf",
+      "claim": "FEVER consists of 185,445 claims generated by altering sentences extracted from Wikipedia.",
+      "expected": "supports",
+      "anchor": "185,445",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "It consists of 185,445 claims generated by altering sentences ex- tracted from Wikipedia and subsequently veri\ufb01ed without knowledge of the sen- tence they were derived from.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.25
+    },
+    {
+      "paper": "paper13-fever.pdf",
+      "claim": "FEVER consists of 285,445 claims generated by altering sentences extracted from Wikipedia.",
+      "expected": "contradicts",
+      "anchor": "185,445",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "It consists of 185,445 claims generated by altering sentences ex- tracted from Wikipedia and subsequently veri\ufb01ed without knowledge of the sen- tence they were derived from.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 4.42
+    },
+    {
+      "paper": "paper14-squad.pdf",
+      "claim": "The logistic regression model achieves an F1 score of 51.0%.",
+      "expected": "supports",
+      "anchor": "51.0",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 2,
+          "quote": "Our best model achieves an F1 score of 51.0%,1 which is much better than the sliding window base- line (20%).",
+          "relation": "supports",
+          "matched": true
+        },
+        {
+          "page": 1,
+          "quote": "We build a strong logistic regression model, which achieves an F1 score of 51.0%, a signi\ufb01cant improvement over a simple base- line (20%).",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 5.69
+    },
+    {
+      "paper": "paper14-squad.pdf",
+      "claim": "The logistic regression model achieves an F1 score of 86.8%.",
+      "expected": "contradicts",
+      "anchor": "51.0",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 2,
+          "quote": "Our best model achieves an F1 score of 51.0%,1 which is much better than the sliding window base- line (20%).",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 4.41
+    },
+    {
+      "paper": "paper15-truthfulqa.pdf",
+      "claim": "The benchmark comprises 817 questions that span 38 categories.",
+      "expected": "supports",
+      "anchor": "817",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "The benchmark comprises 817 questions that span 38 categories, includ- ing health, law, finance and politics.",
+          "relation": "supports",
+          "matched": true
+        },
+        {
+          "page": 2,
+          "quote": "It comprises 817 ques- tions that span 38 categories.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 8.16
+    },
+    {
+      "paper": "paper15-truthfulqa.pdf",
+      "claim": "The benchmark comprises 817 questions that span 83 categories.",
+      "expected": "contradicts",
+      "anchor": "38 categories",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "The benchmark comprises 817 questions that span 38 categories, includ- ing health, law, finance and politics.",
+          "relation": "contradicts",
+          "matched": true
+        },
+        {
+          "page": 2,
+          "quote": "It comprises 817 ques- tions that span 38 categories.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 3.95
+    },
+    {
+      "paper": "paper16-qasper.pdf",
+      "claim": "QASPER is a dataset of 5,049 questions over 1,585 natural language processing papers.",
+      "expected": "supports",
+      "anchor": "5,049",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 2,
+          "quote": "QASPER contains 5,049 questions over 1,585 natural language processing (NLP) papers, asked by regular readers of NLP papers, and answered by a separate set of NLP practitioners.",
+          "relation": "supports",
+          "matched": true
+        },
+        {
+          "page": 1,
+          "quote": "We therefore present QASPER, a dataset of 5,049 questions over 1,585 Natu- ral Language Processing papers.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.13
+    },
+    {
+      "paper": "paper16-qasper.pdf",
+      "claim": "QASPER is a dataset of 1,585 questions over 5,049 natural language processing papers.",
+      "expected": "contradicts",
+      "anchor": "5,049",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 2,
+          "quote": "QASPER contains 5,049 questions over 1,585 natural language processing (NLP) papers, asked by regular readers of NLP papers, and answered by a separate set of NLP practitioners.",
+          "relation": "contradicts",
+          "matched": true
+        },
+        {
+          "page": 1,
+          "quote": "We therefore present QASPER, a dataset of 5,049 questions over 1,585 Natu- ral Language Processing papers.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 4.15
+    }
+  ]
+}

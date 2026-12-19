@@ -38,7 +38,8 @@
           </p>
         </div>
         <div class="tools">
-          <button id="example">Load example</button><button id="back" hidden>Edit inputs</button
+          <button id="example" disabled>Load example</button
+          ><button id="back" hidden>Edit inputs</button
           ><label
             >Style
             <select id="style"></select></label
@@ -71,6 +72,21 @@
               ><input id="live" type="checkbox" checked /> Live citations</label
             >
           </div>
+          <div id="astudioTask" hidden>
+            <div class="bar">
+              <strong>Check the same claim in AStudio</strong>
+              <button id="copyTask">Copy public task</button>
+            </div>
+            <p class="fine">
+              Select <b>@researchvault-public</b> in AStudio. The task includes only the original
+              public example. Your edits stay here.
+            </p>
+            <p id="taskStatus" role="status" class="fine"></p>
+            <details id="recorded">
+              <summary>Inspect recorded AStudio CLI calls</summary>
+              <div id="calls"></div>
+            </details>
+          </div>
           <div id="assistant">
             <div class="bar">
               <strong>Writing assistant</strong><button id="checkNow">Check sentence</button>
@@ -88,7 +104,14 @@
             <h2>Reference library</h2>
             <span id="count" class="fine"></span>
           </div>
-          <div class="tools saved">
+          <div id="publicPicker" hidden>
+            <label for="publicPaper">Public collection</label>
+            <div class="tools">
+              <select id="publicPaper"></select>
+              <button id="usePublic">Load</button>
+            </div>
+          </div>
+          <div class="tools saved" id="savedControls" hidden>
             <select id="saved" aria-label="Saved libraries">
               <option value="">Saved libraries</option></select
             ><button id="openLibrary" disabled>Open</button
@@ -186,6 +209,7 @@
               <small id="summary"></small>
             </div>
             <div id="claims"></div>
+            <div id="claimRevision"></div>
             <div id="references"></div>
           </section>
           <section id="evidence" aria-live="polite"></section>

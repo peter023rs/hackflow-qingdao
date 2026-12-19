@@ -6,6 +6,12 @@ Three local workspaces share Spark X2.6-4B.
 - [Privacy review](MEDICAL_DEMO.md) masks fictional notes for editing. Its cohort study compares keyword counts with reviewed symptom labels. Masking can miss sensitive details. Use fictional notes only.
 - [Scientific analysis](SCIENTIFIC_DEMO.md) checks reported errors against CSV or XLSX measurements and plots local results. Run `.\start.cmd --scientific` on Windows or `./start.sh --scientific` on macOS.
 
+## Run the public-paper challenge
+
+Run `./start.sh --judge` on macOS or `.\start.cmd --judge` in PowerShell. The [judge view](http://127.0.0.1:8769/) opens a deliberately misattributed translation score from *Attention Is All You Need*. Choose **Review with Spark**, inspect the source, then apply the change to a copy. Saved libraries are inaccessible in this view. No account is required for the local review.
+
+The [judge guide and Chinese pitch](JUDGE_DEMO.md) cover AStudio, the [16 public PDFs](papers/README.md), blind tests and the [benchmark](output/public-benchmark.json). The venue also starts this view. Press **J** and choose **Citation challenge**.
+
 ## Open the LocalMind demo
 
 Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts the three workspaces and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
@@ -65,6 +71,7 @@ The [AStudio plugin center](https://agent.xfyun.cn/studio-guide/features#插件�
 
 - **Citation review** uses `researchvault-citations`. Start Spark and try “用 ResearchVault 查询示例文献，屋顶花园在小雨中保留了多少雨水？请给出英文原句、文件名和页码。” The example answer is 62% from Vega-2024.pdf, page 2. The example papers are fictional. See [library selection](CITATION_DEMO.md#connect-a-local-mcp-client) to switch to an approved saved library.
 - **Masked editing** uses `researchvault-privacy`. First [approve one fictional excerpt locally](MEDICAL_DEMO.md#edit-with-astudio). In AStudio ask “请润色刚刚授权的虚构脱敏病历，保留所有占位符并提交修改。” Return to the browser to check the reply and restore the text locally.
+- **Public paper audit** uses the [public Skill](skills/researchvault-public/SKILL.md) with a separate, read-only MCP server. See [setup and evidence](JUDGE_DEMO.md#astudio). It never opens the private library or the fictional note service.
 
 For another computer, install the local model and Python dependencies first. Under **插件 → 添加插件 → 上传技能**, import the [citation ZIP](output/astudio/researchvault-citations.zip) and [privacy ZIP](output/astudio/researchvault-privacy.zip) separately. Under **配置 MCP 服务器**, use the JSON below with this computer’s absolute Python and checkout paths. On Windows use `.venv/Scripts/python.exe` and forward slashes in the paths. Keep the checkout in a trusted directory. Never put a grant, an original note or login credentials in the config.
 

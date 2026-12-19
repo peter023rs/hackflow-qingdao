@@ -70,7 +70,7 @@ def match_marker(marker, papers, refs):
         hits = [
             i
             for i, p in enumerate(papers)
-            if p.year == year
+            if year in (p.year, p.revision_year)
             and surname in p.authors.split(";")[0].casefold().replace(",", " ").split()
         ]
     else:

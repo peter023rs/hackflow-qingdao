@@ -1,0 +1,10 @@
+[
+  {"paper":"paper4-engineering-design.pdf","claim":"Design diversity does not equate to performance diversity or realism.","expected":"supports","anchor":"does not equate"},
+  {"paper":"paper4-engineering-design.pdf","claim":"Design diversity equates to performance diversity and realism.","expected":"contradicts","anchor":"does not equate"},
+  {"paper":"paper7-psychology-llm-assessment.pdf","claim":"This work is part of the Computational Linguistics and Clinical Psychology (CLPsych) 2024 shared task.","expected":"supports","anchor":"2024"},
+  {"paper":"paper7-psychology-llm-assessment.pdf","claim":"This work is part of the Computational Linguistics and Clinical Psychology (CLPsych) 2021 shared task.","expected":"contradicts","anchor":"2024"},
+  {"paper":"paper8-bert-pretraining.pdf","claim":"BERT achieved a GLUE score of 80.5%.","expected":"supports","anchor":"80.5"},
+  {"paper":"paper8-bert-pretraining.pdf","claim":"BERT achieved a GLUE score of 86.7%.","expected":"contradicts","anchor":"80.5"},
+  {"paper":"paper9-medical-imaging-bias.pdf","claim":"The authors evaluated the efficacy of 3 bias mitigation strategies in counterfactual data scenarios on a CNN classifier.","expected":"supports","anchor":"3 bias mitigation"},
+  {"paper":"paper9-medical-imaging-bias.pdf","claim":"The authors evaluated the efficacy of 8 bias mitigation strategies in counterfactual data scenarios on a CNN classifier.","expected":"contradicts","anchor":"3 bias mitigation"}
+]

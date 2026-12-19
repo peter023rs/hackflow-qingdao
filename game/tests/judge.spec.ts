@@ -29,6 +29,10 @@ test('meet Lan, see sources, try the local challenge and return to the same hall
   await page.getByText('What is AStudio?').click()
   await expect(page.locator('#judge-log a')).toHaveAttribute('href', 'https://agent.xfyun.cn/overview/')
   await page.locator('#judge-try').click()
+  await expect(page.getByRole('link', { name: /public paper audit/ })).toHaveAttribute(
+    'href',
+    'http://127.0.0.1:8769/',
+  )
   await page.locator('#judge-run').click()
   await expect(page.locator('#judge-evidence')).toContainText('62%')
   await expect(page.locator('#judge-evidence')).toContainText('Page 2')

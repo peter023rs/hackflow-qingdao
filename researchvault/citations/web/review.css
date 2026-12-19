@@ -654,3 +654,110 @@ dialog input,
   grid-column: 1 / -1;
   min-height: 40px;
 }
+#publicPicker {
+  margin-bottom: 14px;
+}
+#publicPicker label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+#publicPaper {
+  margin: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+#astudioTask {
+  border-left: 3px solid var(--green);
+  padding: 15px 17px;
+  margin-top: 18px;
+  background: var(--mint);
+}
+#astudioTask .bar {
+  margin-bottom: 5px;
+}
+#taskStatus:not(:empty) {
+  margin-top: 6px;
+  color: var(--green);
+}
+#copyTask {
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--green);
+  font-size: 13px;
+}
+.judging #text {
+  font-size: clamp(19px, 1.75vw, 24px);
+  line-height: 1.5;
+  min-height: 185px;
+}
+
+#claimRevision button {
+  margin-top: 12px;
+}
+.judging #evidence {
+  position: static;
+  max-height: none;
+}
+.judging #results .split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+}
+@media (max-width: 840px) {
+  .judging #results .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#recorded {
+  font-size: 14px;
+  margin-top: 10px;
+}
+#calls {
+  padding-top: 9px;
+}
+#calls details {
+  border-top: 1px solid #b5dad1;
+  padding: 9px 0;
+}
+#calls .fine {
+  margin-bottom: 10px;
+}
+#calls code {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#calls pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+  background: white;
+  padding: 10px;
+  max-height: 240px;
+  overflow: auto;
+}
+.judging #setup:has(#recorded[open]) section {
+  height: auto;
+}
+@media (min-width: 841px) and (max-height: 800px) {
+  .judging .heading {
+    margin: 16px 0;
+  }
+  .judging h1 {
+    font-size: 38px;
+  }
+  .judging #setup section {
+    padding: 18px;
+  }
+  .judging #text {
+    min-height: 145px;
+  }
+  .judging #publicPicker {
+    margin-bottom: 0;
+  }
+  .judging #assistant,
+  .judging #dataPanel,
+  .judging #astudioTask {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+}

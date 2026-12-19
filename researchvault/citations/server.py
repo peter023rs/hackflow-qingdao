@@ -23,6 +23,7 @@ from .audit import (
     correction,
     extract_answer,
 )
+from .collection import CATALOG, CHALLENGE, public_pdf
 from .data import NUMBER, calculate, read_table
 from .manuscript import (
     BIB,
@@ -149,12 +150,23 @@ def format_copy(payload, original):
 
 async def api(request):
     try:
-        if request.headers.get("origin") != ORIGIN or request.headers.get("x-rv") != "local":
+        if (
+            request.headers.get("origin") != request.app.state.origin
+            or request.headers.get("x-rv") != "local"
+        ):
             return JSONResponse({"error": "Local requests only."}, 403)
         if not 0 < int(request.headers.get("content-length", "0")) <= 100_000_000:
             raise ReviewError("Choose files totaling less than 100 MB.")
         async with request.form(max_files=102, max_part_size=2_000_000) as form:
             action = request.path_params["action"]
+            if action == "public":
+                name = form["name"]
+                if name not in CATALOG:
+                    raise ReviewError("Choose an available public paper.")
+                data = await run_in_threadpool(public_pdf, name)
+                return Response(data, media_type="application/pdf")
+            if request.app.state.judge and action in {"libraries", "open", "save", "delete", "pdf"}:
+                raise ReviewError("Saved libraries are unavailable during judging.")
             if action == "release":
                 store.release(form["session"])
                 return JSONResponse({"released": True})
@@ -248,6 +260,12 @@ async def sample(request):
             "styles": list(STYLES),
             "search": True,
             "chinese": True,
+            "judge": request.app.state.judge,
+            "challenge": CHALLENGE,
+            "collection": [
+                {"file": name, "title": record["title"], "year": record["year"]}
+                for name, record in CATALOG.items()
+            ],
         }
     )
 
@@ -260,6 +278,8 @@ app = Starlette(
         Mount("/", app=StaticFiles(directory=Path(__file__).parent / "web", html=True)),
     ]
 )
+app.state.origin = ORIGIN
+app.state.judge = False
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
 
 

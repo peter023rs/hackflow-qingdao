@@ -91,7 +91,7 @@ def test_rewrite_requires_second_pass_and_no_invented_numbers(lib, monkeypatch):
         lambda prompt, data, model: (
             audit.Rewrite(sentence=sentence.replace("7%", "9%"))
             if model == audit.Rewrite
-            else audit.Assessment(quote=sentence, relation="supports", reason="Match")
+            else audit.Assessment(sentence=1, relation="supports", reason="Match")
         ),
     )
     assert audit.correction(lib, row) is None

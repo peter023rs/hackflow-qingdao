@@ -52,6 +52,14 @@ Choose **Select PDFs** or **Choose folder**. Choose **Save library** and give th
 
 Use **New draft** to start typing. With **Live citations** enabled, pause just after the punctuation that ends a sentence. Spark checks that sentence against the library. You can also place the cursor in a complete sentence and choose **Check sentence**. Expand a source to inspect the exact passage. **Insert** places an author-year citation in an editable text or Markdown draft. Choose the final style during review. Word and TeX citations are applied on export.
 
+## Use published papers
+
+In **Public collection**, choose one paper for a quick attribution check or all 16 for broader search, then choose **Load**. This replaces the selected PDFs and leaves the draft intact. Replace the fictional draft before reviewing an unrelated library. For a prefilled real-paper challenge, start [judge mode](JUDGE_DEMO.md). To keep a named local index across sessions, run `.venv/bin/python -m researchvault.citations.collection` from the repository root (Windows uses `.venv\Scripts\python.exe`). Open **ResearchVault · Public research** in the standard citation workspace. Existing private libraries are preserved.
+
+The [catalog](papers/catalog.json) matches PDFs by SHA-256. A renamed copy retains its metadata. For other PDFs the parser looks for a printed venue year and keeps a separate arXiv revision year when present. Ambiguous author-year matches remain unresolved. Reopen the original files to rebuild older saved indexes if needed.
+
+Spark selects a numbered sentence from the retrieved English passage. The application copies that sentence from extracted text and checks the numbers before accepting support. PDF whitespace is normalized, and section headings or line-break hyphens can remain. Compare quotations with the original page before citing. Page numbers refer to PDF pages starting at 1.
+
 ## Try the synthetic review
 
 The [example manuscript](researchvault/citations/example/manuscript.md) and [four papers](researchvault/citations/example/papers) illustrate five checks.

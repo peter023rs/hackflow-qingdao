@@ -59,6 +59,7 @@ APP_PORT = 8765
 CITATION_PORT = 8766
 GAME_PORT = 8767
 SCIENTIFIC_PORT = 8768
+JUDGE_PORT = 8769
 GAME = Path(__file__).resolve().parents[1] / "game"
 
 
@@ -238,6 +239,9 @@ def ready(port, *, game=False):
             }
         if port == GAME_PORT:
             return b"ResearchVault | Protocol Zero" in get(port, "/")
+        if port == JUDGE_PORT:
+            features = json.loads(get(port, "/example"))
+            return features.get("judge") is True and bool(features.get("collection"))
         if port == CITATION_PORT:
             if game:
                 return (
@@ -341,19 +345,36 @@ def unreal_editor(system):
     return [str(editor), str(project), "-game", "-windowed", "-ResX=1440", "-ResY=900", "-NoSplash"]
 
 
-def start(system, no_browser, check, cpu, citations=False, game=False, unreal=False, scientific=False):
+def start(
+    system,
+    no_browser,
+    check,
+    cpu,
+    citations=False,
+    game=False,
+    unreal=False,
+    scientific=False,
+    judge=False,
+):
     if unreal:
         game = True
         native = unreal_editor(system)
     server = runtime(system)
     if not server.is_file() or not (STORE / WEIGHTS).is_file():
         raise RuntimeError("Missing Spark or llama-server. Run setup first.")
-    if not citations and not scientific:
+    if not (citations or scientific or judge):
         cloud_setup(system, False)
     workspaces = [(APP_PORT, "researchvault.app"), (CITATION_PORT, "researchvault.citations")]
-    if game:
-        build_game()
-        workspaces.append((GAME_PORT, "researchvault.game"))
+    if judge or game:
+        from .citations.collection import write_import
+
+        print(f"AStudio public MCP config: {write_import()}", flush=True)
+        if judge:
+            workspaces = []
+        workspaces.append((JUDGE_PORT, "researchvault.citations"))
+        if game:
+            build_game()
+            workspaces.append((GAME_PORT, "researchvault.game"))
     else:
         workspaces = [workspaces[1 if citations else 0]]
     port = workspaces[-1][0]
@@ -400,14 +421,22 @@ def start(system, no_browser, check, cpu, citations=False, game=False, unreal=Fa
                 stack.enter_context(
                     service(
                         SCIENTIFIC_PORT,
-                        [sys.executable, "-m", "rv_visual.server", "--backend", str(PORT), "--no-browser"],
+                        [
+                            sys.executable,
+                            "-m",
+                            "rv_visual.server",
+                            "--backend",
+                            str(PORT),
+                            "--no-browser",
+                        ],
                     )
                 )
             )
         for web_port, module in workspaces:
-            processes.append(
-                stack.enter_context(service(web_port, [sys.executable, "-m", module], game=game))
-            )
+            command = [sys.executable, "-m", module]
+            if web_port == JUDGE_PORT:
+                command.append("--judge")
+            processes.append(stack.enter_context(service(web_port, command, game=game)))
         entry = url + "venue.html" if game else url
         print("ResearchVault is ready at " + entry, flush=True)
         if check and game:
@@ -430,6 +459,39 @@ def start(system, no_browser, check, cpu, citations=False, game=False, unreal=Fa
             print(
                 f"Found {len(scan_result['matches'])} suggestions and checked {len(audit['rows'])} claims."
             )
+            return
+        if check and judge:
+            import httpx
+
+            from .citations.collection import CHALLENGE
+
+            origin = url.rstrip("/")
+            name, claim = CHALLENGE["file"], CHALLENGE["claim"]
+            with httpx.Client(
+                base_url=url,
+                headers={"origin": origin, "x-rv": "local"},
+                trust_env=False,
+                timeout=185,
+            ) as client:
+                pdf = client.post("/api/public", data={"name": name}).raise_for_status()
+                result = client.post(
+                    "/api/review",
+                    data={"text": claim},
+                    files={"papers": (name, pdf.content, "application/pdf")},
+                )
+                events = [json.loads(line) for line in result.raise_for_status().iter_lines()]
+            row = next((e["row"] for e in events if "row" in e), None)
+            if not (
+                events
+                and events[-1].get("done")
+                and row
+                and row["finding"] == "Contradictory evidence"
+                and any("28.4" in e["quote"] for e in row["evidence"])
+            ):
+                raise RuntimeError(
+                    "Public paper check failed. Inspect the claim in the judge view."
+                )
+            print("Public paper check passed. Spark found the conflicting BLEU score.")
             return
         if check and citations:
             from .citations.audit import extract_answer
@@ -490,6 +552,9 @@ def main():
     workspace.add_argument(
         "--scientific", action="store_true", help="Open scientific analysis with local Spark"
     )
+    workspace.add_argument(
+        "--judge", action="store_true", help="Show a public paper with saved libraries hidden"
+    )
     run.add_argument("--no-browser", action="store_true")
     run.add_argument(
         "--cpu", action="store_true", help="Disable GPU offloading when starting llama-server"
@@ -509,6 +574,7 @@ def main():
                 args.game,
                 unreal=args.unreal,
                 scientific=args.scientific,
+                judge=args.judge,
             )
     except KeyboardInterrupt:
         sys.exit("Stopped.")

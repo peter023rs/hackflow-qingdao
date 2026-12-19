@@ -38,6 +38,7 @@ game/models/elevenlabs.json
 
 # AStudio import config contains machine-specific paths
 output/astudio/researchvault-mcp.json
+output/astudio/researchvault-public.json
 
 # Local scientific workspace data and run reports
 .rv-scientific/

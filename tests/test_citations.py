@@ -92,8 +92,8 @@ def test_unresolved_marker_preserved(library):
 
 def test_made_up_quote_and_changed_number_rejected(monkeypatch):
     passage = {"text": "Rainfall declined by 20%."}
-    for quote in ["Rainfall declined by 30%.", passage["text"]]:
-        evaluation = audit.Assessment(quote=quote, relation="supports", reason="Claim matches.")
+    for choice in [0, 1, 2]:
+        evaluation = audit.Assessment(sentence=choice, relation="supports", reason="Claim matches.")
         monkeypatch.setattr(audit, "infer", lambda *_, result=evaluation: result)
         assert audit.assess("Rainfall declined by 30%.", passage) is None
 
@@ -245,7 +245,7 @@ def test_partial_evidence_is_not_automatic_support(monkeypatch):
     quote = "A change in the position of relevant information affected performance."
     candidate = {"text": quote, "page": 2, "paper": 0}
     evaluation = audit.Assessment(
-        quote=quote, relation="partial", reason="Only one of two claims has evidence."
+        sentence=1, relation="partial", reason="Only one of two claims has evidence."
     )
     monkeypatch.setattr(audit, "infer", lambda *_: evaluation)
     result = audit.assess(
@@ -278,3 +278,38 @@ def test_affiliation_superscripts_stay_out_of_surnames():
     head = audit.front_matter(page, page.extract_text())
     assert "Ava Leea, Victor Green" in head
     assert "Greenb" not in head
+
+
+def test_proceedings_year_and_revision_are_both_resolvable(monkeypatch):
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "papers/paper5-transformer-attention.pdf"
+    monkeypatch.setattr(
+        audit,
+        "infer",
+        lambda *_: audit.Header(
+            title="Attention Is All You Need", authors=["Ashish Vaswani"], year="2023"
+        ),
+    )
+    monkeypatch.setattr(audit, "CATALOG", {})
+    lib = audit.Library()
+    lib.add(path.name, path.read_bytes())
+    paper = lib.papers[0]
+    assert paper.year == "2017" and paper.revision_year == "2023"
+    for year in ("2017", "2023", "2018"):
+        row = ms.claims(
+            f"The Transformer achieves 28.4 BLEU (Vaswani et al., {year}).", lib.papers
+        )[0]
+        assert row["unresolved"] == (year == "2018")
+    assert any("28.4 BLEU" in text for _, _, text, _ in lib.passages)
+    assert all("translatio" != text[-10:] for _, _, text, _ in lib.passages)
+
+
+@pytest.mark.parametrize("quote", ["Rainfall declined by 20", "Rainfall declined by 20%."])
+def test_incomplete_or_unqualified_excerpts_are_rejected(monkeypatch, quote):
+    text = "In the pilot only, Rainfall declined by 20%."
+    monkeypatch.setattr(audit, "infer", lambda *_: audit.Answer(quote=quote))
+    assert not audit.whole_quote(quote, text)
+    assert (
+        audit.extract_answer("What changed?", [{"text": text, "file": "a.pdf", "page": 1}]) is None
+    )

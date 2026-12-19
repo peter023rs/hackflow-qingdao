@@ -242,7 +242,6 @@ $("text").oninput = () => {
 $("live").onchange = resetWriting;
 $("checkNow").onclick = suggest;
 $("bib").onchange = resetWriting;
-listLibraries().catch((err) => error(err.message));
 
 let searchVersion = 0;
 function sourceLabel(source) {

@@ -49,6 +49,10 @@ function sourceLink(file, page) {
 function library(list, sample = false) {
   resetIndex();
   $("saveLibrary").disabled = false;
+  $("astudioTask").hidden = true;
+  $("recorded").open = false;
+  $("taskStatus").textContent = "";
+  $("publicPaper").value = "*";
   urls.forEach((url) => URL.revokeObjectURL(url));
   urls.clear();
   files = Array.from(list).filter((f) => /\.pdf$/i.test(f.name));
@@ -73,8 +77,91 @@ function library(list, sample = false) {
     $("papers").append(line);
   });
 }
+async function loadPublic(name, challenge = false) {
+  const entries = example.collection.filter((entry) => name === "*" || entry.file === name);
+  if (!entries.length) throw Error("The selected paper is unavailable.");
+  const previous = files;
+  $("setup").inert = true;
+  $("example").disabled = true;
+  $("libStatus").textContent = "Opening public PDFs…";
+  try {
+    const publicFiles = await Promise.all(
+      entries.map(async ({ file }) => {
+        const response = await post("public", { name: file });
+        return new File([await response.blob()], file, { type: "application/pdf" });
+      }),
+    );
+    if (files !== previous) return;
+    if (challenge) {
+      draft(example.challenge.claim);
+      clearDataset();
+    }
+    library(publicFiles);
+    $("publicPaper").value = name;
+    $("libStatus").textContent =
+      entries.length === 1
+        ? entries[0].title + " · " + entries[0].year
+        : "Search in English or Chinese. Manuscript checks use English papers only.";
+    $("astudioTask").hidden = !challenge;
+    $("sampleInfo").textContent = challenge ? "Public paper · Test claim" : "";
+  } catch (err) {
+    $("libStatus").textContent = "Could not load the selection. Check the public PDFs.";
+    throw err;
+  } finally {
+    $("setup").inert = false;
+    $("example").disabled = false;
+  }
+}
+$("usePublic").onclick = () => {
+  error("");
+  loadPublic($("publicPaper").value).catch((err) => error(err.message));
+};
+$("copyTask").onclick = async () => {
+  const task =
+    "仅用 " +
+    example.challenge.file +
+    " 核查以下英文原句。检索原文，核查论断，回到 PDF 页验证引文。如有矛盾，请修改并复核，列出实际工具调用和证据。\n" +
+    example.challenge.claim;
+  try {
+    await navigator.clipboard.writeText(task);
+    $("taskStatus").textContent = "Copied. Paste into a new AStudio task.";
+  } catch {
+    $("taskStatus").textContent = task;
+  }
+};
+$("recorded").ontoggle = async () => {
+  const out = $("calls");
+  if (!$("recorded").open || out.childElementCount) return;
+  try {
+    const response = await fetch("astudio-run.json");
+    if (!response.ok) throw Error();
+    const run = await response.json();
+    out.replaceChildren(
+      node("p", [run.recorded, run.client, run.model, run.mode].join(" · "), "fine"),
+    );
+    for (const { tool, arguments: args, result } of run.calls) {
+      const row = node("details");
+      const outcome =
+        result.finding ??
+        (result.hits
+          ? result.hits.length + " passages"
+          : (result.matched ? "Quote matched" : "No match") + " · p. " + result.page);
+      const label = node("summary", outcome);
+      label.append(node("code", tool));
+      row.append(label, node("pre", JSON.stringify({ arguments: args, result }, null, 2)));
+      out.append(row);
+    }
+    const link = node("a", "Download recorded calls");
+    link.href = "astudio-run.json";
+    link.download = "researchvault-astudio-run.json";
+    out.append(link);
+  } catch {
+    out.textContent = "The recording could not be opened. Close and reopen to retry.";
+  }
+};
 async function loadExample() {
   error("");
+  if (example.judge) return loadPublic(example.challenge.file, true);
   const sampleFiles = await Promise.all(
     example.names.map(async (name) => {
       const response = await fetch("/papers/" + encodeURIComponent(name));
@@ -161,7 +248,9 @@ function mode(state) {
   $("intro").textContent =
     state === "results"
       ? "Select an original claim to check its sources and data."
-      : "Find sources for uncited claims and check the citations already in your draft.";
+      : example.judge
+        ? "Change a number or the translation task, then check the claim against the PDF."
+        : "Find sources for uncited claims and check the citations already in your draft.";
 }
 function edit() {
   version++;
@@ -250,6 +339,7 @@ function evidence() {
   const row = rows[selected],
     panel = $("evidence");
   panel.replaceChildren();
+  $("claimRevision").replaceChildren();
   panel.append(node("span", "Evidence · Claim " + (selected + 1), "kicker"));
   const title = node("div", undefined, "verdict");
   title.append(
@@ -307,10 +397,10 @@ function evidence() {
       refresh();
     };
     card.append(toggle);
-    panel.append(card);
+    (example.judge ? $("claimRevision") : panel).append(card);
   }
   if (row.correction_error) panel.append(node("small", row.correction_error));
-  if (row.numbers.length) showCheck(panel, row);
+  if (row.numbers.length && !example.judge) showCheck(panel, row);
   for (const ev of row.evidence) {
     const p = papers[ev.paper],
       source = node("div", undefined, "source");
@@ -320,7 +410,13 @@ function evidence() {
     source.append(
       node("span", label + (row.existing.includes(ev.paper) ? " · Cited paper" : ""), "kicker"),
       node("h3", p.title || p.file),
-      node("p", [p.authors, p.year].filter(Boolean).join(" · "), "fine"),
+      node(
+        "p",
+        [p.authors, p.year, p.revision_year && "arXiv revision " + p.revision_year]
+          .filter(Boolean)
+          .join(" · "),
+        "fine",
+      ),
     );
     const quote = node("blockquote");
     const pos = ev.text.indexOf(ev.quote);
@@ -346,6 +442,7 @@ function evidence() {
     panel.append(
       node("p", "Check that the relevant paper is present and its text is searchable.", "fine"),
     );
+  if (row.numbers.length && example.judge) showCheck(panel, row);
   panel.scrollTop = 0;
 }
 function formatFields(save = false) {
@@ -455,11 +552,39 @@ $("download").onclick = async () => {
     error(err.message);
   }
 };
-$("example").onclick = () => loadExample().catch((err) => error(err.message));
+$("example").onclick = () => {
+  if (
+    (($("text").value.trim() &&
+      $("text").value !== (example.judge ? example.challenge.claim : example.text)) ||
+      dataset) &&
+    !confirm("Replace your current draft, library and data with the example?")
+  )
+    return;
+  loadExample().catch((err) => error(err.message));
+};
 fetch("/example")
   .then((r) => r.json())
   .then((data) => {
     example = data;
+    $("example").disabled = false;
+    if (data.collection?.length) {
+      $("publicPicker").hidden = false;
+      $("publicPaper").add(new Option("All " + data.collection.length + " public PDFs", "*"));
+      for (const entry of data.collection)
+        $("publicPaper").add(new Option(entry.title + " (" + entry.year + ")", entry.file));
+    }
+    if (data.judge) {
+      document.body.classList.add("judging");
+      document.querySelector("h1").textContent = "Check a research claim";
+      $("intro").textContent =
+        "Change a number or the translation task, then check the claim against the PDF.";
+      $("example").textContent = "Reset challenge";
+      $("saveLibrary").hidden = true;
+      $("live").checked = false;
+    } else {
+      $("savedControls").hidden = false;
+      listLibraries().catch((err) => error(err.message));
+    }
     data.styles.forEach((s) => $("style").add(new Option(s, s)));
     return loadExample();
   })

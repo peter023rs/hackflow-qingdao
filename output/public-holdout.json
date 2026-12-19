@@ -1,0 +1,174 @@
+{
+  "completed_utc": "2026-12-19T11:14:50.079026+00:00",
+  "model": "Spark X2.6-4B",
+  "transport": "local stdio MCP",
+  "passed": 8,
+  "total": 8,
+  "false_supports": 0,
+  "quotes": 11,
+  "unmatched_quotes": 0,
+  "results": [
+    {
+      "paper": "paper4-engineering-design.pdf",
+      "claim": "Design diversity does not equate to performance diversity or realism.",
+      "expected": "supports",
+      "anchor": "does not equate",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "It also highlights that design diversity does not equate to performance diversity or realism.",
+          "relation": "supports",
+          "matched": true
+        },
+        {
+          "page": 8,
+          "quote": "It highlights that having good diversity in design space is not correlated with good diversity in performance space.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 8.46
+    },
+    {
+      "paper": "paper4-engineering-design.pdf",
+      "claim": "Design diversity equates to performance diversity and realism.",
+      "expected": "contradicts",
+      "anchor": "does not equate",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "It also highlights that design diversity does not equate to performance diversity or realism.",
+          "relation": "contradicts",
+          "matched": true
+        },
+        {
+          "page": 8,
+          "quote": "It highlights that having good diversity in design space is not correlated with good diversity in performance space.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 4.89
+    },
+    {
+      "paper": "paper7-psychology-llm-assessment.pdf",
+      "claim": "This work is part of the Computational Linguistics and Clinical Psychology (CLPsych) 2024 shared task.",
+      "expected": "supports",
+      "anchor": "2024",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "This work is part of the Computational Linguistics and Clinical Psychology (CLPsych) 2024 shared task.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 8.11
+    },
+    {
+      "paper": "paper7-psychology-llm-assessment.pdf",
+      "claim": "This work is part of the Computational Linguistics and Clinical Psychology (CLPsych) 2021 shared task.",
+      "expected": "contradicts",
+      "anchor": "2024",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "This work is part of the Computational Linguistics and Clinical Psychology (CLPsych) 2024 shared task.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 3.98
+    },
+    {
+      "paper": "paper8-bert-pretraining.pdf",
+      "claim": "BERT achieved a GLUE score of 80.5%.",
+      "expected": "supports",
+      "anchor": "80.5",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "It obtains new state-of-the-art re- sults on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answer- ing Test F1 to 93.2 (1.5 point absolute im- provement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement).",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 8.72
+    },
+    {
+      "paper": "paper8-bert-pretraining.pdf",
+      "claim": "BERT achieved a GLUE score of 86.7%.",
+      "expected": "contradicts",
+      "anchor": "80.5",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "It obtains new state-of-the-art re- sults on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answer- ing Test F1 to 93.2 (1.5 point absolute im- provement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement).",
+          "relation": "contradicts",
+          "matched": true
+        },
+        {
+          "page": 6,
+          "quote": "On the of\ufb01cial GLUE leaderboard10, BERTLARGE obtains a score of 80.5, compared to OpenAI GPT, which obtains 72.8 as of the date of writing.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 4.04
+    },
+    {
+      "paper": "paper9-medical-imaging-bias.pdf",
+      "claim": "The authors evaluated the efficacy of 3 bias mitigation strategies in counterfactual data scenarios on a CNN classifier.",
+      "expected": "supports",
+      "anchor": "3 bias mitigation",
+      "finding": "Supported",
+      "supported": true,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "We evaluated the impact of bias effects and the efficacy of 3 bias mitigation strategies in counterfactual data scenarios on a convolutional neural network (CNN) classifier.",
+          "relation": "supports",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 6.08
+    },
+    {
+      "paper": "paper9-medical-imaging-bias.pdf",
+      "claim": "The authors evaluated the efficacy of 8 bias mitigation strategies in counterfactual data scenarios on a CNN classifier.",
+      "expected": "contradicts",
+      "anchor": "3 bias mitigation",
+      "finding": "Contradictory evidence",
+      "supported": false,
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "We evaluated the impact of bias effects and the efficacy of 3 bias mitigation strategies in counterfactual data scenarios on a convolutional neural network (CNN) classifier.",
+          "relation": "contradicts",
+          "matched": true
+        }
+      ],
+      "pass": true,
+      "seconds": 3.95
+    }
+  ]
+}

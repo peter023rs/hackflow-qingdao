@@ -1,0 +1,131 @@
+{
+  "paper1-medical.pdf": {
+    "title": "临床用药研究 · 2026 年第 2 卷第 3 期（整期）",
+    "authors": "",
+    "year": "2026",
+    "doi": "",
+    "language": "zh",
+    "sha256": "3e6f9e62ecc9d93676cbd5fe0726f88b1fa05fc7f5a3e6426035bd01a0d8234f"
+  },
+  "paper2-computer.pdf": {
+    "title": "基于具身智能技术的实验复现体系创新及其在学术诚信建设中的长效作用机制研究",
+    "authors": "李颖航; 艾莉莎; 蓝方; 李博识; 叶炫彬",
+    "year": "2025",
+    "doi": "10.61369/TACS.2025020026",
+    "language": "zh",
+    "sha256": "603075cfdd42a467bb92aa9c7ddeb5692395e288a2bf89098bcddb9a1f54e04d"
+  },
+  "paper3-psychology.pdf": {
+    "title": "消费主义思潮对大学生消费心理的消极影响及引导对策",
+    "authors": "葛颖",
+    "year": "2024",
+    "doi": "10.12677/ap.2024.148573",
+    "language": "zh",
+    "sha256": "1bf74bfda5073e12a82a59557cd56cbe43735cc48872b6adde608cf8b0d9ef37"
+  },
+  "paper4-engineering-design.pdf": {
+    "title": "DATED: Guidelines for Creating Synthetic Datasets for Engineering Design Applications",
+    "authors": "Cyril Picard; Jürg Schiffmann; Faez Ahmed",
+    "year": "2023",
+    "doi": "",
+    "language": "en",
+    "sha256": "360ce33b05da719ae00f5262eadbf73e29e39c47a57f313c74791d20987739ab"
+  },
+  "paper5-transformer-attention.pdf": {
+    "title": "Attention Is All You Need",
+    "authors": "Ashish Vaswani; Noam Shazeer; Niki Parmar; Jakob Uszkoreit; Llion Jones; Aidan N. Gomez; Łukasz Kaiser; Illia Polosukhin",
+    "year": "2017",
+    "doi": "",
+    "language": "en",
+    "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+    "revision_year": "2023"
+  },
+  "paper6-education-multilingual-llm.pdf": {
+    "title": "Are Large Language Models for Education Reliable for All Languages?",
+    "authors": "Vansh Gupta; Sankalan Pal Chowdhury; Vilém Zouhar; Donya Rooein; Mrinmaya Sachan",
+    "year": "2025",
+    "doi": "10.48550/arXiv.2504.17720",
+    "language": "en",
+    "sha256": "f8e6a94aa5aca39b2ba539e31ca1523deebd0626f099127ed874929b0db9e095"
+  },
+  "paper7-psychology-llm-assessment.pdf": {
+    "title": "Psychological Assessments with Large Language Models: A Privacy-Focused and Cost-Effective Approach",
+    "authors": "Sergi Blanco-Cuaresma",
+    "year": "2024",
+    "doi": "",
+    "language": "en",
+    "sha256": "6edf9c3844edf1f823b13f5f6fcd015d547516bf9e4d27daa70a0df569578ca8"
+  },
+  "paper8-bert-pretraining.pdf": {
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "authors": "Jacob Devlin; Ming-Wei Chang; Kenton Lee; Kristina Toutanova",
+    "year": "2019",
+    "doi": "",
+    "language": "en",
+    "sha256": "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e"
+  },
+  "paper9-medical-imaging-bias.pdf": {
+    "title": "Towards objective and systematic evaluation of bias in artificial intelligence for medical imaging",
+    "authors": "Emma A.M. Stanley; Raissa Souza; Anthony J. Winder; Vedant Gulve; Kimberly Amador; Matthias Wilms; Nils D. Forkert",
+    "year": "2024",
+    "doi": "10.1093/jamia/ocae165",
+    "language": "en",
+    "sha256": "4fdafb2d240b28a3df7190f207cd020167615a935244563e75ce9d0808ee8761"
+  },
+  "paper10-education-llm-survey.pdf": {
+    "title": "Large Language Models for Education: A Survey",
+    "authors": "Hanyi Xu; Wensheng Gan; Zhenlian Qi; Jiayang Wu; Philip S. Yu",
+    "year": "2024",
+    "doi": "",
+    "language": "en",
+    "sha256": "9d3cc844fe75db84f1cedf14bc8be16e47ae4ffbece08b98c3ba999edb2f1828"
+  },
+  "paper11-scifact.pdf": {
+    "title": "Fact or Fiction: Verifying Scientific Claims",
+    "authors": "David Wadden; Shanchuan Lin; Kyle Lo; Lucy Lu Wang; Madeleine van Zuylen; Arman Cohan; Hannaneh Hajishirzi",
+    "year": "2020",
+    "doi": "10.18653/v1/2020.emnlp-main.609",
+    "language": "en",
+    "sha256": "e51a1fab569f2dcb00f7806fe95094e25a34c027140709725d3d05b7a0af9ac7"
+  },
+  "paper12-alce.pdf": {
+    "title": "Enabling Large Language Models to Generate Text with Citations",
+    "authors": "Tianyu Gao; Howard Yen; Jiatong Yu; Danqi Chen",
+    "year": "2023",
+    "doi": "10.18653/v1/2023.emnlp-main.398",
+    "language": "en",
+    "sha256": "ae9868f07f0f7ffaae5346778f79b7827d9ec6b13b1e6aae4dff6b2ffc37a2e1"
+  },
+  "paper13-fever.pdf": {
+    "title": "FEVER: a Large-scale Dataset for Fact Extraction and VERification",
+    "authors": "James Thorne; Andreas Vlachos; Christos Christodoulopoulos; Arpit Mittal",
+    "year": "2018",
+    "doi": "10.18653/v1/N18-1074",
+    "language": "en",
+    "sha256": "5d328bad901f488c4cff1dd073b55e30653b29c9c21c48700b926421cb84c9f7"
+  },
+  "paper14-squad.pdf": {
+    "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text",
+    "authors": "Pranav Rajpurkar; Jian Zhang; Konstantin Lopyrev; Percy Liang",
+    "year": "2016",
+    "doi": "10.18653/v1/D16-1264",
+    "language": "en",
+    "sha256": "476a94d1a414d2f5cedf42730b81dba4114d0cb8b637912ce585fb615209abc1"
+  },
+  "paper15-truthfulqa.pdf": {
+    "title": "TruthfulQA: Measuring How Models Mimic Human Falsehoods",
+    "authors": "Stephanie Lin; Jacob Hilton; Owain Evans",
+    "year": "2022",
+    "doi": "10.18653/v1/2022.acl-long.229",
+    "language": "en",
+    "sha256": "6d020cd3a464c10fdb3e7ce2960498a1c08c6d2b6fe8abbb7e172b0541ede943"
+  },
+  "paper16-qasper.pdf": {
+    "title": "A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers",
+    "authors": "Pradeep Dasigi; Kyle Lo; Iz Beltagy; Arman Cohan; Noah A. Smith; Matt Gardner",
+    "year": "2021",
+    "doi": "10.18653/v1/2021.naacl-main.365",
+    "language": "en",
+    "sha256": "b15b4378988ed4e553dd312eaf334411abcf1fb28c53b846d360435eb55cd193"
+  }
+}

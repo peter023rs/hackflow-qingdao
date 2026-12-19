@@ -317,7 +317,13 @@ $("report").onclick = () => {
       const p = papers[ev.paper];
       section.append(
         node("b", ev.kind + " · " + (p.title || p.file) + " · page " + ev.page),
-        node("p", [p.authors, p.year, p.file, p.doi].filter(Boolean).join(" · "), "fine"),
+        node(
+          "p",
+          [p.authors, p.year, p.revision_year && "arXiv revision " + p.revision_year, p.file, p.doi]
+            .filter(Boolean)
+            .join(" · "),
+          "fine",
+        ),
         node("blockquote", ev.quote),
       );
       if (ev.reason !== row.reason) section.append(node("p", ev.reason));

@@ -52,7 +52,9 @@ The judge combines [AStudio topics](../research-notes/astudio.md) and [company r
 
 To rebuild from the repository root, install both [semantic and Chinese search models](../README.md) with `./setup.sh --semantic --rag` or the Windows equivalent, then run `.venv/bin/python -m researchvault.judge_index` (Windows `.venv\Scripts\python.exe -m researchvault.judge_index`). This downloads only the listed public sources and replaces `rag_store/astudio-judge.sqlite3` after a successful build. The database stays local and is ignored by Git. Review the bilingual topics and update the [filing list](../researchvault/judge_index.py) for new reports. Chat itself needs no web access.
 
-In **Citation challenge**, run the local ResearchVault search and compare the quote against the fictional Vega PDF. To repeat the task in AStudio, [configure the citation Skill and MCP server](../README.md#use-researchvault-in-astudio) with the default example library. Copy the prompt, open the desktop app, select `@researchvault-citations` and paste it. On macOS, **Open AStudio** launches the installed application. The game never submits the prompt or chat history to AStudio.
+In **Citation challenge**, choose **Try the public paper audit** for the [real-paper challenge](../JUDGE_DEMO.md). The game launcher starts the public review server on 8769. For a standalone game preview, also run `./start.sh --judge` or `.\start.cmd --judge`.
+
+For the fictional example, run the local ResearchVault search and compare the quote against the fictional Vega PDF. To repeat the task in AStudio, [configure the citation Skill and MCP server](../README.md#use-researchvault-in-astudio) with the default example library. Copy the prompt, open the desktop app, select `@researchvault-citations` and paste it. On macOS, **Open AStudio** launches the installed application. The game never submits the prompt or chat history to AStudio.
 
 ### Living venue
 

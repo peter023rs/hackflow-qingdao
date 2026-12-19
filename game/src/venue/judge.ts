@@ -38,6 +38,8 @@ export function visitJudge(onReply: () => void) {
       <small>${tr('Local chat · Practice only. Keep private information out.', '本地对话 · 仅供练习，请勿输入隐私信息。')}</small>
     </section>
     <section id="judge-task" hidden>
+      <div class="judge-row"><a href="http://127.0.0.1:8769/" target="_blank" rel="noopener">${tr('Try the public paper audit ↗', '核查公开论文 ↗')}</a>
+      <small>${tr('Check a translation score with @researchvault-public', '用 @researchvault-public 核查翻译得分')}</small></div>
       <h3>${tr('Check the evidence', '查找证据')}</h3>
       <p>${tr('How much rainfall did green roofs retain during small storms? Find the original sentence in this fictional study.', '小雨时绿色屋顶保留了多少比例的雨水？在这篇虚构论文里找到原句。')}</p>
       <div class="judge-row"><button class="main" id="judge-run">${tr('Run ResearchVault locally', '本地运行 ResearchVault')}</button>
