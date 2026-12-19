@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-BonPLR5H.js";import{t as e}from"./guide-D7GULxZm.js";var t=new URLSearchParams(location.search),n=t.get(`topic`);e(n===`science`||n===`citations`?n:`privacy`,t.get(`lang`)===`zh`?`zh`:`en`,!0);
