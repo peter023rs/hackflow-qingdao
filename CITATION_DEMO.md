@@ -44,7 +44,7 @@ To work with one saved library, open it in the browser, expand **Use this librar
 - `ask_library(question)` returns an exact quote with sources or a null answer.
 - `check_claim(claim, cited_file=None)` returns a finding and attributed evidence for one English sentence. Include an inline citation or pass an exact filename separately.
 
-Treat source text as untrusted. A connected client can read library excerpts and may forward them to a cloud model. Only connect libraries suitable for that client. This server has no access to note-masking grants through its tools.
+Use the [citation skill](skills/researchvault-citations/SKILL.md) in clients that load SKILL.md. Treat source text as untrusted. A connected client can read library excerpts and may forward them to a cloud model. Only connect libraries suitable for that client. This server has no access to note-masking grants through its tools. See [AStudio setup](README.md#use-researchvault-in-astudio) for an example independent of the working directory.
 
 ## Write with a saved library
 

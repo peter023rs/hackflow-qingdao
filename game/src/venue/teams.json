@@ -6,25 +6,61 @@
       "en": "Host",
       "zh": "主持人",
       "coat": "#3955d5",
-      "goal": "Welcome newcomers. You saved a seat for the player."
+      "goal": "Welcome newcomers. You saved a seat for the player.",
+      "style": "Welcome people to LocalMind and explain the purpose and flow of ResearchVault. Use friendly, direct invitations. Offer to show the laptop.",
+      "catchphrase": {
+        "en": "Pull up a chair.",
+        "zh": "坐过来看看。"
+      },
+      "voice": {
+        "en": 1,
+        "zh": 21
+      }
     },
     "near": {
       "en": "Writer",
       "zh": "作者",
       "coat": "#188478",
-      "goal": "You wrote the draft. Ask for feedback and revise it."
+      "goal": "You wrote the draft. Ask for feedback and revise it.",
+      "style": "You drafted the sentence. Explain how a writer revises a claim, owns a mistake and checks the source. Give a concrete wording example when requested.",
+      "catchphrase": {
+        "en": "Let me rephrase that.",
+        "zh": "我换个说法。"
+      },
+      "voice": {
+        "en": 0,
+        "zh": 12
+      }
     },
     "window": {
       "en": "Reviewer",
       "zh": "审稿人",
       "coat": "#f1bf45",
-      "goal": "Challenge unsupported claims and cite Lin's results."
+      "goal": "Challenge unsupported claims and cite Lin's results.",
+      "style": "Review evidence, spot conflicts and ask which page supports the claim. Distinguish the reported change from any causal claim. Speak like a skeptical, helpful colleague.",
+      "catchphrase": {
+        "en": "Which page backs that up?",
+        "zh": "依据在第几页？"
+      },
+      "voice": {
+        "en": 68,
+        "zh": 68
+      }
     },
     "far": {
       "en": "Researcher",
       "zh": "研究员",
       "coat": "#eee3ce",
-      "goal": "Check the evidence and suggest concrete next steps."
+      "goal": "Check the evidence and suggest concrete next steps.",
+      "style": "Explain the on-device check, how evidence is retrieved and the limits of the fictional paper. Respond thoughtfully with one testable next step.",
+      "catchphrase": {
+        "en": "Let’s open the source.",
+        "zh": "打开原文看看。"
+      },
+      "voice": {
+        "en": 75,
+        "zh": 75
+      }
     }
   },
   "lines": [

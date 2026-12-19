@@ -33,7 +33,11 @@ def prompt(masked: str) -> str:
 
 
 def fingerprint(masked: str) -> str:
-    return hashlib.sha256(f"{PROVIDER}\0{MODEL}\0{prompt(masked)}".encode()).hexdigest()
+    return prompt_digest(prompt(masked))
+
+
+def prompt_digest(instructions: str) -> str:
+    return hashlib.sha256(f"{PROVIDER}\0{MODEL}\0{instructions}".encode()).hexdigest()
 
 
 def changes(before: str, after: str) -> list[tuple[str, str]]:
@@ -76,6 +80,10 @@ def _environment():
 
 
 async def edit_text(masked: str) -> str:
+    return await run_prompt(prompt(masked))
+
+
+async def run_prompt(instructions: str) -> str:
     # Use the native binary on Windows, avoiding command-shell argument expansion.
     binary = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not binary:
@@ -122,9 +130,7 @@ async def edit_text(masked: str) -> str:
             stderr=asyncio.subprocess.DEVNULL,
         )
         try:
-            stdout, _ = await asyncio.wait_for(
-                proc.communicate(prompt(masked).encode()), timeout=65
-            )
+            stdout, _ = await asyncio.wait_for(proc.communicate(instructions.encode()), timeout=65)
         finally:
             if proc.returncode is None:
                 try:

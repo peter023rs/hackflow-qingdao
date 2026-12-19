@@ -1,0 +1,601 @@
+{
+  "floorPlan": [
+    [
+      0,
+      1.3,
+      27.6,
+      27.4
+    ],
+    [
+      0,
+      16.25,
+      2.48,
+      3.15
+    ],
+    [
+      -6,
+      20.25,
+      19.6,
+      5.5
+    ],
+    [
+      -13,
+      28.45,
+      2.55,
+      11.6
+    ],
+    [
+      -13,
+      37.45,
+      2.02,
+      7.5
+    ],
+    [
+      -13.39,
+      38.01,
+      38,
+      4.23
+    ],
+    [
+      -14.39,
+      35.74,
+      9.9,
+      1.17
+    ],
+    [
+      -16.78,
+      44.96,
+      33.1,
+      12.22
+    ],
+    [
+      7.71,
+      38.18,
+      10.4,
+      3.48
+    ]
+  ],
+  "obstacles": [
+    [
+      -3.96,
+      -5.4,
+      5.4,
+      2.28
+    ],
+    [
+      -10.85,
+      -5.4,
+      3.6,
+      2.28
+    ],
+    [
+      3.96,
+      -5.4,
+      5.4,
+      2.28
+    ],
+    [
+      10.85,
+      -5.4,
+      3.6,
+      2.28
+    ],
+    [
+      -3.96,
+      -1.9,
+      5.4,
+      2.28
+    ],
+    [
+      -10.85,
+      -1.9,
+      3.6,
+      2.28
+    ],
+    [
+      3.96,
+      -1.9,
+      5.4,
+      2.28
+    ],
+    [
+      10.85,
+      -1.9,
+      3.6,
+      2.28
+    ],
+    [
+      -3.96,
+      1.6,
+      5.4,
+      2.28
+    ],
+    [
+      -10.85,
+      1.6,
+      3.6,
+      2.28
+    ],
+    [
+      3.96,
+      1.6,
+      5.4,
+      2.28
+    ],
+    [
+      10.85,
+      1.6,
+      3.6,
+      2.28
+    ],
+    [
+      -3.96,
+      5.1,
+      5.4,
+      2.28
+    ],
+    [
+      -10.85,
+      5.1,
+      3.6,
+      2.28
+    ],
+    [
+      3.96,
+      5.1,
+      5.4,
+      2.28
+    ],
+    [
+      10.85,
+      5.1,
+      3.6,
+      2.28
+    ],
+    [
+      -5.32,
+      -10.55,
+      8.6,
+      1.06
+    ],
+    [
+      5.32,
+      -10.55,
+      8.6,
+      1.06
+    ],
+    [
+      -5.32,
+      -8.8,
+      8.6,
+      1.06
+    ],
+    [
+      5.32,
+      -8.8,
+      8.6,
+      1.06
+    ],
+    [
+      -7.54,
+      -3.7,
+      0.94,
+      1.1
+    ],
+    [
+      -7.54,
+      5.1,
+      0.94,
+      1.1
+    ],
+    [
+      7.54,
+      -3.7,
+      0.94,
+      1.1
+    ],
+    [
+      7.54,
+      5.1,
+      0.94,
+      1.1
+    ],
+    [
+      -4.12,
+      7.93,
+      5.55,
+      1.68
+    ],
+    [
+      4.12,
+      7.93,
+      5.55,
+      1.68
+    ],
+    [
+      -13.37,
+      10.85,
+      1,
+      3
+    ],
+    [
+      13.37,
+      10.85,
+      1,
+      3
+    ],
+    [
+      -9.5,
+      21.79,
+      3.6,
+      1.43
+    ],
+    [
+      -5.21,
+      22.78,
+      6.31,
+      0.33
+    ],
+    [
+      -12.62,
+      18.03,
+      1.8,
+      0.72
+    ],
+    [
+      2.72,
+      22,
+      2.6,
+      1.8
+    ],
+    [
+      1.38,
+      18.4,
+      0.62,
+      0.65
+    ],
+    [
+      -15.07,
+      35.28,
+      0.73,
+      0.81
+    ],
+    [
+      -17.48819,
+      42.088701,
+      1.968852,
+      4.69376
+    ],
+    [
+      -20.138214,
+      41.934996,
+      1.951568,
+      4.867984
+    ],
+    [
+      -22.878265,
+      42.015231,
+      1.94123,
+      4.530526
+    ],
+    [
+      -25.651553,
+      42.190371,
+      1.930597,
+      4.860293
+    ],
+    [
+      -28.307151,
+      42.156928,
+      1.934839,
+      4.680104
+    ],
+    [
+      -31.027464,
+      41.972852,
+      1.927429,
+      4.794675
+    ],
+    [
+      -33.811606,
+      41.957118,
+      1.979618,
+      4.914004
+    ],
+    [
+      -9.321786,
+      41.934996,
+      1.934392,
+      4.527849
+    ],
+    [
+      -6.581735,
+      42.015231,
+      1.958929,
+      4.870665
+    ],
+    [
+      -3.808447,
+      42.190371,
+      1.969754,
+      4.81097
+    ],
+    [
+      -33.822559,
+      53.033667,
+      2.00513,
+      4.824341
+    ],
+    [
+      -28.253286,
+      53.183627,
+      1.852522,
+      4.495117
+    ],
+    [
+      -25.549456,
+      53.260883,
+      1.948406,
+      4.86683
+    ],
+    [
+      -22.90129,
+      53.081027,
+      2.03144,
+      4.718339
+    ],
+    [
+      -20.242744,
+      52.972297,
+      1.882122,
+      4.507096
+    ],
+    [
+      -17.517318,
+      53.133125,
+      1.964995,
+      4.908553
+    ],
+    [
+      -11.942682,
+      53.133125,
+      1.924229,
+      4.857942
+    ],
+    [
+      -9.217256,
+      52.972297,
+      1.882122,
+      4.507096
+    ],
+    [
+      -6.55871,
+      53.081027,
+      1.975643,
+      4.876715
+    ],
+    [
+      -2.23,
+      55.15,
+      4.839561,
+      1.875109
+    ]
+  ],
+  "roles": {
+    "aisle": {
+      "en": "Host",
+      "zh": "主持人",
+      "coat": "#3955d5",
+      "goal": "Welcome newcomers. You saved a seat for the player."
+    },
+    "near": {
+      "en": "Writer",
+      "zh": "作者",
+      "coat": "#188478",
+      "goal": "You wrote the draft. Ask for feedback and revise it."
+    },
+    "window": {
+      "en": "Reviewer",
+      "zh": "审稿人",
+      "coat": "#f1bf45",
+      "goal": "Challenge unsupported claims and cite Lin's results."
+    },
+    "far": {
+      "en": "Researcher",
+      "zh": "研究员",
+      "coat": "#eee3ce",
+      "goal": "Check the evidence and suggest concrete next steps."
+    }
+  },
+  "lines": [
+    [
+      "Welcome to LocalMind! We saved you a seat.",
+      "欢迎来到 LocalMind！给你留了个座儿。"
+    ],
+    [
+      "My draft says fatigue scores fell by 30%. Can someone check?",
+      "稿子里写的是疲劳评分下降了 30%。谁能核对一下？"
+    ],
+    [
+      "I remember 13% in Lin’s paper. Where did 30% come from?",
+      "我记得 Lin 的论文里是 13%。30% 是从哪儿来的？"
+    ],
+    [
+      "Let’s compare the draft with page one of Lin in ResearchVault.",
+      "用 ResearchVault 对照一下 Lin 论文的第一页吧。"
+    ],
+    [
+      "I’ll change that to a 13% drop in mean fatigue scores.",
+      "我会改成平均疲劳评分下降了 13%。"
+    ],
+    [
+      "There was no untreated group to compare against.",
+      "这项研究没有设置未接受干预的对照组。"
+    ],
+    [
+      "Let’s show how ResearchVault connects that sentence to its source.",
+      "我们来演示 ResearchVault 怎么把这句话和原文对应起来吧。"
+    ]
+  ],
+  "visitors": {
+    "mei": {
+      "en": "Mei",
+      "zh": "小梅",
+      "coat": "#c14762",
+      "bio": "You collect street sounds. This morning you recorded gulls at the pier.",
+      "hello": [
+        "Hi, I’m Mei. Have you heard the gulls by the pier?",
+        "嗨，我是小梅。你听过码头的海鸥叫吗？"
+      ]
+    },
+    "bo": {
+      "en": "Bo",
+      "zh": "阿博",
+      "coat": "#39746c",
+      "bio": "You're a first-time hackathon visitor who fixes old film cameras and loves portraits.",
+      "hello": [
+        "Hey, I’m Bo. It’s my first hackathon!",
+        "你好，我是阿博，第一次来黑客松！"
+      ]
+    },
+    "an": {
+      "en": "An",
+      "zh": "安安",
+      "coat": "#9060b8",
+      "bio": "You make tiny puzzle games and want someone to test a game about finding lost keys.",
+      "hello": [
+        "I’m An. Are you into puzzle games?",
+        "我是安安。你喜欢解谜游戏吗？"
+      ]
+    },
+    "kai": {
+      "en": "Kai",
+      "zh": "阿凯",
+      "coat": "#bb622a",
+      "bio": "You cycle around Qingdao sketching interesting buildings. You got here early to draw the hall.",
+      "hello": [
+        "I’m Kai. I’ve been sketching this hall.",
+        "我是阿凯，刚刚在画这个会场。"
+      ]
+    },
+    "yue": {
+      "en": "Yue",
+      "zh": "小月",
+      "coat": "#316db3",
+      "bio": "You care about accessible design and love testing websites with just a keyboard.",
+      "hello": [
+        "Hi, I’m Yue. What are you trying out today?",
+        "你好，我是小月。今天想体验什么？"
+      ]
+    },
+    "jin": {
+      "en": "Jin",
+      "zh": "小金",
+      "coat": "#958139",
+      "bio": "You build tiny robots from broken toys. Your latest one follows shadows.",
+      "hello": [
+        "Hey, I’m Jin. I build little robots from old toys.",
+        "我是小金，喜欢用旧玩具做小机器人。"
+      ]
+    },
+    "mo": {
+      "en": "Mo",
+      "zh": "小莫",
+      "coat": "#28788b",
+      "bio": "You're a jazz drummer looking for playful music demos. You tap out rhythms while waiting.",
+      "hello": [
+        "I’m Mo. Seen any music demos yet?",
+        "我是小莫。你看到音乐类的演示了吗？"
+      ]
+    },
+    "rui": {
+      "en": "Rui",
+      "zh": "小睿",
+      "coat": "#853d58",
+      "bio": "You love bilingual wordplay and spent the morning translating an indie comic.",
+      "hello": [
+        "Hi, I’m Rui. I translate comics for fun.",
+        "你好，我是小睿，平时喜欢翻译漫画。"
+      ]
+    },
+    "chen": {
+      "en": "Chen",
+      "zh": "小陈",
+      "coat": "#687542",
+      "bio": "You grow herbs on a balcony and tinker with moisture sensors for your basil.",
+      "hello": [
+        "I’m Chen. I’ve been building a gadget for my plants.",
+        "我是小陈，最近在给盆栽做个小装置。"
+      ]
+    },
+    "lin": {
+      "en": "Lin",
+      "zh": "小林",
+      "coat": "#736195",
+      "bio": "You enjoy night photography. You are curious about offline image tools.",
+      "hello": [
+        "Hi, I’m Lin. I love taking photos at night.",
+        "你好，我是小林，喜欢拍夜景。"
+      ]
+    },
+    "ning": {
+      "en": "Ning",
+      "zh": "宁宁",
+      "coat": "#428965",
+      "bio": "You're an illustrator who makes hand-drawn stickers and trades them with strangers.",
+      "hello": [
+        "I’m Ning. Want to hear about my sticker collection?",
+        "我是宁宁。想听听我收集的贴纸吗？"
+      ]
+    },
+    "tao": {
+      "en": "Tao",
+      "zh": "阿涛",
+      "coat": "#bd5648",
+      "bio": "You love mechanical keyboards and are looking for someone who shares your taste for quiet switches.",
+      "hello": [
+        "Hi, I’m Tao. Do you like quiet keyboards?",
+        "嗨，我是阿涛。你喜欢安静的键盘吗？"
+      ]
+    }
+  },
+  "slides": [
+    "T_38",
+    "welcome",
+    "teams47",
+    "teams48",
+    "teams49"
+  ],
+  "intro": [
+    {
+      "id": "player",
+      "at": 2.0,
+      "en": "Where’s the LocalMind table?",
+      "zh": "LocalMind 的桌子在哪儿？"
+    },
+    {
+      "id": "aisle",
+      "at": 6.1,
+      "en": "Over here! We saved you a seat.",
+      "zh": "这边！给你留了个座儿。"
+    },
+    {
+      "id": "near",
+      "at": 9.6,
+      "en": "The draft says thirty percent.",
+      "zh": "稿子里写的是百分之三十。"
+    },
+    {
+      "id": "window",
+      "at": 12.5,
+      "en": "I thought the paper said thirteen.",
+      "zh": "我记得原文是百分之十三。"
+    },
+    {
+      "id": "far",
+      "at": 15.5,
+      "en": "Let’s check it in ResearchVault.",
+      "zh": "用 ResearchVault 核对一下吧。"
+    }
+  ]
+}

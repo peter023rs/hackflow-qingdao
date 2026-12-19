@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
 </head>
 <body>
-<header><div class="bar"><b class="brand"><i></i>ResearchVault</b><span class="connection">Local workspace</span></div></header>
+<header><div class="bar"><b class="brand"><i></i>ResearchVault</b><a class="workspace" href="cohort.html" target="_blank" rel="noopener">Cohort study ↗</a></div></header>
 <main>
 <div class="eyebrow">MEDICAL RESEARCH &nbsp; / &nbsp; MASKING PROTOTYPE</div>
 <h1>Review a clinical note</h1>
@@ -17,7 +17,7 @@
 </div>
 <div class="workflow">
 <section>
-<div class="title"><h2>Private note</h2><span class="label">This Mac only</span></div>
+<div class="title"><h2>Private note</h2><span class="label">This device only</span></div>
 <textarea id="source" maxlength="4000" aria-label="Private note" spellcheck="false" autocomplete="off"></textarea>
 <div class="between"><span id="status" role="status"></span><button class="primary" id="scan">Scan with Spark</button></div>
 <div id="findings" hidden>
@@ -36,10 +36,11 @@
 <label class="check"><input type="checkbox" id="confirm">I checked this exact copy. It contains only fictional information suitable for this demo.</label>
 <div class="actions"><button id="cloud" class="primary">Review &amp; send to OpenAI</button><button id="copy">Copy masked text</button><button id="save">Save encrypted review</button></div>
 <div id="cloudStatus" role="status" hidden></div>
-<details id="mcp"><summary>Local MCP handoff</summary>
+<details id="mcp"><summary>AStudio and local MCP</summary>
 <p class="hint">Grant one read and one submitted edit for this preview. Expires after 10 minutes. Only use a trusted, isolated test client.</p>
-<button id="share">Approve MCP access</button>
-<div id="grant" hidden><label for="key">Temporary RV_GRANT</label><input id="key" readonly><div class="actions"><button id="collect">Check for reply</button><button id="revoke">Revoke</button></div></div></details>
+<p class="hint">AStudio can send this masked copy to its cloud model. Approve only a fictional preview. A temporary access key will be stored in your local user folder.</p>
+<div class="actions"><button id="astudio">Approve for AStudio</button><button id="share">Approve MCP access</button></div>
+<div id="grant" hidden><div id="manualKey"><label for="key">Temporary RV_GRANT</label><input id="key" readonly></div><div class="actions"><button id="collect">Check for reply</button><button id="revoke">Revoke</button></div></div></details>
 <div id="notice" role="status"></div>
 </div>
 </section>

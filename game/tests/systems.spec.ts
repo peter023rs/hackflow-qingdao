@@ -23,7 +23,8 @@ test('systems explains both services and inspects only the isolated data by defa
   await pick(page, 'step-3').click()
   await expect(page.locator('.comparison')).toContainText('13%')
   await pick(page, 'table-claims').click()
-  await expect(page.locator('.records')).toContainText('Contradiction')
+  // A cold index may load local embeddings and parse both PDFs.
+  await expect(page.locator('.records')).toContainText('Contradiction', { timeout: 20000 })
   await pick(page, 'passage-0').click()
   await expect(page.locator('.sourceText mark')).toContainText('13%')
   await pick(page, 'row-1').click()

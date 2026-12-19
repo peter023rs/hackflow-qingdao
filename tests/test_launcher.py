@@ -100,14 +100,49 @@ def test_existing_server_is_never_stopped(monkeypatch):
         pytest.fail("An occupied port must not be used")
 
 
-def test_citation_workspace_rejects_old_backends(monkeypatch):
+def test_new_workspaces_reject_old_backends(monkeypatch):
     pages = {
-        "/": b'<title>ResearchVault</title><button id="ask">',
+        "/": b'<title>ResearchVault</title><input id="masked"><button id="ask">',
         "/example": b'{"styles":[]}',
+        "/cohort.html": b"",
     }
     monkeypatch.setattr(launcher, "get", lambda port, path: pages[path])
     assert not launcher.ready(launcher.CITATION_PORT)
+    assert not launcher.ready(launcher.APP_PORT)
     pages["/example"] = b'{"search":true}'
     assert not launcher.ready(launcher.CITATION_PORT)
     pages["/example"] = b'{"search":true,"chinese":true}'
+    pages["/cohort.html"] = b'<textarea id="notes">'
     assert launcher.ready(launcher.CITATION_PORT)
+    assert launcher.ready(launcher.APP_PORT)
+
+
+def test_unreal_build_uses_configured_engine_and_project(tmp_path, monkeypatch):
+    engine = tmp_path / "Epic Games" / "UE_5.9"
+    editor = engine / "Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+    build = engine / "Engine/Build/BatchFiles/Mac/Build.sh"
+    for file in (build, editor):
+        file.parent.mkdir(parents=True)
+        file.touch()
+    run = Mock()
+    monkeypatch.setattr(launcher.subprocess, "run", run)
+    monkeypatch.setenv("UE_ROOT", str(engine))
+    command = launcher.unreal_editor("darwin-arm64")
+    project = launcher.GAME.parent / "unreal/HackFlows.uproject"
+    assert command[:3] == [str(editor), str(project), "-game"]
+    assert run.call_args.args[0][:5] == [
+        str(build),
+        "HackFlowsEditor",
+        "Mac",
+        "Development",
+        f"-Project={project}",
+    ]
+    assert run.call_args.kwargs["check"]
+
+
+def test_unreal_without_editor_explains_browser_fallback(tmp_path, monkeypatch):
+    monkeypatch.setenv("UE_ROOT", str(tmp_path))
+    with pytest.raises(RuntimeError, match="UE_ROOT"):
+        launcher.unreal_editor("darwin-arm64")
+    with pytest.raises(RuntimeError, match="--game"):
+        launcher.unreal_editor("win32-x64")

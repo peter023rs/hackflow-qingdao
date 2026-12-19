@@ -1,8 +1,9 @@
+import { approach, parkedBarriers, yard } from './forecourt'
 import localMind from './teams.json' with { type: 'json' }
 // Metres, +Y up, facing -Z at the hall entrance. Estimated from video,
 // using the paired folding desks as a scale reference.
 export const hall = { halfWidth: 14, back: -16, entry: 15, height: 5.45, gate: 1.24 }
-export const lobby = { left: -16, right: 4, near: 17.5, far: 23, tunnel: -13, street: 34 }
+export const lobby = { left: -16, right: 4, near: 17.5, far: 23, tunnel: -13, street: approach.z }
 export const rows = [-5.4, -1.9, 1.6, 5.1]
 export const ribs = Array.from({ length: 11 }, (_, i) => -11.5 + i * 2.5)
 export const desk = { width: 1.8, depth: 0.55, height: 0.75, aisle: 1.26, chair: 0.85, laptop: 0.19 }
@@ -40,7 +41,7 @@ export const floorPlan = [
   [-6, 20.25, 19.6, 5.5],
   [lobby.tunnel, 28.45, 2.55, 11.6],
   [lobby.tunnel, 37.45, 2.02, 7.5],
-  [-14.4, 38.5, 18, 6.2],
+  ...yard,
 ]
 export const obstacles = [
   ...tables.map((t) => [t.x, t.z, t.width, 2.28]),
@@ -53,7 +54,8 @@ export const obstacles = [
   [-12.62, 18.03, 1.8, 0.72],
   [2.72, 22, 2.6, 1.8],
   [1.38, 18.4, 0.62, 0.65],
-  [-15, 35.9, 0.7, 0.7],
+  [-15.07, 35.28, 0.73, 0.81],
+  ...parkedBarriers,
 ]
 export function blocked(x: number, z: number) {
   // The rectangles overlap at doors so the radius does not close a portal.

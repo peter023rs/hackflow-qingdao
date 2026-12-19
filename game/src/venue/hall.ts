@@ -1,14 +1,24 @@
 import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import workbenchUrl from './maps/workbench.glb?url&no-inline'
 import { batch, box, group, place, plane, type Parent } from '../geometry'
 import { actor, type Member } from './actor'
 import { desk, hinge, seat, tables } from './layout'
-import { goldenHour } from './daylight'
+import { windowsOpen } from './daylight'
 import { architecture } from './architecture'
 import { entrance } from './entrance'
 import { chair, station, table } from './furniture'
+import { nameCards } from './placards'
 import { tableSign } from './graphics'
-import { shadow, trim } from './materials'
+import { scan, shadow, trim } from './materials'
 
+const workbench = await new GLTFLoader().loadAsync(workbenchUrl)
+// Loading the print separately keeps all texture requests on our origin.
+const stationery = scan('stationery')
+stationery.flipY = false
+workbench.scene.traverse((item) => {
+  if (item instanceof T.Mesh && item.material.name === 'Printed paper') item.material.map = stationery
+})
 const members: Member[] = ['aisle', 'near', 'window', 'far', 'player']
 const coats = [
   '#31323c',
@@ -24,7 +34,8 @@ const coats = [
   '#64372c',
 ]
 
-function workstations(root: Parent) {
+function workstations(root: Parent, people: Parent) {
+  const seated = group(people)
   const keyboardists: ReturnType<typeof actor>[] = []
   let seed = 69
   function random() {
@@ -67,11 +78,11 @@ function workstations(root: Parent) {
           const animated = keyboardists.length < 5 && random() < 0.086
           const member = members[Math.floor(random() * members.length)]
           const guest = actor(
-            animated ? root.parent! : block,
+            animated ? people : seated,
             member,
             coats[Math.floor(random() * coats.length)],
           )
-          guest.root.position.set(dx + (animated ? x : 0), 0, dz + (animated ? z : 0))
+          guest.root.position.set(dx + x, 0, dz + z)
           guest.root.rotation.y = angle
           guest.pose(50 * random(), { sit: 1, look: (random() - 0.5) * 0.91 })
           if (animated) keyboardists.push(guest)
@@ -90,15 +101,19 @@ function workstations(root: Parent) {
           (random() - 0.5) * 0.31,
         )
       }
+  batch(seated)
   return keyboardists
 }
 
 export function buildHall(scene: T.Scene) {
-  const { outside, foyer } = entrance(scene)
+  const { outside, foyer, hosts, openDoors } = entrance(scene)
   const interior = group(scene)
   const windows = architecture(interior)
   const furniture = group(interior)
-  const typists = workstations(furniture)
+  const people = group(interior)
+  const typists = workstations(furniture, people)
+  interior.add(workbench.scene)
+  nameCards(furniture)
   batch(furniture)
   const chairAtDesk = chair(interior, seat.x, seat.z, 0)
   batch(chairAtDesk)
@@ -113,9 +128,10 @@ export function buildHall(scene: T.Scene) {
     hinge.y + 0.14,
     hinge.z + 0.16,
   )
-  const walkers = [actor(interior, 'far', '#5f6472'), actor(interior, 'near', '#b1a695')]
+  const walkers = [actor(people, 'far', '#5f6472'), actor(people, 'near', '#b1a695')]
   for (const a of walkers) shadow(a.root, 0, 0, 0.95, 0.82)
   function animate(time: number, walking: boolean) {
+    if (!people.visible) return
     typists.forEach((a, i) =>
       a.pose(time + i * 2.1, {
         sit: 1,
@@ -140,10 +156,12 @@ export function buildHall(scene: T.Scene) {
   }
   function visibility(x: number, z: number) {
     // The two turns between the doors prevent a view through all three spaces.
-    windows(!!goldenHour.value)
-    outside.visible = z > 21 && x < -7
+    windows(!!windowsOpen.value)
+    outside.visible = z > 23 || (z > 21 && x < -7)
+    if (outside.visible) openDoors(x, z)
     foyer.visible = z > 10 || Math.abs(x) < 10
+    hosts.visible = people.visible && foyer.visible
     interior.visible = z < 23.2 && (z < 17.5 || Math.abs(x) < 6.8)
   }
-  return { interior, chairAtDesk, lid, screenLight, animate, visibility }
+  return { people, chairAtDesk, lid, screenLight, animate, visibility }
 }

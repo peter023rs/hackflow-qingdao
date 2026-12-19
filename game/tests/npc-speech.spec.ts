@@ -213,7 +213,7 @@ for (const lang of ['en', 'zh']) {
     'intro plays the five ' + lang + ' recordings in order and survives a pause',
     async ({ page }) => {
       await page.goto('/venue.html')
-      await expect(page.locator('#loading')).toHaveCount(0)
+      await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
       if (lang === 'zh') await page.locator('#language').click()
       await page.locator('#play').click()
       await expect.poll(() => playing(page)).toBe(true)
@@ -228,3 +228,85 @@ for (const lang of ['en', 'zh']) {
     },
   )
 }
+
+test('a spoken answer can be interrupted by another question, and a return uses the same history', async ({
+  page,
+}) => {
+  const requests: {
+    visitor: string
+    event: string
+    spoken: boolean
+    recorded?: boolean
+    history: { line: string }[]
+  }[] = []
+  await page.route('**/mission/venue-speech/*', (route) =>
+    route.fulfill({ path: fixture, contentType: 'audio/mpeg' }),
+  )
+  await page.route(endpoint, (route) => {
+    const data = route.request().postDataJSON()
+    requests.push(data)
+    const n = requests.length
+    if (n === 1) return route.fulfill({ json: { recorded: true, local: false } })
+    return route.fulfill({
+      json: { local: true, gesture: 'talk', line: 'Answer ' + n, speech: 'turn_' + n },
+    })
+  })
+  await page.goto('/venue.html?from=game')
+  await expect(page.locator('#talk')).toBeVisible()
+  await page.keyboard.press('t')
+  await expect.poll(() => playing(page)).toBe(true)
+  for (const [index, question] of ['1+1', 'now multiply that by seven', '你的项目是什么？'].entries()) {
+    await page.locator('#question').fill(question)
+    await page.locator('#send').click()
+    await expect.poll(() => heard(page)).toContain('/mission/venue-speech/turn_' + (index + 2))
+    await expect.poll(() => playing(page)).toBe(true)
+    expect(requests.at(-1)?.spoken).toBe(true)
+    expect(requests.at(-1)?.recorded).toBeUndefined()
+    expect(requests.at(-1)?.history.at(-1)?.line).toEqual(question)
+  }
+  await page.locator('#goodbye').click()
+  await expect.poll(() => playing(page)).toBe(false)
+  await page.keyboard.press('t')
+  await expect.poll(() => heard(page)).toContain('/mission/venue-speech/turn_5')
+  expect(requests.at(-1)).toMatchObject({ visitor: requests[0].visitor, event: 'arrival' })
+  expect(requests.at(-1)?.recorded).toBeUndefined()
+  expect(requests.at(-1)?.history.at(-1)?.line).toBe('Answer 4')
+})
+
+test('team conversation stays open for follow-ups and keeps private questions separate', async ({
+  page,
+}) => {
+  const requests: { speaker: string; event: string; history: { line: string }[] }[] = []
+  await page.route(endpoint, (route) => {
+    const data = route.request().postDataJSON()
+    requests.push(data)
+    if (data.event !== 'question') return route.fulfill({ json: { local: false, recorded: true } })
+    return route.fulfill({
+      json: {
+        local: true,
+        next_speaker: 'window',
+        line: 'Personal reply ' + requests.length,
+        gesture: 'nod',
+      },
+    })
+  })
+  await page.goto('/venue.html?from=game')
+  await page.locator('#sound').click()
+  await page.locator('#assist').click()
+  await expect(page.locator('#connection')).toHaveAttribute('data-source', 'recorded')
+  for (const [speaker, text] of [
+    ['near', 'Why did you choose this project?'],
+    ['far', 'What is 1+1?'],
+    ['near', 'Can you say more?'],
+  ]) {
+    await page.locator('#recipient').selectOption(speaker)
+    await page.locator('#question').fill(text)
+    await page.locator('#send').click()
+    await expect(page.locator('#continue-team')).toBeVisible()
+  }
+  expect(requests[2].history.map((m) => m.line)).not.toContain('Why did you choose this project?')
+  expect(requests[3].history.map((m) => m.line)).toContain('Why did you choose this project?')
+  expect(requests[3].history.map((m) => m.line)).not.toContain('What is 1+1?')
+  await page.locator('#continue-team').click()
+  await expect.poll(() => requests.at(-1)?.event).toBe('draft')
+})

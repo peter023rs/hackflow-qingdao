@@ -1,7 +1,10 @@
 import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import typeUrl from './maps/entrance-type.glb?url&no-inline'
+import { approach } from './forecourt'
 import { batch, box, group, plane, steel, texture, type Parent } from '../geometry'
 import { ducts, rod, door } from './architecture'
-import { address, wayfinding, receptionArrow, signature, standee, messageWall, exit } from './graphics'
+import { wayfinding, receptionArrow, signature, standee, messageWall, exit } from './graphics'
 import {
   alloy,
   black,
@@ -20,33 +23,21 @@ import {
 import { hall, lobby } from './layout'
 import { chair, table } from './furniture'
 import { actor } from './actor'
-import { glass, streetDetails, oppositeBlock } from './street'
+import { glass, streetDetails } from './street'
 import { registrationProps, fireSafety, plant } from './reception'
 
 const { left, right, near, far, tunnel, street } = lobby
 const sand = steel(0xe3b77e, 0.08, 0.63)
-const blueGrey = steel(0x85858a, 0.34, 0.55)
+const blueGrey = steel(0x999c9d, 0.24, 0.55)
 blueGrey.userData.finish = 'cladding'
 const bronze = steel(0xc29252, 0.61, 0.38)
-const windowPane = steel(0x46505e, 0.68, 0.16)
-const lettering = new T.MeshStandardMaterial({
-  map: address.map,
-  alphaTest: 0.49,
-  metalness: 0.48,
-  roughness: 0.33,
-  emissive: 0x363337,
-})
-const lettersSide = new T.MeshStandardMaterial({
-  map: address.map,
-  alphaTest: 0.49,
-  color: 0x494a4b,
-  metalness: 0.67,
-  roughness: 0.43,
-})
+const address = (await new GLTFLoader().loadAsync(typeUrl)).scene.getObjectByName('RaisedType') as T.Mesh
+const lettering = steel(0xefebe2, 0.42, 0.34)
+lettering.emissive.setRGB(0.051, 0.047, 0.04)
 const join = steel(0x303039, 0.22, 0.82)
 const panelEdge = steel(0x898d93, 0.73, 0.37)
 const slats = steel(0xc7c4b7, 0.57, 0.32)
-outdoorReflections(bronze, windowPane, blueGrey, lettering, lettersSide, panelEdge, slats)
+outdoorReflections(bronze, blueGrey, lettering, panelEdge, slats)
 // A shared scan controls the small-scale stipple. Larger run marks emerge from
 // the panel head, fixings and dirt caught along the lower return.
 function cladding(index: number) {
@@ -56,7 +47,7 @@ function cladding(index: number) {
     return seed / 4294967296
   }
   const m = blueGrey.clone()
-  m.color.set([0x79797c, 0x787b80, 0x77797d, 0x7d7e82][index])
+  m.color.set([0x9ea3a3, 0x999fa2, 0x979c9e, 0x9ea1a0][index])
   m.map = texture(768, 512, (c) => {
     const wash = c.createLinearGradient(0, 0, 0, 512)
     for (const [k, color] of [
@@ -72,14 +63,14 @@ function cladding(index: number) {
     c.fillRect(0, 0, 768, 512)
     for (let i = 0; i < 330; i++) {
       const x = rand() * 768
-      const run = c.createLinearGradient(0, 0, 0, 48 + rand() ** 3 * 421)
-      run.addColorStop(0, rand() > 0.32 ? '#464c5311' : '#ffffff44')
+      const run = c.createLinearGradient(0, 0, 0, 48 + rand() ** 4 * 310)
+      run.addColorStop(0, rand() > 0.32 ? '#464c530b' : '#ffffff29')
       run.addColorStop(1, '#81838000')
       c.fillStyle = run
       c.fillRect(x, 0, rand() * 12 + 0.56, 512)
     }
     for (let i = 0; i < 1024; i++) {
-      c.fillStyle = rand() > 0.35 ? '#43352720' : '#ffffff44'
+      c.fillStyle = rand() > 0.35 ? '#43352720' : '#ffffff29'
       c.fillRect(rand() * 768, 512 - 53 * rand() ** 3, rand() * 3, rand() * 1.47)
     }
   })
@@ -167,55 +158,69 @@ function easel(p: Parent, x: number, z: number, yaw: number) {
   shadow(stand, 0, 0, 1.11, 1.12)
 }
 function facade(p: Parent) {
-  const front = group(p, tunnel - 1.39, 0, street)
-  floor(front, 0, 1.74, 43, 3.48, 'concrete_pavement_02', 4.5)
-  floor(front, 0, 15.48, 65, 24, 'asphalt_02', 6, -0.048)
-  box(front, paint, 0, -0.058, 3.455, 43, 0.109, 0.057)
+  const front = group(p, approach.x, 0, street)
   streetDetails(front)
-  // Two portals recessed between vertical sun fins.
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 2; j++)
-      for (let n = 0; n < 5; n++) {
-        const x = s * (3.51 + j * 1.71)
-        box(front, panels[(j * 3 + n * 7 + s + 1) % 4], x, 0.584 + n * 1.18, 0.96, 1.699, 1.167, 0.27)
-        if (n > 0) box(front, join, x, n * 1.18 - 0.006, 1.071, 1.708, 0.02, 0.017)
+  // The pier is offset from the centre of the five-panel frontage.
+  const seams = [-6.186, -3.967, -1.723, 0.51, 2.754, 4.949]
+  const height = 6.316,
+    row = height / 6
+  for (let column = 0; column < 5; column++) {
+    for (let level = 0; level < 6; level++) {
+      const low = level < 3
+      const a = seams[column],
+        b = seams[column + 1]
+      const left = low && b > 0 ? Math.max(a, 2.619) : a
+      const right = low && a < 0 ? Math.min(-2.619, b) : b
+      if (right - left < 0.02) continue
+      const x = (left + right) / 2,
+        w = right - left
+      box(front, join, x, (level + 0.5) * row, 0.874, w + 0.002, row + 0.003, 0.29)
+      box(
+        front,
+        panels[(column * 3 + level * 5) % 4],
+        x,
+        (level + 0.5) * row,
+        0.977,
+        w - 0.013,
+        row - 0.012,
+        0.238,
+      )
+      for (const side of [-1, 1]) {
+        box(
+          front,
+          panelEdge,
+          x + side * (w / 2 - 0.011),
+          (level + 0.5) * row,
+          1.095,
+          0.008,
+          row - 0.013,
+          0.005,
+        )
+        if (level > 0)
+          box(front, join, x + side * (w / 2 - 0.041), level * row + 0.032, 1.097, 0.01, 0.01, 0.005)
       }
-    box(front, blueGrey, s * 2.624, 1.51, 0.485, 0.083, 3.02, 1.08)
-    box(front, join, s * 4.36, 2.92, 0.76, 3.59, 5.9, 0.13)
-    box(front, join, s * 4.367, 2.945, 1.066, 0.014, 5.9, 0.021)
-    box(front, join, s * 2.652, 2.945, 1.064, 0.025, 5.9, 0.022)
-    box(front, panelEdge, s * 6.09, 2.95, 1.094, 0.069, 5.9, 0.093)
-    box(front, join, s * 4.36, 0.032, 1.103, 3.434, 0.064, 0.016)
-    for (const y of [1.166, 2.34]) {
-      if (s === 1) box(front, join, 0, y, 0.098, 0.78, 0.009, 0.008)
-      box(front, join, s * 2.58, y, 0.506, 0.01, 0.012, 1.046)
-    }
-    for (let k = 0; k < 9; k++) {
-      const x = s * (6.17 + k * 1.38)
-      box(front, windowPane, x, 2.51, 0.22, 1.375, 5.02, 0.23)
-      plane(front, glass, x, 2.853, 0.338, 1.3, 4.1)
-      box(front, graphite, x - 0.665, 2.46, 0.36, 0.064, 4.98, 0.058)
-      box(front, blueGrey, x, 0.39, 0.43, 1.38, 0.78, 0.45)
     }
   }
-  box(front, blueGrey, 0, 3.051, 0.492, 5.3, 0.12, 1.15)
-  for (let i = -1; i <= 1; i++)
-    for (let n = 0; n < 3; n++)
-      box(front, panels[(n + 3 * i + 5) % 4], i * 1.76, 3.494 + n * 0.967, 0.969, 1.749, 0.957, 0.25)
-  box(front, graphite, 0, 4.46, 0.772, 5.37, 2.895, 0.102)
+  for (const edge of [seams[0], seams[5]]) {
+    box(front, blueGrey, edge, height / 2, 0.516, 0.081, height, 1.141)
+    box(front, panelEdge, edge, height / 2, 1.109, 0.059, height + 0.066, 0.097)
+  }
+  box(front, panelEdge, -0.617, height + 0.054, 0.971, 11.27, 0.081, 0.412)
+  box(front, join, -0.618, height - 0.022, 1.1, 11.17, 0.042, 0.026)
+  box(front, blueGrey, 0, 3.054, 0.491, 5.266, 0.21, 1.146)
   for (const s of [-1, 1]) {
-    box(front, blueGrey, s * 2.516, 1.488, 0.011, 0.27, 2.976, 0.18)
+    box(front, blueGrey, s * 2.616, 1.575, 0.505, 0.096, 3.15, 1.182)
+    box(front, blueGrey, s * 2.497, 1.489, 0.011, 0.238, 2.976, 0.18)
     box(front, trim, s * 1.39, 2.937, 0.036, 2.1, 0.123, 0.17)
     box(front, seam, s * 1.39, 0.008, 0.006, 2.1, 0.016, 0.146)
+    for (let k = 1; k <= 2; k++) {
+      box(front, join, s * 2.566, k * row, 0.51, 0.012, 0.011, 1.164)
+      if (s === 1) box(front, join, 0, k * row, 0.098, 0.78, 0.009, 0.008)
+    }
   }
-  box(front, panelEdge, 0, 5.925, 1.044, 12.27, 0.057, 0.327)
-  box(front, join, 0, 5.861, 1.093, 12.18, 0.045, 0.027)
-  for (const x of [-0.88, 0.88]) box(front, join, x, 4.458, 1.068, 0.015, 2.887, 0.023)
-  for (const y of [3.01, 3.977, 4.944]) box(front, join, 0, y, 1.067, 5.29, 0.021, 0.023)
-  // Several close-cut layers give the metal lettering depth and cast a
-  // silhouette on the rainscreen without shipping an entire Chinese font.
-  for (let j = 0; j < 9; j++)
-    plane(front, j === 8 ? lettering : lettersSide, 0, 4.24, 1.102 + j * 0.007, 6.74, 0.926)
+  const name = address.clone()
+  name.material = lettering
+  front.add(name)
   for (const s of [-1, 1]) {
     box(front, trim, s * 2.438, 1.46, 0.09, 0.024, 2.92, 0.043)
     box(front, alloy, s * 1.39, 0.007, 0.164, 2.13, 0.013, 0.062)
@@ -224,24 +229,31 @@ function facade(p: Parent) {
   }
   // Both plaque textures are isolated crops of the supplied façade footage.
   for (const [i, name] of ['lower', 'upper'].entries()) {
-    const y = 1.36 + i * 0.771
-    box(front, bronze, -3.42, y, 1.115, 0.879, 0.662, 0.065, true)
-    for (const dx of [-0.411, 0.411])
-      for (const dy of [-0.3, 0.3])
-        rod(front, bronze, -3.42 + dx, y + dy, 1.153, 0.008, 0.014).rotation.x = Math.PI / 2
+    const y = 1.59 + i * 0.689
+    box(front, bronze, -3.45, y, 1.115, 0.778, 0.587, 0.061, true)
+    for (const dx of [-0.362, 0.362])
+      for (const dy of [-0.269, 0.269])
+        rod(front, bronze, -3.45 + dx, y + dy, 1.153, 0.008, 0.014).rotation.x = Math.PI / 2
     const inscription = new T.MeshStandardMaterial({ map: scan(name), roughness: 0.33, metalness: 0.21 })
-    plane(front, inscription, -3.42, y, 1.149, 0.855, 0.64)
+    plane(front, inscription, -3.45, y, 1.149, 0.752, 0.566)
   }
-  for (let i = -39; i <= 39; i++) {
-    const main = Math.abs(i) < 15
-    box(front, slats, i * 0.39, main ? 7.133 : 6.02, 0.54, 0.087, main ? 2.7 : 4.37, 0.38)
-    box(front, panelEdge, i * 0.39, main ? 7.133 : 6.02, 0.737, 0.091, main ? 2.7 : 4.37, 0.015)
-    for (const y of [5.84, 7.93]) box(front, graphite, i * 0.39, y, 0.292, 0.066, 0.088, 0.159)
-    if (main && i % 3 === 0)
-      box(front, graphite, i * 0.39, 7.19, 0.28, 0.041, 2.41, 0.048).rotation.z = i % 2 ? 0.456 : -0.456
+  // Silver brise-soleil with a clear view of the sky between the diagonal stays.
+  for (let i = -70; i <= 61; i++) {
+    const x = i * 0.354
+    const main = x > seams[0] && x < seams[5]
+    const bottom = main ? 6.262 : 3.578
+    const h = 9.318 - bottom
+    box(front, slats, x, bottom + h / 2, 0.536, 0.079, h, 0.43)
+    box(front, panelEdge, x, bottom + h / 2, 0.755, 0.084, h, 0.016)
+    for (const y of [6.38, 9.066]) box(front, panelEdge, x, y, 0.241, 0.063, 0.071, 0.182)
+    if (i % 3 === 0)
+      box(front, slats, x, 7.64, 0.177, 0.047, 3.086, 0.064).rotation.z = i % 2 ? 0.383 : -0.383
   }
-  for (const y of [5.85, 7.93]) box(front, graphite, 0, y, 0.21, 31, 0.082, 0.098)
+  for (const y of [6.131, 9.127]) box(front, slats, -1.58, y, 0.181, 46.91, 0.079, 0.124)
+  for (const x of [-15.66, 13.22])
+    box(front, panelEdge, x, 3.904, 0.263, x < 0 ? 18.42 : 16.38, 0.113, 0.118)
   box(front, blueGrey, 0, 1.49, 0, 0.772, 2.98, 0.19)
+  const hinges: T.Group[] = []
   for (const s of [-1, 1]) {
     const frame = group(front, s * 1.39, 0, 0.037)
     box(frame, trim, 0, 2.87, 0, 2.13, 0.096, 0.19)
@@ -249,8 +261,12 @@ function facade(p: Parent) {
     plane(frame, glass, 0, 2.636, 0, 2.1, 0.404)
     for (const side of [-1, 1]) {
       box(frame, trim, side * 1.038, 1.49, 0, 0.095, 2.98, 0.166)
-      const door = group(frame, side * 0.998, 0, 0)
-      if (s === 1) door.rotation.y = side * Math.PI * 0.49
+      const door =
+        s === 1 ? group(p, tunnel + side * 0.998, 0, street + 0.037) : group(frame, side * 0.998, 0, 0)
+      if (s === 1) {
+        door.name = side < 0 ? 'ArrivalLeft' : 'ArrivalRight'
+        hinges.push(door)
+      }
       plane(door, glass, -side * 0.5, 1.17, 0, 0.929, 2.24)
       for (const x of [0.084, 0.916]) box(door, black, -side * x, 1.17, 0, 0.02, 2.258, 0.026)
       for (const y of [0.292, 1.153, 2.13]) {
@@ -270,20 +286,20 @@ function facade(p: Parent) {
   // The second pair of doors looks down the neighboring vestibule.
   const reflected = group(front, -1.39, 0, -3.97)
   box(reflected, graphite, 0, 1.51, -3.96, 2.32, 3.1, 0.15)
-  box(reflected, graphite, 0, 0.004, 0, 2.26, 0.012, 8.02)
+  box(reflected, seam, 0, 0.004, 0, 2.26, 0.012, 8.02)
   box(reflected, graphite, 0, 3.046, 0, 2.28, 0.14, 8.05)
   for (const side of [-1, 1]) {
-    box(reflected, seam, side * 1.09, 1.52, 0, 0.055, 3.08, 7.94)
+    box(reflected, visiblePaint, side * 1.09, 1.52, 0, 0.055, 3.08, 7.94)
     for (let i = -3; i < 4; i++) box(reflected, diode, side * 1.058, 1.534, i * 1.19, 0.026, 2.91, 0.023)
   }
   for (let i = -3; i < 4; i++) box(reflected, diode, 0, 2.958, i * 1.19, 2.111, 0.021, 0.026)
-  easel(front, -0.68, 1.82, 0.22)
+  easel(front, -0.68, 1.274, 0.34)
   const stone = steel(0xc8c0ba, 0.02, 0.83)
   stone.map = scan('concrete_pavement_02', 0.36, 0.22)
   stone.bumpMap = stone.map
   stone.bumpScale = 0.019
-  box(front, stone, -0.69, 0.096, 1.71, 0.56, 0.19, 0.25, true).rotation.y = 0.074
-  oppositeBlock(front)
+  box(front, stone, -0.69, 0.096, 1.098, 0.56, 0.19, 0.25, true).rotation.y = 0.074
+  return hinges
 }
 function passage(p: Parent) {
   const g = group(p, tunnel, 0, (street + far) / 2)
@@ -307,7 +323,7 @@ function passage(p: Parent) {
     rod(g, paint, 0, 2.954, z + 0.46, 0.033, 0.004)
   }
 }
-function registration(p: Parent) {
+function registration(p: Parent, hosts: Parent) {
   const mid = (near + far) / 2
   const center = (left + right) / 2
   floor(p, center, mid, right - left, far - near, 'granite_tile_04', 4.5)
@@ -390,8 +406,8 @@ function registration(p: Parent) {
     chair(t, 0.446, 0.746, -0.106)
     registrationProps(t, i)
     if (i !== 1) {
-      const host = actor(t, i === 2 ? 'near' : 'far', i === 0 ? '#586477' : '#545863')
-      host.root.position.set(0.446, 0, 0.746)
+      const host = actor(hosts, i === 2 ? 'near' : 'far', i === 0 ? '#586477' : '#545863')
+      host.root.position.set(x + 0.446, 0, z + 0.746)
       host.pose(x + 11, { sit: 1, look: 0.19 })
     }
   })
@@ -403,10 +419,24 @@ function registration(p: Parent) {
 export function entrance(scene: T.Scene) {
   const outside = group(scene),
     foyer = group(scene)
-  facade(outside)
+  const doors = facade(outside)
+  // Keep the two moving leaves out of the fixed architecture batch.
+  for (const door of doors) door.removeFromParent()
   passage(foyer)
-  registration(foyer)
+  const hosts = group(scene)
+  registration(foyer, hosts)
+  batch(hosts)
   batch(outside)
+  for (const door of doors) {
+    batch(door)
+    outside.add(door)
+  }
   batch(foyer)
-  return { outside, foyer }
+  function openDoors(x: number, z: number) {
+    const distance = Math.hypot(x - tunnel, z - street)
+    const swing = (1 - T.MathUtils.smootherstep(distance, 1.67, 3.76)) * Math.PI * 0.49
+    doors[0].rotation.y = -swing
+    doors[1].rotation.y = swing
+  }
+  return { outside, foyer, hosts, openDoors }
 }

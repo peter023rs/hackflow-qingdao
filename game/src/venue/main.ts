@@ -1,5 +1,6 @@
 import './venue.css'
-import { goldenHour, skyReady } from './daylight'
+import { afterlight, cycleLighting, windowsOpen, skyReady } from './daylight'
+import { openProgram } from './program'
 import { surfacesReady } from './materials'
 import { recording } from './speech'
 import { Soundscape } from './soundscape'
@@ -62,6 +63,24 @@ function load() {
   }
 }
 const scene = load()
+const program = byId('program') as HTMLDialogElement
+const lightName = () =>
+  afterlight.value
+    ? tr('Afterlight', '余晖')
+    : windowsOpen.value
+      ? tr('Golden hour', '金色时刻')
+      : tr('Conference', '会场灯光')
+function showProgram() {
+  if (chatting || seated || mode === 'laptop') return
+  if (mode === 'tour' && !paused) pause()
+  release()
+  openProgram(() => draw(0))
+}
+byId('book').onclick = showProgram
+program.onclose = () => {
+  last = performance.now()
+  draw(0)
+}
 function label(id: string, name: string) {
   byId(id).setAttribute('aria-label', name)
   byId(id).title = name
@@ -109,8 +128,11 @@ function controls() {
   byId('language').textContent = tr('中文', 'EN')
   byId('sound').innerHTML = icon(sound.muted ? 'muted' : 'volume')
   label('sound', tr(sound.muted ? 'Unmute' : 'Mute', sound.muted ? '打开声音' : '静音') + ' (M)')
-  label('daylight', tr('Golden hour', '金色时刻') + ' (L)')
-  byId('daylight').setAttribute('aria-pressed', String(!!goldenHour.value))
+  label('daylight', tr('Lighting', '灯光') + ' · ' + lightName() + ' (L)')
+  byId('daylight').querySelector('span')!.textContent = lightName()
+  byId('book').hidden = !!chatting || seated
+  label('book', tr('Teams and slides', '参赛队伍与幻灯片') + ' (B)')
+  byId('book').querySelector('span')!.textContent = tr('Teams', '队伍')
   label('light', tr('Bounced light', '反弹光') + ' (G)')
   byId('light').setAttribute('aria-pressed', String(lit))
   label('fullscreen', tr('Full screen', '全屏') + ' (F)')
@@ -183,21 +205,24 @@ function release() {
   pointer = undefined
 }
 let joined = false
-function enter(next: typeof mode, fromWalk = false) {
+function enter(next: typeof mode, fromWalk = false, outside = false) {
   release()
   living.reset()
   nearby = undefined
   chatting = undefined
   seated = false
   joined = fromWalk
-  outdoors = false
+  outdoors = outside
   mode = next
+  // The open house route is empty. The guided and interactive routes retain the cast.
+  scene.setPeople(next === 'live' || next === 'tour' || next === 'laptop')
   paused = hidden = near = false
   step = 0
   playhead = fromWalk ? arrival : 0
   if (fromWalk) scene.join()
   else scene.reset()
-  if (next === 'live' || next === 'walk') scene.shuffle()
+  if (outside) scene.street()
+  if (next === 'live') scene.shuffle()
   if (next === 'live') scene.stand()
   if (next === 'tour' || next === 'walk' || next === 'live') {
     sound.start(voice, living.audio)
@@ -287,7 +312,7 @@ function footstep(distance: number, dt: number) {
 function tick(now: number) {
   const dt = Math.min(0.15, (now - last) / 1000)
   last = now
-  if (!paused && !opening && !(mode === 'title' && reduced) && !document.hidden) {
+  if (!program.open && !paused && !opening && !(mode === 'title' && reduced) && !document.hidden) {
     time += dt
     draw(dt)
     sound.update(scene.camera, !!speaker || living.speaking)
@@ -295,11 +320,10 @@ function tick(now: number) {
   requestAnimationFrame(tick)
 }
 function toggleDaylight() {
-  goldenHour.value = 1 - goldenHour.value
-  localStorage.setItem('venue-daylight', goldenHour.value ? 'on' : 'off')
+  cycleLighting()
   controls()
   draw(0)
-  announce(goldenHour.value ? tr('Golden hour', '金色时刻') : tr('Conference lighting', '会场灯光'))
+  announce(lightName())
 }
 byId('daylight').onclick = toggleDaylight
 function toggleLight() {
@@ -448,7 +472,7 @@ stick.onpointermove = (e) => {
 stick.onlostpointercapture = release
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-  if (opening || mode === 'laptop') return
+  if (opening || mode === 'laptop' || program.open) return
   if (chatting && e.code === 'Escape') {
     chat()
     return
@@ -466,6 +490,13 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     enter('title')
     return
+  }
+  if (e.code === 'KeyB') showProgram()
+  if (mode === 'title' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
+    e.preventDefault()
+    const choices = [byId('play'), byId('walk'), byId('live'), byId('demo')]
+    const i = choices.indexOf(document.activeElement as HTMLElement)
+    choices[i < 0 ? 0 : (i + (e.code === 'ArrowUp' ? -1 : 1) + choices.length) % choices.length].focus()
   }
   if (e.code === 'KeyQ') cycleQuality()
   if (e.code === 'KeyL') toggleDaylight()
@@ -506,7 +537,9 @@ addEventListener('resize', () => {
   draw(0)
 })
 await Promise.all([surfacesReady(), skyReady])
-enter(new URLSearchParams(location.search).get('from') === 'game' ? 'live' : 'title')
+const params = new URLSearchParams(location.search)
+if (params.get('start') === 'outside') enter('walk', false, true)
+else enter(params.get('from') === 'game' ? 'live' : 'title')
 loading.remove()
 last = performance.now()
 requestAnimationFrame(tick)

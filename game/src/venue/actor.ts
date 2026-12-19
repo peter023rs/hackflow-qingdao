@@ -81,7 +81,7 @@ const straps = [-1, 1].map((s) => {
   strap.computeVertexNormals()
   return strap
 })
-const badgeFor = (name: string) =>
+export const badgeFor = (name: string) =>
   new T.MeshStandardMaterial({
     map: texture(192, 256, (c) => {
       const sky = c.createLinearGradient(0, 0, 0, 256)
@@ -119,7 +119,7 @@ function oval(
   return item
 }
 
-function makeHead(parent: Parent, member: Member, guest: boolean, variation: number) {
+export function makeHead(parent: Parent, member: Member, guest: boolean, variation: number) {
   const { cut, hair, skin, glasses } = team[member]
   const head = group(parent, 0, 0.647, -0.071)
   const hairCut = member === 'far' || (guest && variation % 4 === 2 && cut === 'crop') ? 'part' : cut

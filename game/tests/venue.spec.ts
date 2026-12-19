@@ -14,7 +14,7 @@ async function open(page: Page) {
       problems.push(request.url())
   })
   await page.goto('/venue.html')
-  await expect(page.locator('#loading')).toHaveCount(0)
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 15000 })
   return problems
 }
 

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="icon.svg" />
+    <title>ResearchVault · Cohort study</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="cohort.css" />
+    <script src="cohort.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <b class="brand"><i></i>ResearchVault</b><a href="/" class="workspace">Note masking</a>
+      </div>
+    </header>
+    <main>
+      <div class="eyebrow">MEDICAL RESEARCH &nbsp; / &nbsp; COHORT STUDY</div>
+      <h1>Who has a cough now?</h1>
+      <p class="intro">
+        Compare keyword hits with what each note says about the patient. Use fictional notes only.
+      </p>
+      <div class="workflow">
+        <section>
+          <div class="title">
+            <h2 id="sourceHeading">Fictional notes</h2>
+            <button id="reset">Load example</button
+            ><button id="editNotes" hidden>Edit notes</button>
+          </div>
+          <div id="input">
+            <p class="hint" id="guidance">
+              Enter 2 to 30 notes, one per line. Spark reads each note on this device. Notes stay
+              out of saved libraries and cloud prompts.
+            </p>
+            <textarea
+              id="notes"
+              aria-label="Fictional notes"
+              aria-describedby="guidance"
+              maxlength="120000"
+              spellcheck="false"
+              autocomplete="off"
+            >
+Maya Chen reports a persistent cough.
+Theo Park denies cough today.
+Ava Bell says her cough resolved last week.
+Only the participant’s father has a cough.
+患者林小雨今日仍有咳嗽。
+A cough is possible but has not been confirmed.
+Follow-up in two weeks for shoulder pain.
+Jules reports coughing overnight and this morning.</textarea
+            >
+            <div class="between">
+              <span role="status" id="status"></span
+              ><button id="run" class="primary">Classify with Spark</button
+              ><button id="stop" hidden>Stop</button>
+            </div>
+          </div>
+          <div id="review" hidden>
+            <p class="hint">
+              Check each label against the note. Change any errors to update the counts. Highlights
+              show literal keyword matches.
+            </p>
+            <div id="records"></div>
+          </div>
+          <div id="error" role="alert"></div>
+        </section>
+        <section id="analysis">
+          <div class="title">
+            <h2>Counting methods</h2>
+            <span class="label">Local analysis</span>
+          </div>
+          <p class="hint">
+            A keyword search counts each note containing “cough”, “coughs”, “coughed”, “coughing” or
+            “咳嗽” once. The context check counts only a current symptom in the patient.
+          </p>
+          <div id="empty">
+            <p>For example</p>
+            <blockquote>“Only the participant’s father has a <mark>cough</mark>.”</blockquote>
+            <div class="method"><span>Keyword hit</span><b>Yes</b></div>
+            <div class="method"><span>Current symptom</span><b>No · Family only</b></div>
+          </div>
+          <div id="results" hidden>
+            <div id="chart" aria-live="polite"></div>
+            <div id="breakdown"></div>
+            <p class="hint">
+              These are note counts. They cannot establish disease prevalence or model accuracy.
+            </p>
+            <div class="actions"><button id="save">Save counts</button></div>
+            <hr />
+            <h3>Optional cloud interpretation</h3>
+            <p class="hint">
+              Review the exact prompt and aggregate counts before sending. Small groups can still
+              reveal information.
+            </p>
+            <label class="check"
+              ><input type="checkbox" id="confirm" />I checked the labels and used fictional notes
+              only.</label
+            >
+            <div class="actions">
+              <button id="cloud" class="primary" disabled>Preview for OpenAI</button>
+            </div>
+            <div id="message" role="status"></div>
+            <div id="answer" hidden>
+              <h3>Cloud interpretation</h3>
+              <p id="response"></p>
+              <p class="hint">Check this interpretation against the local counts.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer>ResearchVault &nbsp; / &nbsp; Spark X2.6-4B · Fictional notes only</footer>
+    </main>
+    <dialog id="preview" aria-labelledby="previewHeading">
+      <div class="eyebrow">AGGREGATE COUNTS ONLY</div>
+      <h2 id="previewHeading" tabindex="-1" autofocus>Approve one analysis</h2>
+      <p id="destination"></p>
+      <p class="hint">
+        This uses your signed-in Codex account and quota. Codex adds its own system context and
+        service metadata.
+      </p>
+      <pre id="outgoing"></pre>
+      <div class="actions">
+        <button id="cancel">Cancel</button
+        ><button id="send" class="primary">Send once to OpenAI</button>
+      </div>
+    </dialog>
+  </body>
+</html>

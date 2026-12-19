@@ -1,0 +1,39 @@
+<div id="rv-patient-note">
+<style>
+#rv-patient-note{display:grid;gap:12px;overflow-wrap:anywhere}
+#rv-patient-note .sample{font-size:1.15em;line-height:1.75;margin:10px 0}
+#rv-patient-note mark{background:color-mix(in srgb,var(--viz-series-1) 17%,transparent);color:inherit;padding:1px 3px}
+#rv-patient-note code{background:color-mix(in srgb,var(--viz-series-2) 17%,transparent);color:inherit}
+#rv-patient-note .location{font-weight:500;display:flex;align-items:center;gap:7px}
+</style>
+<div><h3>Fictional patient note</h3><div class="text-small text-muted">ResearchVault · Example only</div></div>
+<div role="tablist" class="nav nav-pills" aria-label="Document stage">
+<button type="button" class="nav-link" role="tab" id="rv-first" aria-controls="rv-a" aria-selected="false">1 Original</button>
+<button type="button" class="nav-link active" role="tab" id="rv-send" aria-controls="rv-b" aria-selected="true">2 Cloud copy</button>
+<button type="button" class="nav-link" role="tab" id="rv-edit" aria-controls="rv-c" aria-selected="false">3 AI edit</button>
+<button type="button" class="nav-link" role="tab" id="rv-review" aria-controls="rv-d" aria-selected="false">4 Local review</button>
+</div>
+<div aria-live="polite">
+<div role="tabpanel" id="rv-a" aria-labelledby="rv-first" hidden>
+<div class="location"><i data-lucide="lock"></i> Private source on the laptop</div>
+<div class="sample"><mark>Maya Chen</mark> (record <mark>DEMO-481</mark>) was seen at <mark>Cedar Clinic</mark> on <mark>8 March 2026</mark>. At the follow-up on <mark>22 March 2026</mark>, she reported that the cough had resolved.</div>
+<hr><div class="text-small">Flagged · Name, record number, clinic, two dates</div>
+</div>
+<div role="tabpanel" id="rv-b" aria-labelledby="rv-send">
+<div class="location"><i data-lucide="cloud"></i> Approved text visible to the cloud AI</div>
+<div class="sample"><code>[PATIENT_1]</code> was seen at <code>[SITE_1]</code>. At the follow-up <mark>two weeks later</mark>, the patient reported that the cough had resolved.</div>
+<hr><div class="text-small">Replaced · Name and clinic &nbsp; / &nbsp; Removed · Record number &nbsp; / &nbsp; Converted · Dates to interval</div>
+</div>
+<div role="tabpanel" id="rv-c" aria-labelledby="rv-edit" hidden>
+<div class="location"><i data-lucide="file-pen-line"></i> Proposed wording from the cloud AI</div>
+<div class="sample">Two weeks after the visit to <code>[SITE_1]</code>, <code>[PATIENT_1]</code> reported that the cough had resolved.</div>
+<hr><div class="text-small">Both placeholders retained · Follow-up interval unchanged</div>
+</div>
+<div role="tabpanel" id="rv-d" aria-labelledby="rv-review" hidden>
+<div class="location"><i data-lucide="lock"></i> Private preview on the laptop</div>
+<div class="sample">Two weeks after the visit to <mark>Cedar Clinic</mark>, <mark>Maya Chen</mark> reported that the cough had resolved.</div>
+<hr><div class="text-small">Private mapping · [SITE_1] → Cedar Clinic · [PATIENT_1] → Maya Chen</div>
+<div class="text-small">Record number and exact dates stay out of the edited paragraph.</div>
+</div>
+</div>
+</div>

@@ -26,6 +26,7 @@ function clearResult(){
 function restoreButtons(){
   $('copy').disabled=$('share').disabled=!($('confirm').checked && review);
   $('share').disabled ||= !!grant;
+  $('astudio').disabled=$('share').disabled;
   $('cloud').disabled=cloudPending || !$('confirm').checked || !review;
 }
 function detach(){
@@ -93,7 +94,7 @@ async function scan(){
   change();const seq=generation;
   const note=$('source').value;
   if(!note.trim()){$('status').textContent='Enter a fictional note first.';return;}
-  $('scan').disabled=true;$('status').textContent='Scanning on this Mac…';
+  $('scan').disabled=true;$('status').textContent='Scanning on this device…';
   try{
     const data=await post('scan',{note});
     if(seq!==generation)return;
@@ -122,17 +123,29 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(masked);$('notice').textContent='Masked text copied locally. Keep the private review file separate.';}
   catch{$('notice').textContent='Clipboard unavailable. Select the reviewed text above.';}
 };
-$('share').onclick=async()=>{
+async function handoff(forStudio){
   if(!review||!$('confirm').checked||grant)return;
-  const seq=generation;$('share').disabled=true;
+  if(forStudio && choices.some(c=>!c.active && masked.includes(c.match.text))){
+    $('notice').textContent='Mask all detected identifiers before using AStudio.';
+    return;
+  }
+  const seq=generation;
+  $('astudio').disabled=$('share').disabled=true;
   try{
-    const value=await post('approve',{review,masked,approved:true});
+    const value=await post(forStudio?'approve-astudio':'approve',{review,masked,approved:true});
     if(seq!==generation||!$('confirm').checked||grant){await post('revoke',value);return;}
-    grant=value;$('key').value=grant.grant;$('grant').hidden=false;
-    $('notice').textContent='One local MCP exchange approved. No network upload.';
-  }catch{$('notice').textContent='Access was not approved.';}
+    grant=value;
+    $('manualKey').hidden=forStudio;
+    $('key').value=forStudio?'':grant.grant;
+    $('grant').hidden=false;
+    $('notice').textContent=forStudio
+      ? 'In AStudio, choose @researchvault-privacy and ask it to edit the approved fictional note. Then check for the reply here.'
+      : 'One local MCP exchange approved. No network upload.';
+  }catch(e){$('notice').textContent=e.message;}
   finally{restoreButtons();}
-};
+}
+$('astudio').onclick=()=>handoff(true);
+$('share').onclick=()=>handoff(false);
 $('revoke').onclick=()=>{revoke();$('notice').textContent='Access withdrawn.';};
 $('collect').onclick=async()=>{
   const previous=grant;

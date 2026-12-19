@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { batch, box, disk, group, mesh, plane, steel, type Parent } from '../geometry'
-import { exit, exhibit, stagePrint, standee } from './graphics'
+import { stagePrint } from './program'
+import { exit, exhibit, standee } from './graphics'
 import { westWall } from './daylight'
 import { frontRows, walnut as wood, powerRuns } from './stage'
 import { hall, columns, ribs } from './layout'
@@ -179,8 +180,8 @@ function stage(p: Parent) {
     box(p, paint, 0, 0.075 + i * 0.148, back + 3.568 - i * 0.281, 8, 0.15, 0.292)
     box(p, alloy, 0, 0.152 + i * 0.148, back + 3.71 - i * 0.281, 8, 0.01, 0.036)
   }
-  box(p, trim, 0, 2.78, back + 0.13, 15.13, 4.16, 0.25)
-  plane(p, stagePrint, 0, 2.78, back + 0.26, 15.04, 4.02)
+  box(p, trim, 0, 2.78, back + 0.13, 15.13, 4.32, 0.25)
+  plane(p, stagePrint, 0, 2.78, back + 0.26, 15.04, 4.23)
   const lectern = group(p, -8.09, 0.47, back + 2.3)
   box(lectern, wood, 0, 0.53, 0, 0.64, 1.055, 0.44)
   box(lectern, wood, 0, 1.122, 0, 0.828, 0.157, 0.57, true).rotation.x = -0.08

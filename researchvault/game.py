@@ -14,7 +14,7 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -128,9 +128,12 @@ def recorded_audit():
 async def mission(action, data):
     if action == "venue":
         reply = await run_in_threadpool(venue.respond, data, recorded_audit()["rows"][1])
-        if reply["local"]:
+        if reply["local"] and data.get("spoken", True):
             token = venue_speech.issue(
-                data.get("visitor") or data["speaker"], data["language"], reply["line"]
+                data.get("visitor") or data["speaker"],
+                data["language"],
+                reply["line"],
+                local_audio=data.get("spoken", False),
             )
             if token:
                 reply["speech"] = token
@@ -208,12 +211,16 @@ async def speech(request):
         return Response(status_code=403)
     if request.method != "GET" or request.query_params or await request.is_disconnected():
         return Response(status_code=400)
-    audio = await venue_speech.playback(request.path_params["token"])
+    token = request.path_params["token"]
+    audio = await venue_speech.playback(token)
     if audio is None:
         return Response(status_code=404)
     if not audio:
         return Response(status_code=502)
-    return Response(audio, media_type="audio/mpeg")
+    voice = {"X-Venue-Voice": venue_speech.provider(token)}
+    if isinstance(audio, bytes):
+        return Response(audio, media_type="audio/mpeg", headers=voice)
+    return StreamingResponse(audio, media_type="audio/mpeg", headers=voice)
 
 
 app = Starlette(
