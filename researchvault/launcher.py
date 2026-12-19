@@ -346,7 +346,8 @@ def start(system, no_browser, check, cpu, citations=False, game=False):
             processes.append(
                 stack.enter_context(service(web_port, [sys.executable, "-m", module], game=game))
             )
-        print("ResearchVault is ready at " + url, flush=True)
+        entry = url + "venue.html" if game else url
+        print("ResearchVault is ready at " + entry, flush=True)
         if check and game:
             import httpx
 
@@ -386,7 +387,7 @@ def start(system, no_browser, check, cpu, citations=False, game=False):
             )
             return
         if not no_browser:
-            webbrowser.open(url)
+            webbrowser.open(entry)
         children = [p for p in processes if p is not None]
         if children:
             print("Leave this window open. Press Ctrl+C to stop services started here.", flush=True)
@@ -410,7 +411,7 @@ def main():
     run = commands.add_parser("start")
     workspace = run.add_mutually_exclusive_group()
     workspace.add_argument(
-        "--game", action="store_true", help="Open Protocol Zero and run both workspaces"
+        "--game", action="store_true", help="Open the LocalMind venue, Protocol Zero and both workspaces"
     )
     workspace.add_argument(
         "--citations", action="store_true", help="Open citation review instead of note masking"

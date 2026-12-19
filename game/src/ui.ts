@@ -72,5 +72,6 @@ export function title() {
     <button class="guide" data-action="guide">${tr('How to play', '操作说明')}</button>
   </section>
   <footer><span class="status"><i></i>${tr('Local facility', '本机演示')}</span>
+  <a class="venueLink" href="/venue.html">${tr('Meet LocalMind', '走进会场')}${icon('arrow')}</a>
   <span>${tr('Fictional research data', '虚构研究数据')}</span></footer>`
 }

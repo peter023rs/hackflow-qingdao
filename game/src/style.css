@@ -347,3 +347,27 @@ footer {
     font-size: 9px;
   }
 }
+[data-view='title'] footer {
+  align-items: center;
+}
+.venueLink {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--aqua);
+  padding: 10px 0;
+  margin: -10px 0;
+}
+.venueLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.venueLink svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 520px) {
+  [data-view='title'] footer .status {
+    display: none;
+  }
+}

@@ -1,9 +1,14 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   build: {
     // The WebGL engine is required at the title screen and served locally.
     rolldownOptions: {
+      input: {
+        vault: fileURLToPath(new URL('index.html', import.meta.url)),
+        venue: fileURLToPath(new URL('venue.html', import.meta.url)),
+      },
       output: {
         codeSplitting: {
           groups: [

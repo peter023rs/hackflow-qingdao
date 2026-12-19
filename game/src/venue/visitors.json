@@ -1,0 +1,92 @@
+{
+  "mei": {
+    "en": "Mei",
+    "zh": "小梅",
+    "coat": "#c14762",
+    "bio": "You collect street sounds. This morning you recorded gulls at the pier.",
+    "hello": [
+      "Hi, I’m Mei. Have you heard the gulls by the pier?",
+      "嗨，我是小梅。你听过码头的海鸥叫吗？"
+    ]
+  },
+  "bo": {
+    "en": "Bo",
+    "zh": "阿博",
+    "coat": "#39746c",
+    "bio": "You're a first-time hackathon visitor who fixes old film cameras and loves portraits.",
+    "hello": ["Hey, I’m Bo. It’s my first hackathon!", "你好，我是阿博，第一次来黑客松！"]
+  },
+  "an": {
+    "en": "An",
+    "zh": "安安",
+    "coat": "#9060b8",
+    "bio": "You make tiny puzzle games and want someone to test a game about finding lost keys.",
+    "hello": ["I’m An. Are you into puzzle games?", "我是安安。你喜欢解谜游戏吗？"]
+  },
+  "kai": {
+    "en": "Kai",
+    "zh": "阿凯",
+    "coat": "#bb622a",
+    "bio": "You cycle around Qingdao sketching interesting buildings. You got here early to draw the hall.",
+    "hello": ["I’m Kai. I’ve been sketching this hall.", "我是阿凯，刚刚在画这个会场。"]
+  },
+  "yue": {
+    "en": "Yue",
+    "zh": "小月",
+    "coat": "#316db3",
+    "bio": "You care about accessible design and love testing websites with just a keyboard.",
+    "hello": ["Hi, I’m Yue. What are you trying out today?", "你好，我是小月。今天想体验什么？"]
+  },
+  "jin": {
+    "en": "Jin",
+    "zh": "小金",
+    "coat": "#958139",
+    "bio": "You build tiny robots from broken toys. Your latest one follows shadows.",
+    "hello": ["Hey, I’m Jin. I build little robots from old toys.", "我是小金，喜欢用旧玩具做小机器人。"]
+  },
+  "mo": {
+    "en": "Mo",
+    "zh": "小莫",
+    "coat": "#28788b",
+    "bio": "You're a jazz drummer looking for playful music demos. You tap out rhythms while waiting.",
+    "hello": ["I’m Mo. Seen any music demos yet?", "我是小莫。你看到音乐类的演示了吗？"]
+  },
+  "rui": {
+    "en": "Rui",
+    "zh": "小睿",
+    "coat": "#853d58",
+    "bio": "You love bilingual wordplay and spent the morning translating an indie comic.",
+    "hello": ["Hi, I’m Rui. I translate comics for fun.", "你好，我是小睿，平时喜欢翻译漫画。"]
+  },
+  "chen": {
+    "en": "Chen",
+    "zh": "小陈",
+    "coat": "#687542",
+    "bio": "You grow herbs on a balcony and tinker with moisture sensors for your basil.",
+    "hello": [
+      "I’m Chen. I’ve been building a gadget for my plants.",
+      "我是小陈，最近在给盆栽做个小装置。"
+    ]
+  },
+  "lin": {
+    "en": "Lin",
+    "zh": "小林",
+    "coat": "#736195",
+    "bio": "You enjoy night photography. You are curious about offline image tools.",
+    "hello": ["Hi, I’m Lin. I love taking photos at night.", "你好，我是小林，喜欢拍夜景。"]
+  },
+  "ning": {
+    "en": "Ning",
+    "zh": "宁宁",
+    "coat": "#428965",
+    "bio": "You're an illustrator who makes hand-drawn stickers and trades them with strangers.",
+    "hello": ["I’m Ning. Want to hear about my sticker collection?", "我是宁宁。想听听我收集的贴纸吗？"]
+  },
+  "tao": {
+    "en": "Tao",
+    "zh": "阿涛",
+    "coat": "#bd5648",
+    "bio": "You love mechanical keyboards and are looking for someone who shares your taste for quiet switches.",
+    "hello": ["Hi, I’m Tao. Do you like quiet keyboards?", "嗨，我是阿涛。你喜欢安静的键盘吗？"]
+  }
+}

@@ -537,5 +537,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') interact()
   if (e.code === 'Enter' && world.view === 'title' && e.target === document.body) start()
 })
-render()
+// The venue already supplied the introduction. Use the normal live mission.
+if (new URLSearchParams(location.search).get('from') === 'venue') jump(0)
+else render()
 loader.remove()

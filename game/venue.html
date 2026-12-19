@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121d32" />
+    <title>LocalMind | HackFlows Qingdao</title>
+    <link rel="icon" href="/vault.svg" />
+  </head>
+  <body>
+    <canvas id="venue" aria-label="HackFlows Qingdao"></canvas>
+    <main id="stage">
+      <header>
+        <a href="/" id="home"><img src="/vault.svg" alt="" />ResearchVault</a>
+        <nav>
+          <button id="language">中文</button>
+          <button id="daylight">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M2.5 9l2.4 2M21.5 9l-2.4 2" />
+            </svg>
+          </button>
+          <button id="light" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+            </svg>
+          </button>
+          <button id="quality"></button>
+          <button id="sound"></button>
+          <button id="fullscreen">
+            <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" /></svg>
+          </button>
+        </nav>
+      </header>
+      <section id="title">
+        <div class="kicker" id="place"></div>
+        <h1>LocalMind</h1>
+        <div class="actions">
+          <button class="main" id="play">
+            <svg viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" fill="currentColor" /></svg><span></span>
+          </button>
+          <button id="walk"></button>
+          <button id="live">
+            <svg viewBox="0 0 24 24"><path d="M3 10v4m5-9v14m5-17v20m5-15v10m4-7v4" /></svg><span></span>
+          </button>
+        </div>
+      </section>
+      <section id="manual" hidden>
+        <div id="hint"></div>
+        <button class="main" id="sit" hidden></button>
+        <button id="location"></button>
+        <button id="assist"></button>
+        <div id="stick" hidden><i></i></div>
+      </section>
+      <button id="talk" hidden></button>
+      <section id="living" hidden>
+        <button id="goodbye" hidden></button>
+        <div id="live-bar">
+          <span id="connection"></span>
+          <button id="leave"></button>
+        </div>
+        <div id="speaker-pin" hidden><i></i><i></i><i></i></div>
+        <div id="conversation">
+          <div id="dialogue" role="status">
+            <strong></strong><span></span>
+            <a
+              id="lin-source"
+              href="/papers/Lin-2025.pdf#page=1"
+              target="_blank"
+              rel="noopener"
+              hidden
+            ></a>
+          </div>
+          <form id="ask-team">
+            <select id="recipient"></select>
+            <input id="question" maxlength="180" autocomplete="off" required />
+            <button class="main" id="send">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+      <p id="speech" role="status"></p>
+      <footer hidden>
+        <button id="pause"></button>
+        <input type="range" min="0" step="0.01" id="timeline" />
+        <button id="restart"></button>
+        <button id="skip"></button>
+      </footer>
+      <button id="demo" class="main"></button>
+      <output id="notice"></output>
+    </main>
+    <div id="loading" role="status">LocalMind</div>
+    <script type="module" src="/src/venue/main.ts"></script>
+  </body>
+</html>

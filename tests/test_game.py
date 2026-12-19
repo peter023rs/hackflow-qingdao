@@ -162,3 +162,79 @@ def test_saved_counts_are_opt_in_anonymous_and_read_only(client, tmp_path, monke
     assert key not in result.text
     assert path.read_bytes() == original
     assert client.post(request, json={"totals": True, "id": key}).status_code == 400
+
+
+def test_venue_local_context_and_turn_limits(client, monkeypatch):
+    from researchvault import venue
+
+    def reply(system, text, schema, **options):
+        assert "13%" in system and "30%" in system
+        assert all(value not in system for value in PRIVATE)
+        assert json.loads(text) == turn
+        assert options == {"max_tokens": 96, "timeout": 5}
+        return schema(gesture="point", line="原文写的是 13%。", next_speaker="near")
+
+    monkeypatch.setattr(venue.spark, "ask", reply)
+    turn = {
+        "event": "question",
+        "speaker": "window",
+        "language": "zh",
+        "history": [{"speaker": "player", "line": "原文写的是多少？"}],
+    }
+    url = "/mission/venue"
+    assert client.post(url, json=turn).json() == {
+        "local": True,
+        "gesture": "point",
+        "line": "原文写的是 13%。",
+        "next_speaker": "near",
+    }
+    assert client.post(url, json=turn, headers={"origin": app.ORIGIN}).status_code == 403
+    for change in [
+        {"speaker": "player"},
+        {"event": "cloud-send"},
+        {"history": []},
+        {"history": turn["history"] * 9},
+        {"history": [{"speaker": "player", "line": "a" * 181}]},
+        {"model": "external"},
+    ]:
+        assert client.post(url, json={**turn, **change}).status_code == 400
+
+
+@pytest.mark.parametrize("failure", [TimeoutError(), ValueError("Incomplete answer")])
+def test_venue_falls_back_when_spark_is_unavailable(client, monkeypatch, failure):
+    from researchvault import venue
+
+    def unavailable(*args, **kwargs):
+        raise failure
+
+    monkeypatch.setattr(venue.spark, "ask", unavailable)
+    response = client.post(
+        "/mission/venue",
+        json={"event": "arrival", "speaker": "aisle", "language": "en", "history": []},
+    )
+    assert response.json() == {"local": False}
+
+
+def test_passersby_have_individual_prompts_and_no_access_to_the_team_case(client, monkeypatch):
+    from researchvault import venue
+
+    def reply(system, text, schema, **options):
+        person = venue.VISITORS[json.loads(text)["visitor"]]
+        assert person["bio"] in system
+        assert "13%" not in system and "30%" not in system
+        assert all(value not in system for value in PRIVATE)
+        return schema(gesture="wave", line=person["en"])
+
+    monkeypatch.setattr(venue.spark, "ask", reply)
+    turn = {"event": "arrival", "language": "en", "history": []}
+    for name, person in venue.VISITORS.items():
+        response = client.post("/mission/venue", json={**turn, "visitor": name})
+        assert response.json() == {"local": True, "gesture": "wave", "line": person["en"]}
+    for change in [
+        {"visitor": "unknown"},
+        {"visitor": "mei", "event": "draft"},
+        {"visitor": "mei", "event": "question"},
+        {"visitor": "mei", "history": [{"speaker": "near", "line": "Hi"}]},
+        {"speaker": "aisle", "table": "TideWalk"},
+    ]:
+        assert client.post("/mission/venue", json={**turn, **change}).status_code == 400

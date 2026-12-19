@@ -28,13 +28,13 @@ class Assertion(BaseModel):
     status: Literal["present", "absent", "family", "uncertain", "resolved", "unmentioned"]
 
 
-def ask(system, text, schema):
+def ask(system, text, schema, *, max_tokens=1024, timeout=180):
     # Avoid environmental proxies and never follow redirects.
-    client = http.client.HTTPConnection("127.0.0.1", PORT, timeout=180)
+    client = http.client.HTTPConnection("127.0.0.1", PORT, timeout=timeout)
     body = {
         "model": MODEL,
         "temperature": 0,
-        "max_tokens": 1024,
+        "max_tokens": max_tokens,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
         "chat_template_kwargs": {"enable_thinking": False},
         "response_format": {

@@ -14,10 +14,11 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from . import venue, venue_speech
 from .app import ORIGIN as PRIVACY
 from .app import field, headers
 from .citations import library, vectors
@@ -119,7 +120,21 @@ def parse_audit(stream):
     return {"rows": rows, "papers": papers}
 
 
+@lru_cache(maxsize=1)
+def recorded_audit():
+    return parse_audit((FIXTURES / "review.ndjson").read_text(encoding="utf8"))
+
+
 async def mission(action, data):
+    if action == "venue":
+        reply = await run_in_threadpool(venue.respond, data, recorded_audit()["rows"][1])
+        if reply["local"]:
+            token = venue_speech.issue(
+                data.get("visitor") or data["speaker"], data["language"], reply["line"]
+            )
+            if token:
+                reply["speech"] = token
+        return reply
     if action == "inspect" and not data:
         return await run_in_threadpool(demo_snapshot)
     if action == "saved-counts" and data == {"totals": True}:
@@ -131,7 +146,7 @@ async def mission(action, data):
         return (await workspace(PRIVACY, "/local/scan", json={"note": CASE["note"]})).json()
     if action == "audit":
         if replay:
-            return parse_audit((FIXTURES / "review.ndjson").read_text(encoding="utf8"))
+            return recorded_audit()
         result = await workspace(
             CITATIONS,
             "/api/review",
@@ -184,9 +199,27 @@ async def api(request):
         return JSONResponse({"error": "Check the case, selection or approval"}, 400)
 
 
+async def speech(request):
+    # Same-origin HTML audio GETs normally omit Origin and custom headers.
+    if (
+        request.headers.get("origin", ORIGIN) != ORIGIN
+        or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+    ):
+        return Response(status_code=403)
+    if request.method != "GET" or request.query_params or await request.is_disconnected():
+        return Response(status_code=400)
+    audio = await venue_speech.playback(request.path_params["token"])
+    if audio is None:
+        return Response(status_code=404)
+    if not audio:
+        return Response(status_code=502)
+    return Response(audio, media_type="audio/mpeg")
+
+
 app = Starlette(
     routes=[
         Route("/mission/{action}", api, methods=["POST"]),
+        Route("/mission/venue-speech/{token}", speech, methods=["GET"]),
         Mount("/", StaticFiles(directory=ROOT / "dist", html=True, check_dir=False)),
     ]
 )

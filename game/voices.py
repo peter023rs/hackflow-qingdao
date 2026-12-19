@@ -1,4 +1,4 @@
-"""Render fixed ARIA lines with an authorized ElevenLabs voice."""
+"""Render fixed ARIA or LocalMind lines with an authorized ElevenLabs voice."""
 
 import argparse
 import json
@@ -15,18 +15,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("language", choices=["en", "zh"])
     parser.add_argument("voice_id", help="Voice ID licensed for this demo")
+    team = json.loads((SRC / "venue/lines.json").read_text(encoding="utf-8"))
+    parser.add_argument("--member", choices=team, help="Only render this team member's venue cue")
     parser.add_argument("--replace", action="store_true", help="Regenerate existing files")
     args = parser.parse_args()
     key = os.environ.get("ELEVENLABS_API_KEY")
     if not key or not re.fullmatch(r"[a-zA-Z0-9_-]+", args.voice_id):
         parser.error("Set ELEVENLABS_API_KEY and supply a valid voice ID.")
-    output = SRC / "voice"
-    lines = json.loads((SRC / "dialogue.json").read_text(encoding="utf-8"))
+    if args.member:
+        output = SRC / "venue/voices"
+        lines = {args.member: team[args.member]}
+    else:
+        output = SRC / "voice"
+        lines = json.loads((SRC / "dialogue.json").read_text(encoding="utf-8"))
     output.mkdir(exist_ok=True)
     url = "https://api.elevenlabs.io/v1/text-to-speech/" + args.voice_id
     with httpx.Client(headers={"xi-api-key": key}, timeout=60) as client:
         for name, script in lines.items():
             target = output / f"{args.language}-{name}.mp3"
+            if args.member and any(target.with_suffix(ext).exists() for ext in (".m4a", ".wav")):
+                parser.error(
+                    f"A recording for {target.stem} already exists. Keep one take per cue."
+                )
             if target.is_file() and not args.replace:
                 continue
             response = client.post(

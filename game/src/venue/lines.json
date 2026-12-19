@@ -1,0 +1,7 @@
+{
+  "player": { "at": 2.0, "en": "Where’s the LocalMind table?", "zh": "LocalMind 的桌子在哪儿？" },
+  "aisle": { "at": 6.1, "en": "Over here! We saved you a seat.", "zh": "这边！给你留了个座儿。" },
+  "near": { "at": 9.6, "en": "The draft says thirty percent.", "zh": "稿子里写的是百分之三十。" },
+  "window": { "at": 12.5, "en": "I thought the paper said thirteen.", "zh": "我记得原文是百分之十三。" },
+  "far": { "at": 15.5, "en": "Let’s check it in ResearchVault.", "zh": "用 ResearchVault 核对一下吧。" }
+}

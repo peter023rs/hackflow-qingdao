@@ -7,7 +7,9 @@ Two local workspaces share Spark X2.6-4B.
 
 ## Play Protocol Zero
 
-Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts both workspaces and opens [Vault 01](http://127.0.0.1:8767/). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
+Run `./start.sh --game` on macOS or `.\start.cmd --game` in Windows PowerShell. This builds the [three-minute game](game/README.md), starts both workspaces and opens [the venue](http://127.0.0.1:8767/venue.html). Install Node.js 22.12+ with npm and use a browser with WebGL 2. The first build downloads npm dependencies.
+
+Choose **Play intro**, finish the LocalMind conversation or select **Skip to demo**. The camera moves into the laptop and opens the live privacy station, followed by citation review. See the [rehearsal guide](game/README.md#meet-localmind) or open the [standalone game](http://127.0.0.1:8767/) directly.
 
 Press **E** to travel to the next objective and **E** again to interact. Press **G** for narrated architecture diagrams, **B** to inspect the demo database, or **P** for presenter controls. Choose **Simulate edit locally** for a rehearsal without a cloud call. The mission uses a fictional case and two synthetic studies. No document is published.
 
