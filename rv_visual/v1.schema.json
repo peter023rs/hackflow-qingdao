@@ -1,0 +1,336 @@
+{
+  "$defs": {
+    "Chart": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "scatter",
+          "title": "Kind",
+          "type": "string"
+        },
+        "unit": {
+          "const": "HV",
+          "title": "Unit",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "unit",
+        "points"
+      ],
+      "title": "Chart",
+      "type": "object"
+    },
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "claimed": {
+          "title": "Claimed",
+          "type": "number"
+        },
+        "actual": {
+          "title": "Actual",
+          "type": "number"
+        },
+        "unit": {
+          "const": "HV",
+          "title": "Unit",
+          "type": "string"
+        },
+        "matches": {
+          "title": "Matches",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "claimed",
+        "actual",
+        "unit",
+        "matches"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "Confirm": {
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "pattern": "^[A-Za-z0-9_-]{32}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "decision": {
+          "const": "accept_correction",
+          "title": "Decision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "decision"
+      ],
+      "title": "Confirm",
+      "type": "object"
+    },
+    "Metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "missing": {
+          "title": "Missing",
+          "type": "integer"
+        },
+        "invalid": {
+          "title": "Invalid",
+          "type": "integer"
+        },
+        "mae": {
+          "title": "Mae",
+          "type": "number"
+        },
+        "rmse": {
+          "title": "Rmse",
+          "type": "number"
+        },
+        "bias": {
+          "title": "Bias",
+          "type": "number"
+        },
+        "r2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "R2"
+        },
+        "unit": {
+          "const": "HV",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "n",
+        "missing",
+        "invalid",
+        "mae",
+        "rmse",
+        "bias",
+        "r2",
+        "unit"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "measured": {
+          "title": "Measured",
+          "type": "number"
+        },
+        "predicted": {
+          "title": "Predicted",
+          "type": "number"
+        }
+      },
+      "required": [
+        "measured",
+        "predicted"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Reply": {
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "pattern": "^[A-Za-z0-9_-]{32}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "rules",
+            "mock",
+            "replay",
+            "8080",
+            "18088"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "needs_review",
+            "failed",
+            "awaiting_confirmation",
+            "completed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "completed": {
+          "default": false,
+          "title": "Completed",
+          "type": "boolean"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Result"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "enum": [
+                "timeout",
+                "unavailable",
+                "review",
+                "expired",
+                "busy"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "queue_ms": {
+          "default": 0,
+          "title": "Queue Ms",
+          "type": "integer"
+        },
+        "inference_ms": {
+          "default": 0,
+          "title": "Inference Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run_id",
+        "mode",
+        "status"
+      ],
+      "title": "Reply",
+      "type": "object"
+    },
+    "Result": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "items": {
+            "enum": [
+              "drop",
+              "local_measurement",
+              "local_prediction"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Fields",
+          "type": "array"
+        },
+        "metrics": {
+          "$ref": "#/$defs/Metrics"
+        },
+        "claim_check": {
+          "$ref": "#/$defs/Claim"
+        },
+        "chart_spec": {
+          "$ref": "#/$defs/Chart"
+        }
+      },
+      "required": [
+        "fields",
+        "metrics",
+        "claim_check",
+        "chart_spec"
+      ],
+      "title": "Result",
+      "type": "object"
+    },
+    "Run": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "const": "hardness-v1",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "replay": {
+          "title": "Replay",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "case_id",
+        "replay"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "Status": {
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "pattern": "^[A-Za-z0-9_-]{32}$",
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "Status",
+      "type": "object"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Run"
+    },
+    {
+      "$ref": "#/$defs/Status"
+    },
+    {
+      "$ref": "#/$defs/Confirm"
+    },
+    {
+      "$ref": "#/$defs/Reply"
+    }
+  ]
+}

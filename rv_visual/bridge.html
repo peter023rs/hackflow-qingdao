@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="utf-8" /><title>虚构案例 · Scientific bridge</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" /><link
+    rel="stylesheet"
+    href="/style.css"
+  />
+  <script defer src="/bridge.js"></script>
+  <header>
+    <div class="row">
+      <strong>ResearchVault　/　第三关协议测试</strong>独立测试宿主 ·
+      未连接正式游戏
+    </div>
+  </header>
+  <main>
+    <section>
+      <small>HARDNESS V1　 /　 SYNTHETIC CASE</small>
+      <h1>材料预测核验 · Verify predictions</h1>
+      <p>
+        文献任务已结束。下面是一项独立的虚构材料实验，请复核硬度报告中的 MAE
+        声明。
+      </p>
+      <div class="row">
+        <button id="start" class="primary">开始或重试 · Run</button
+        ><button id="replay">预录回放 · Replay</button>
+      </div>
+      <p id="state" role="status">
+        当前后端 @MODE@。规则、模拟与回放均不计入真实通关。
+      </p>
+      <div id="result" hidden>
+        <p id="fields"></p>
+        <div id="claim"></div>
+        <p id="metrics"></p>
+        <canvas
+          width="620"
+          height="315"
+          style="width: min(100%, 620px)"
+        ></canvas
+        ><br />
+        <button id="confirm">接受修正 · Accept correction</button>
+      </div>
+    </section>
+  </main>
+</html>

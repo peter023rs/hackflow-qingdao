@@ -1,0 +1,42 @@
+{
+  "fields": [
+    "drop",
+    "drop",
+    "local_measurement",
+    "local_prediction"
+  ],
+  "metrics": {
+    "n": 3,
+    "missing": 0,
+    "invalid": 0,
+    "mae": 2.0,
+    "rmse": 2.160246899469287,
+    "bias": 0.6666666666666666,
+    "r2": 0.9299999999999999,
+    "unit": "HV"
+  },
+  "claim_check": {
+    "claimed": 0.15,
+    "actual": 2.0,
+    "unit": "HV",
+    "matches": false
+  },
+  "chart_spec": {
+    "kind": "scatter",
+    "unit": "HV",
+    "points": [
+      {
+        "measured": 100.0,
+        "predicted": 101.0
+      },
+      {
+        "measured": 110.0,
+        "predicted": 108.0
+      },
+      {
+        "measured": 120.0,
+        "predicted": 123.0
+      }
+    ]
+  }
+}

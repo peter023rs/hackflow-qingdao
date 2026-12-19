@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { texture } from '../geometry'
 import { team } from './layout'
+import wallpaper from '../research/home-bg.png'
 
 type Paint = (c: CanvasRenderingContext2D) => void
 const art = import.meta.glob<string>('./art/*.jpg', {
@@ -297,30 +298,21 @@ export const tableSign = (name: string) =>
     text(c, 'QINGDAO   /   S1', 664, 89, 32, 550, '#a2c7ff')
     text(c, name, 47, 313, 183, 650, '#fff', 932)
   })
-export const desktop = print('desktop', 1536, 864, (c) => {
-  c.fillStyle = '#06111b'
+// Match the laptop's splash screen to the workspace it opens.
+const background = new Image()
+function paintDesktop(c: CanvasRenderingContext2D) {
+  c.fillStyle = '#edf2fa'
   c.fillRect(0, 0, 1536, 864)
+  if (background.naturalWidth) c.drawImage(background, 0, 0, 1536, 864)
   c.textAlign = 'center'
-  c.fillStyle = '#f0faff'
-  c.font = 'bold 107px Arial'
-  c.fillText('ResearchVault', 768, 513)
-  c.fillStyle = '#77f7fa'
-  c.font = '500 33px monospace'
-  c.fillText('L O C A L M I N D', 768, 605)
-  c.translate(768, 316)
-  c.lineWidth = 8
-  c.strokeStyle = '#77f7fa'
-  c.beginPath()
-  c.moveTo(0, -77)
-  for (const [x, y] of [
-    [66, -39],
-    [66, 2],
-    [0, 77],
-    [-66, 2],
-    [-66, -39],
-    [0, -77],
-  ])
-    c.lineTo(x, y)
-  c.stroke()
-  c.fill(new Path2D('M-44 -26L0 -51L44 -26L0 0Z M-41 -10L-6 12V40L-41 1Z M41 -10L6 12V40L41 1Z'))
-})
+  text(c, 'ResearchVault', 768, 466, 100, 750, '#16264d')
+  text(c, 'L O C A L M I N D', 768, 542, 32, 600, '#1d4fc4')
+}
+const desktopMap = texture(1536, 864, paintDesktop)
+desktopMap.anisotropy = 8
+export const desktop = new T.MeshBasicMaterial({ map: desktopMap, toneMapped: false })
+background.onload = () => {
+  paintDesktop(desktopMap.image.getContext('2d')!)
+  desktopMap.needsUpdate = true
+}
+background.src = wallpaper
