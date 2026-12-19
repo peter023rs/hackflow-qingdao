@@ -300,11 +300,11 @@ def build_game():
     subprocess.run([npm, "run", "build"], cwd=GAME, check=True)
 
 
-def start(system, no_browser, check, cpu, citations=False, game=False):
+def start(system, no_browser, check, cpu, citations=False, game=False, scientific=False):
     server = runtime(system)
     if not server.is_file() or not (STORE / WEIGHTS).is_file():
         raise RuntimeError("Missing Spark or llama-server. Run setup first.")
-    if not citations:
+    if not citations and not scientific:
         cloud_setup(system, False)
     workspaces = [(APP_PORT, "researchvault.app"), (CITATION_PORT, "researchvault.citations")]
     if game:
@@ -341,6 +341,15 @@ def start(system, no_browser, check, cpu, citations=False, game=False):
                 ],
             )
         )
+        if scientific:
+            from rv_visual.server import main as run_scientific
+
+            args = ["--backend", str(PORT)]
+            if check:
+                args.extend(["--check", "--port", "0"])
+            if no_browser:
+                args.append("--no-browser")
+            return run_scientific(args)
         processes = [model]
         for web_port, module in workspaces:
             processes.append(
@@ -416,6 +425,9 @@ def main():
     workspace.add_argument(
         "--citations", action="store_true", help="Open citation review instead of note masking"
     )
+    workspace.add_argument(
+        "--scientific", action="store_true", help="Open scientific analysis with local Spark"
+    )
     run.add_argument("--no-browser", action="store_true")
     run.add_argument(
         "--cpu", action="store_true", help="Disable GPU offloading when starting llama-server"
@@ -426,7 +438,7 @@ def main():
         if args.command == "setup":
             setup(target(), args.cloud, args.semantic, args.rag)
         else:
-            start(target(), args.no_browser, args.check, args.cpu, args.citations, args.game)
+            start(target(), args.no_browser, args.check, args.cpu, args.citations, args.game, args.scientific)
     except KeyboardInterrupt:
         sys.exit("Stopped.")
     except (

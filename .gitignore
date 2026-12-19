@@ -32,3 +32,6 @@ game/recordings/
 !game/public/papers/Lin-2025.pdf
 !game/public/papers/Reed-2024.pdf
 /output/protocol-zero/*.mp4
+
+# Local scientific workspace data and run reports
+.rv-scientific/
