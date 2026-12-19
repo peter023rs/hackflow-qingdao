@@ -1,0 +1,140 @@
+{
+  "datasets": {
+    "freesolv:v0.5": {
+      "version": "v0.5",
+      "url": "https://raw.githubusercontent.com/MobleyLab/FreeSolv/v0.5/database.txt",
+      "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5648357/",
+      "attribution": "Duarte Ramos Matos et al. (2017), MobleyLab FreeSolv",
+      "unit": "kcal/mol",
+      "license_source": "https://github.com/MobleyLab/FreeSolv#license",
+      "terms_url": "https://raw.githubusercontent.com/MobleyLab/FreeSolv/master/README.md",
+      "scope": "仅本地复算、模拟保密及重叠审计，不训练或再分发",
+      "status": "README License 核实，数据仅在作者有权范围内 CC BY 4.0，原始来源可能另有限制，MIT 仅代码",
+      "sha256": "9085621a5d3a0ada95cc3683cac580bb16995c88a852eae7de11562a3facc641",
+      "fetched_at": "2026-12-18T09:19:05.588111+00:00",
+      "key": "freesolv:v0.5",
+      "columns": [
+        "compound id (and file prefix)",
+        "SMILES",
+        "iupac name (or alternative if IUPAC is unavailable or not parseable by OEChem)",
+        "experimental value (kcal/mol)",
+        "experimental uncertainty (kcal/mol)",
+        "Mobley group calculated value (GAFF) (kcal/mol)",
+        "calculated uncertainty (kcal/mol)",
+        "experimental reference (original or paper this value was taken from)",
+        "calculated reference",
+        "text notes."
+      ],
+      "terms_sha256": "ec5c1cb5f47391ac9ddfc81f0e981d526992ed2e20937e9cfdab7394b80bc1b2",
+      "mapping": {
+        "experimental": 4,
+        "calculated": 6
+      }
+    },
+    "freesolv:v0.52": {
+      "version": "v0.52",
+      "url": "https://raw.githubusercontent.com/MobleyLab/FreeSolv/v0.52/database.txt",
+      "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5648357/",
+      "attribution": "Duarte Ramos Matos et al. (2017), MobleyLab FreeSolv",
+      "unit": "kcal/mol",
+      "license_source": "https://github.com/MobleyLab/FreeSolv#license",
+      "terms_url": "https://raw.githubusercontent.com/MobleyLab/FreeSolv/master/README.md",
+      "scope": "仅本地复算、模拟保密及重叠审计，不训练或再分发",
+      "status": "README License 核实，数据仅在作者有权范围内 CC BY 4.0，原始来源可能另有限制，MIT 仅代码",
+      "sha256": "2d13f095713bc39b85f85dd7b4e5483fbb12fc694bf253bb1d92a4c4d484f260",
+      "fetched_at": "2026-12-18T09:19:06.550214+00:00",
+      "key": "freesolv:v0.52",
+      "columns": [
+        "compound id (and file prefix)",
+        "SMILES",
+        "iupac name (or alternative if IUPAC is unavailable or not parseable by OEChem)",
+        "experimental value (kcal/mol)",
+        "experimental uncertainty (kcal/mol)",
+        "Mobley group calculated value (GAFF) (kcal/mol)",
+        "calculated uncertainty (kcal/mol)",
+        "experimental reference (original or paper this value was taken from)",
+        "calculated reference",
+        "text notes."
+      ],
+      "terms_sha256": "ec5c1cb5f47391ac9ddfc81f0e981d526992ed2e20937e9cfdab7394b80bc1b2",
+      "mapping": {
+        "experimental": 4,
+        "calculated": 6
+      }
+    },
+    "aqsoldb:E": {
+      "version": "E",
+      "url": "https://raw.githubusercontent.com/mcsorkun/AqSolDB/master/data/dataset-E.csv",
+      "paper": "https://www.nature.com/articles/s41597-019-0151-1",
+      "attribution": "Sorkun, Khetan & Er (2019), AqSolDB",
+      "unit": "logS",
+      "license_source": "https://github.com/mcsorkun/AqSolDB/blob/master/data/LICENSE",
+      "terms_url": "https://raw.githubusercontent.com/mcsorkun/AqSolDB/master/data/LICENSE",
+      "scope": "仅本地复算、模拟保密及重叠审计，不训练或再分发",
+      "status": "data/LICENSE 已核实 CC0 1.0，限本地跨域验证，非全库",
+      "sha256": "a161d748b4cddda5e50af2a343c68867bb549ee4f76f038e55c0e49a831497d4",
+      "fetched_at": "2026-12-18T09:22:33.723205+00:00",
+      "key": "aqsoldb:E",
+      "columns": [
+        "ID",
+        "Name",
+        "InChI",
+        "InChIKey",
+        "SMILES",
+        "Solubility",
+        "Prediction"
+      ],
+      "terms_sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+      "mapping": {
+        "experimental": 6,
+        "calculated": 7
+      }
+    }
+  },
+  "extensions": [
+    {
+      "source": "GAUCHE",
+      "paper": "https://proceedings.neurips.cc/paper_files/paper/2023/file/f2b1b2e974fa5ea622dd87f22815f423-Paper-Conference.pdf",
+      "links": [
+        "https://github.com/leojklarner/gauche/blob/main/gauche/datasets/reactions/DreherDoyle.csv",
+        "https://github.com/leojklarner/gauche/blob/main/gauche/datasets/reactions/SuzukiMiyaura.csv",
+        "https://github.com/leojklarner/gauche"
+      ],
+      "status": "仓库 MIT，第三方测量条款待核实，yield 依据定义区分百分数和比例",
+      "scope": "仅注册，不下载、不训练、不再分发"
+    },
+    {
+      "source": "METR",
+      "paper": "https://arxiv.org/abs/2503.14499",
+      "links": [
+        "https://github.com/METR/eval-analysis-public/blob/main/reports/time-horizon-1-0/data/raw/runs.jsonl",
+        "https://github.com/METR/eval-analysis-public#data-format",
+        "https://metr.org/time-horizons/"
+      ],
+      "status": "指南标注数据 CC BY 4.0，JSONL 须区分测量版本",
+      "scope": "仅注册，不下载、不训练、不再分发"
+    },
+    {
+      "source": "ObsScaling",
+      "paper": "https://arxiv.org/pdf/2405.10938",
+      "links": [
+        "https://raw.githubusercontent.com/ryoungj/ObsScaling/main/eval_results/base_llm_benchmark_eval.csv",
+        "https://github.com/ryoungj/ObsScaling",
+        "https://github.com/ryoungj/ObsScaling/blob/main/LICENSE"
+      ],
+      "status": "仓库 Apache 2.0，指标按定义转百分数，数据许可待核实",
+      "scope": "仅注册，不下载、不训练、不再分发"
+    },
+    {
+      "source": "Informer ETTh1",
+      "paper": "https://arxiv.org/pdf/2012.07436#page=5",
+      "links": [
+        "https://github.com/zhouhaoyi/ETDataset",
+        "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small/ETTh1.csv",
+        "https://github.com/zhouhaoyi/ETDataset/blob/main/LICENSE"
+      ],
+      "status": "指南标注 CC BY-ND 4.0，不分发改编数据，按小时审计",
+      "scope": "仅注册，不下载、不训练、不再分发"
+    }
+  ]
+}
