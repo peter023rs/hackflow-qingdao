@@ -60,6 +60,13 @@ def index_pdf(pdf_path: str) -> int:
     chunks = _make_chunks(paragraphs)
     if not chunks:
         raise ValueError("PDF 里没有读出文字。扫描版图片暂时不能处理，请换一份可以复制文字的 PDF。")
+    # 从文件名提取顺序编号，给证据记录可读的来源标识。
+    paper_match = re.match(r"paper(\d+)(?:[.-]|$)", path.stem, re.IGNORECASE)
+    paper_number = int(paper_match.group(1)) if paper_match else None
+    for chunk in chunks:
+        chunk["source_file"] = path.name
+        if paper_number is not None:
+            chunk["paper"] = paper_number
     print(f"    共切出 {len(chunks)} 段")
 
     # 第 2 步：优先把段落变成向量，存进 Chroma
@@ -79,6 +86,117 @@ def index_pdf(pdf_path: str) -> int:
 
     print("3/3 已写入本地 Chroma：", CHROMA_DIR)
     return count
+
+
+def reindex_papers(papers_dir: str | Path | None = None) -> int:
+    """按文件名顺序重建 papers 文件夹的 Chroma 索引并返回总 chunk 数。
+
+    先解析全文并建临时集合，确认新索引成功后才替换旧 papers 集合。
+    每段会保存论文编号、来源文件名、绝对路径、页码和章节标题。
+    """
+    import chromadb
+
+    directory = Path(papers_dir or Path(__file__).resolve().parent / "papers").expanduser().resolve()
+    if not directory.is_dir():
+        raise FileNotFoundError(f"找不到论文文件夹：{directory}")
+    files = sorted(
+        directory.glob("*.pdf"),
+        key=lambda path: (int(re.match(r"paper(\d+)", path.stem, re.IGNORECASE).group(1))
+                          if re.match(r"paper(\d+)", path.stem, re.IGNORECASE) else 9999, path.name.lower()),
+    )
+    if not files:
+        raise ValueError(f"{directory} 中没有 PDF 文件")
+
+    # 先完整抽取并检查论文，失败时旧索引仍保持不变。
+    all_chunks = []
+    for paper_number, path in enumerate(files, start=1):
+        chunks = _make_chunks(_extract_paragraphs(path))
+        if not chunks:
+            raise ValueError(f"PDF 没有可提取文字，未重建索引：{path.name}")
+        for chunk in chunks:
+            chunk["paper"] = paper_number
+        all_chunks.append((path, chunks))
+
+    # BGE 只加载一次。模型下好后本流程只从本地缓存计算，不走云端 API。
+    embedding_fn = load_embedding_function()
+    STORE_DIR.mkdir(parents=True, exist_ok=True)
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+    staging_name = f"papers_stage_{uuid4().hex[:12]}"
+    staging = client.create_collection(
+        name=staging_name,
+        embedding_function=embedding_fn,
+        metadata={"hnsw:space": "cosine"},
+    )
+    try:
+        for path, chunks in all_chunks:
+            source = str(path)
+            file_key = hashlib.sha1(source.encode("utf-8")).hexdigest()[:8]
+            _add_chunks(
+                staging,
+                chunks,
+                prefix=file_key + "-",
+                source=source,
+                source_file=path.name,
+            )
+
+        # 临时集合完整后，先在内存中备份当前集合，以便替换失败时恢复。
+        previous = None
+        try:
+            old_collection = client.get_collection(name="papers")
+            if old_collection.count():
+                previous = old_collection.get(include=["documents", "metadatas", "embeddings"])
+        except Exception:
+            old_collection = None
+
+        new_data = staging.get(include=["documents", "metadatas", "embeddings"])
+        new_ids = new_data["ids"]
+        new_documents = new_data["documents"]
+        new_metadatas = new_data["metadatas"]
+        new_embeddings = new_data["embeddings"]
+        try:
+            try:
+                client.delete_collection(name="papers")
+            except Exception:
+                pass
+            target = client.create_collection(
+                name="papers",
+                embedding_function=embedding_fn,
+                metadata={"hnsw:space": "cosine"},
+            )
+            batch_size = 32
+            for start in range(0, len(new_ids), batch_size):
+                end = start + batch_size
+                target.add(
+                    ids=new_ids[start:end],
+                    documents=new_documents[start:end],
+                    metadatas=new_metadatas[start:end],
+                    embeddings=new_embeddings[start:end],
+                )
+        except Exception:
+            # 若新集合写入失败，恢复进入函数前的旧集合。
+            try:
+                client.delete_collection(name="papers")
+            except Exception:
+                pass
+            if previous and previous["ids"]:
+                restored = client.create_collection(
+                    name="papers",
+                    embedding_function=embedding_fn,
+                    metadata={"hnsw:space": "cosine"},
+                )
+                for start in range(0, len(previous["ids"]), 32):
+                    end = start + 32
+                    restored.add(
+                        ids=previous["ids"][start:end],
+                        documents=previous["documents"][start:end],
+                        metadatas=previous["metadatas"][start:end],
+                        embeddings=previous["embeddings"][start:end],
+                    )
+            raise
+        _write_mode("embedding")
+        return len(new_ids)
+    finally:
+        client.delete_collection(name=staging_name)
 
 
 def _extract_paragraphs(path: Path) -> list[dict]:
@@ -247,7 +365,7 @@ def _save_to_chroma(path: Path, chunks: list[dict]) -> int:
 
     # 用文件路径的短哈希当编号，避免两篇同名 PDF 互相覆盖
     file_key = hashlib.sha1(source.encode("utf-8")).hexdigest()[:8]
-    _add_chunks(collection, chunks, prefix=file_key + "-", source=source)
+    _add_chunks(collection, chunks, prefix=file_key + "-", source=source, source_file=path.name)
     _write_mode("embedding")
     return len(chunks)
 
@@ -287,6 +405,8 @@ def _save_tfidf_backup(path: Path, chunks: list[dict]) -> int:
                 "page_number": chunk["page_number"],
                 "section_title": chunk["section_title"],
                 "source": source,
+                "source_file": path.name,
+                **({"paper": chunk["paper"]} if "paper" in chunk else {}),
             }
         )
 
@@ -451,6 +571,7 @@ def _query_chroma(collection, embedding_fn, query, top_k):
                 "similarity": similarity,
                 **({"paper": metadata["paper"]} if "paper" in metadata else {}),
                 **({"source": metadata["source"]} if "source" in metadata else {}),
+                **({"source_file": metadata["source_file"]} if "source_file" in metadata else {}),
             }
         )
     return results
@@ -517,6 +638,7 @@ class _Tfidf:
                 "similarity": score,
                 **({"paper": item["paper"]} if "paper" in item else {}),
                 **({"source": item["source"]} if "source" in item else {}),
+                **({"source_file": item["source_file"]} if "source_file" in item else {}),
             }
             for score, item in ranked[:top_k]
         ]
